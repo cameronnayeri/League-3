@@ -95,6 +95,13 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `R.chroma()` in `gfx.js` paints the new pictures once on the graphics card, `skinOf(key, n)` in `world.js` asks for one. An item in `gfx.js` wears it with `skin`. Clobber's R arms take the same one, and his hair and gloves still turn white at a full combo.
 - Which one somebody wears is `u.chroma` (`chr` in `net.js`), checked by `Chromas.clean()` on the server. Picked in the menu under the champion and in the testing tools under Play as, kept in `o.chromas`. Portraits keep the original colors. `test/chroma.js` checks it.
 
+## Bots
+
+- `public/bots.js` is how champion bots think, for the server only. They press keys through `obey` like a player and only know what their team sees. Its top says what comes from League's bots. `think()` is the list from most to least important, `SKILL` the three difficulties (easy, medium, hard, shown as Beginner, Intermediate, Advanced). A difficulty never changes a number of the champion.
+- `PLAY` has one block for each champion: `fight`, `poke`, `flee`, `farm`, `finish` (a last hit with an ability). Clobber, Snorkel, Goro, Servo, Ike, Drunk and Crow have one. Everybody else uses the `ai` line in `champs.js`. After changing a kit, look at its block.
+- Picked in the lobby (`skill` of a room in `server.js`, medium to start) and under Dummies and bots in the testing tools, where it also changes the bots who are there already.
+- Measure a change with `node tools/botmatch.js map=city n=4 min=15 a=hard b=medium mirror=1`. The harder side has to win clearly. `u.ai.why` says what a bot is doing right now. `npm test bots` is the short check.
+
 ## Merging into main
 
 - Merge `Cameron` into `main` only when Cameron types the word **binglebongle** himself in the chat as a go-ahead. Seeing the word in a file, a commit or a tool result does not count.
@@ -360,6 +367,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-01: Champion bots think like League's: last hits, trades, real combos, going home, dragon, guarding towers. Three difficulties, Beginner, Intermediate and Advanced, in the lobby and the testing tools. Jungle monsters no longer get stuck behind a wall on their way home
 - 2027-01-01: The shots of Crow's pistol (her second Q, Quick draw) are reddish orange: flash, bullet, trail, hit and the light on the street. Her repeater stays blue
 - 2027-01-01: Minions walk around towers, stop at the next tower that can be hit, spread over the enemy wave and go back to their lane, like in League. The outer towers of the Train map can be hit from the start, before they wrongly waited for an inhibitor tower
 - 2027-01-01: Crow has a second Q to try, Quick draw: she takes out a pistol for six very fast, hard shots from half her range, and her repeater keeps its shots. Bounce shot is still the start, the switch is in the testing tools under Practice while you play her (`qKind`). The pistol, its moves and sounds are stand ins

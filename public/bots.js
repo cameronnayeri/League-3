@@ -22,8 +22,8 @@ const SKILL = {
      a last hit is. judge: how wrong they are about who is stronger. press: chance to use an ability the moment it makes sense. kite: chance to walk
      between two attacks. dodge: chance to see a shot coming. brave: the edge they start a fight at. spells: 0 none, 1 to stay alive and to
      finish, 2 blinks too. team: dragon, grouping, helping. camps: takes jungle camps */
-  easy: { name: 'Beginner', look: [.45, .8], aim: .15, lead: .1, last: .5, judge: .5, press: .4, kite: .1, dodge: 0, brave: 1.5, spells: 0, team: 0, camps: 0, run: .22 },
-  medium: { name: 'Intermediate', look: [.28, .5], aim: .09, lead: .65, last: .8, judge: .35, press: .65, kite: .35, dodge: .25, brave: 1.1, spells: 1, team: 1, camps: 1, run: .27 },
+  easy: { name: 'Beginner', look: [.45, .8], aim: .15, lead: .1, last: .5, judge: .5, press: .4, kite: .1, dodge: 0, brave: 1.3, spells: 0, team: 0, camps: 0, run: .22 },
+  medium: { name: 'Intermediate', look: [.28, .5], aim: .09, lead: .65, last: .8, judge: .35, press: .65, kite: .35, dodge: .25, brave: 1, spells: 1, team: 1, camps: 1, run: .27 },
   hard: { name: 'Advanced', look: [.1, .16], aim: .015, lead: 1, last: 1, judge: .05, press: 1, kite: .8, dodge: .8, brave: .8, spells: 2, team: 1, camps: 1, run: .24 }
 };
 const LEVELS = Object.keys(SKILL);
@@ -279,15 +279,15 @@ const Brain = X => {
   const ready = (u, k) => u.rank[k] > 0 && (w.again(u, k) > 0 ? !(w.gap(u, k) > 0) : !(u.cd[k] > 0)) && !w.need(u, k) && !(w.short && w.short(u, k)) && !(hook(u).tied && hook(u).tied(u, k));
   function hands(B) {
     const { u, S } = B;
-    const wobble = p => { if (!S.aim) return p; const a = (Math.random() + Math.random() - 1) * 1.6 * S.aim, x = p.x - u.x, y = p.y - u.y, c = Math.cos(a), s = Math.sin(a); return { ...p, x: u.x + x * c - y * s, y: u.y + x * s + y * c }; };
+    const wobble = (p, by = 1) => { if (!S.aim) return p; const a = (Math.random() + Math.random() - 1) * 1.6 * S.aim * by, x = p.x - u.x, y = p.y - u.y, c = Math.cos(a), s = Math.sin(a); return { ...p, x: u.x + x * c - y * s, y: u.y + x * s + y * c }; };
     B.ready = k => ready(u, k);
     B.press = (k, p = u) => { if (!ready(u, k) || (!(w.again(u, k) > 0) && !some(S.press))) return false; obey(u, { k, x: p.x, y: p.y, id: p.id }); return true; };
     /* where somebody will be: wait seconds of wind up, then a shot with speed v */
-    B.ahead = (t, v = 0, wait = 0) => {
+    B.ahead = (t, v = 0, wait = 0, off = 1) => {
       const held = Math.max(t.stun || 0, t.root || 0, t.cast ? t.cast.d - t.cast.t : 0), vel = t.moving && !(t.stun > 0) && !(t.root > 0) ? speed(t) : 0;
       let p = { x: t.x, y: t.y };
       for (let i = 0; i < 3; i++) { const s = Math.max(0, wait + (v ? dist(u, p) / v : 0) - held) * vel * S.lead; p = { x: t.x + t.fx * s, y: t.y + t.fy * s }; }
-      return { ...wobble(p), id: t.id };
+      return { ...wobble(p, off), id: t.id };
     };
     /* nobody else in the way of a shot that stops on the first one it meets */
     B.clear = (p, wide, but) => { const d = dist(u, p) || 1, dx = (p.x - u.x) / d, dy = (p.y - u.y) / d; for (const l of [B.wave, B.foe]) for (const m of l) { if (m === but) continue; const on = (m.x - u.x) * dx + (m.y - u.y) * dy; if (on > 0 && on < d - 20 && Math.abs((m.x - u.x) * dy - (m.y - u.y) * dx) < wide + m.r) return false; } return true; };
@@ -373,7 +373,7 @@ const Brain = X => {
         /* Q right after a shot has left, with the arm lit, or whenever it finishes them */
         if (B.ready('q') && !u.ovArm && u.atk > .08 && B.d < rangeTo(u, t) && (lit > 3 || tough(t) < B.num('q') * Math.max(1, lit) + u.ad * 2)) { if (B.press('q', t)) return true; }
         /* somebody in his tar gets stuck in it when the paddle hits them */
-        if (B.ready('e') && dist(u, t) < K.eReach - 20 && (tar || B.d < 190 && !ranged(t) || B.S.press < .5)) { if (B.press('e', B.ahead(t, 0, K.eWind + .07))) return true; }
+        if (B.ready('e') && dist(u, t) < K.eReach - 20 && (tar || B.d < (ranged(t) ? 240 : 200) || B.S.press < .5)) { if (B.press('e', B.ahead(t, 0, K.eWind + .07))) return true; }
         return B.shoot('w', t, { v: K.wLen / K.wSweep, wait: K.wWind, len: K.wLen + 40, pass: true });
       },
       poke(B) { const { K, t } = B; return B.shoot('w', t, { v: K.wLen / K.wSweep, wait: K.wWind, len: K.wLen, pass: true }); },
@@ -386,6 +386,8 @@ const Brain = X => {
       fight(B) {
         const { u, t, K } = B, full = t.ike && t.ike.by === u && t.ike.n >= 3, kill = tough(t) < B.num('r') * 1.02 + (full ? K.pDmg + K.pUp * u.level + u.ad * .6 : 0) + t.max * K.rExec / 100;
         if (B.ready('r') && B.d < K.rRange && (kill || tough(t) < burst(u) * .9 && B.d > 200) && (!B.under(t) || B.dive)) { if (B.press('r', { x: t.x, y: t.y, id: t.id })) return true; }
+        /* his first kit: the charge needs room, or he ends up behind them. Close by it is the katana */
+        if (K.vKind !== 2) return !(u.ikK > 0) && B.ready('e') && B.d < (K.eReach || 300) ? B.press('e', t) : B.d > 90 && B.d < K.qLen + 40 && B.ready('q') && B.press('q', t);
         /* the katana resets his attack: three quick hits make the mark, the kick pops it and takes him out again */
         if (B.ready('q') && B.d <= u.range + K.qReach - 30 && !(u.ikK > 0) && (u.atk > .15 || B.d > u.range)) { if (B.press('q', t)) return true; }
         if (K.vKind === 2 && full && B.ready('e') && B.d < K.eFar - 20 && (u.ikK <= 0 || B.edge < 1.2 || B.d > u.range + K.qReach || tough(t) < B.num('e3') * 2)) { if (B.press('e', t)) return true; }
@@ -458,6 +460,7 @@ const Brain = X => {
       farm(B, l) { const { u, K } = B, weak = l.filter(m => gapOf(u, m) < (K.qLen || 550) - 10 && m.hp < B.num('q')); return K.qKind !== 2 && !B.foe.length && B.ready('q') && weak.length > 1 && B.press('q', weak[0]); }
     }
   };
+  const K0 = u => u.def.kit || {};
   const q1 = m => m.kind === 'monster';
 
   /* everybody else: the ai line of their block in champs.js */
@@ -493,7 +496,7 @@ const Brain = X => {
       if (!(w.again(u, k) > 0)) continue;
       const p = t || B.A.t, on = p && !p.dead && foes(u, p) && w.sees(u.team, p) ? p : null, let1 = on ? H(u, k, on) : B.A.run ? true : false;
       if (let1 == null) continue;
-      const aim = B.A.run ? B.back(300) : on ? B.ahead(on, 2000, .05) : null;
+      const aim = B.A.run ? B.back(300) : on ? B.ahead(on, 2000, .05, .3) : null;
       if (B.A.run ? u.ikQ > .5 : let1) { if (aim) { obey(u, { k, x: aim.x, y: aim.y }); return true; } }
       if (aim) obey(u, { k: 'aim', x: aim.x, y: aim.y });
       return false;
@@ -537,7 +540,9 @@ const Brain = X => {
     if (!A.dance) return hitIt(u, t);
     const d = dist(u, t) || 1, x = (u.x - t.x) / d, y = (u.y - t.y) / d;
     if (!ranged(u)) { /* stays on them while they walk */ if (t.moving && B.d > 20) return walk(B, { x: t.x + t.fx * 90 + x * (u.r + t.r), y: t.y + t.fy * 90 + y * (u.r + t.r) }, 30); return hitIt(u, t); }
-    const keep = Math.max(far - 35, 120), threat = reachFrom(t), want = B.kill && t.moving && (t.fx * -x + t.fy * -y) > .3 ? keep - 120 : threat < far - 60 || B.edge < 1.2 ? keep : Math.min(keep, far * .8);
+    let keep = Math.max(far - 35, 120), threat = reachFrom(t), want = B.kill && t.moving && (t.fx * -x + t.fy * -y) > .3 ? keep - 120 : threat < far - 60 || B.edge < 1.2 ? keep : Math.min(keep, far * .8);
+    /* no block in PLAY: closer for a ready ability that does not reach as far as their attack */
+    if (!PLAY[u.key]) { const ai = CAST.LIST[u.key].ai || {}; for (const k in ai) { const r = typeof ai[k][1] === 'string' ? K0(u)[ai[k][1]] : ai[k][1]; if (ai[k][0] !== 'away' && ai[k][0] !== 'ally' && ready(u, k) && r - u.r - 25 < want) want = Math.max(60, r - u.r - 25); } }
     const step = Math.min(160, speed(u) * u.atk * .9);
     if (step < 12) return hitIt(u, t);
     const k = clamp((want - B.d) / 60, -1, 1), s = A.side < 0 ? -1 : 1, q = 1 - Math.abs(k) * .75;
@@ -607,10 +612,11 @@ const Brain = X => {
     return hitIt(u, m);
   }
   function boss(B, c) {
-    const { u } = B, here = w.champs.filter(q => q.team === u.team && !q.dead && dist(q, c) < 900).length, m = c.alive[0];
+    const { u, A } = B, here = w.champs.filter(q => q.team === u.team && !q.dead && dist(q, c) < 900).length, m = c.alive[0];
     if (!m) return false;
     if (dist(u, c) > 750) return go(u, w.free(c.x + (u.x - c.x) / dist(u, c) * 480, c.y + (u.y - c.y) / dist(u, c) * 480), 200);
-    if (!c.foe && here < 2) return true;
+    if (!c.foe && here < 2) { /* waiting for the others, but not for long */ if (!(A.bossT > w.t - 30)) A.bossT = w.t; if (w.t - A.bossT > 10) { const P = teams[u.team]; P.plan = null; P.rest = w.t + 40; } return true; }
+    A.bossT = 0;
     if (u.hp < u.max * .3) return go(u, away(u, c, 500));
     if (c.calm > 0 || !w.sees(u.team, m)) return true;
     if (c.foe && PLAY[u.key]?.farm && PLAY[u.key].farm({ ...B, foe: [], best: () => ({ x: m.x, y: m.y, n: 9, id: m.id }) }, c.alive)) return true;
@@ -723,6 +729,7 @@ const Brain = X => {
     }
 
     const held = charge(B);
+    if (held != null) u.wait = Math.min(u.wait, .05); // letting go is a matter of moments
     A.why = 'charge';
     if (held) return;
     const under = !!B.under(u, B.towers) && !B.dive; // hitting a champion here makes the tower turn
