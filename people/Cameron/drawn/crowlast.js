@@ -10,6 +10,8 @@
      crowhoop     a ring it pushes open on the way (R22)
      crowpierce   right through: an uneven cross of light (R32), a torn ring with teeth that opens round the hole, and what flies out at the back (R30)
      crowfell     a kill: long thin spikes in front of a pale round light, then everything breaks into black plates, a few huge and many small (R35)
+     crowarc      her second roll, the one that goes straight to the last bullet: sparks that jump off her body in hard corners, fat in one bend and a thread in the next (23 on the page of gun clips, R18)
+     crowlive     what the second roll leaves over the street: one long crooked strand that breaks into dashes, with a small loose curl beside it (R18)
    All but crowcurl and crowfell point to the right, the game turns them */
 const Last = (() => {
 const { INK, C, GRAY, L1, at, DEG, none, both, less, mouths, eat, tones, star } = Crow;
@@ -137,5 +139,37 @@ function crowfell(d) {
     const spin = i * 1.9 + q * (i % 2 ? .09 : -.12) * (i > 5 ? 2.2 : 1), R = r * (i < 3 ? 1.12 : i < 7 ? 1 : .85) * (d < 3 && i > 7 ? 0 : 1); if (!R) return; let f = plate(X, Y, R, spin, i + 3); if (k > 0) f = eat(f, round(...at(a * DEG + 2.5, R * (1.9 - 1.5 * k), X, Y), R * (.8 + .65 * k), { seed: i + 4 })); G.push(f); H.push(both(f, (x, y) => -(Math.cos(a * DEG + .9) * (x - X) + Math.sin(a * DEG + .9) * (y - Y)) + R * .34)); });
   if (G.length) { L.push({ col: INK, f: any(G) }, { col: C[0], f: any(H), glow: d < 12 ? C[0] : null }); if (d < 9) L.push({ col: C[1], f: less(any(H), 3.5), glow: C[1] }); }
   return L; }
-return { crowcurl, crowsnap, crowring, crowhold, crowboom, crowslug, crowlane, crowhoop, crowpierce, crowfell }; })();
-const { crowcurl, crowsnap, crowring, crowhold, crowboom, crowslug, crowlane, crowhoop, crowpierce, crowfell } = Last;
+/* ---------- the second roll ---------- */
+/* a spark: it follows a wave through a few points [x, y, half as wide], but in hard corners, a long step and then two short ones, never even. At its widest bend a short one forks off.
+   from, to: which part of it is there. less: thinner by that much, so the threads break first */
+const wave = (Q, { from = 0, to = 1, less: l = 0, fat = 1, seed = 1 } = {}) => {
+  const P = soft(Q, 10), g = dice(seed * 3.7 + Q[1][0]), K = [P[0]]; let run = 0, want = 20, side = 1;
+  for (let i = 1; i < P.length - 1; i++) { run += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); if (run < want) continue; const dx = P[i + 1][0] - P[i - 1][0], dy = P[i + 1][1] - P[i - 1][1], m = Math.hypot(dx, dy) || 1, o = side * want * g(.22, .5); K.push([P[i][0] - dy / m * o, P[i][1] + dx / m * o, P[i][2]]); run = 0; want = g() < .4 ? g(24, 34) : g(8, 15); side = g() < .82 ? -side : side; }
+  K.push(P[P.length - 1]); const n = K.length - 1, T = [];
+  K.forEach(([x, y, w], i) => { const u = i / n, gone = u < from || u > to; T.push([x, y, gone || w * fat < l ? -1 : Math.max(.5, (w * .62 + .7) * fat - l) * (i && i < n ? 1 : .3)]); });
+  let b = 1; for (let i = 2; i < n; i++) if (T[i][2] > T[b][2]) b = i;
+  const L = [line(T)]; if (T[b][2] > 1.6 && n > 4) { const [x, y, w] = T[b], [X, Y] = T[b - 1], a = Math.atan2(y - Y, x - X) + (seed % 2 ? .55 : -.6), r = g(20, 34), m = [x + Math.cos(a) * r * .45, y + Math.sin(a) * r * .45], a2 = a + (seed % 2 ? -.9 : .9); L.push(line([[x, y, w * .7], [...m, w * .6], [m[0] + Math.cos(a2) * r * .6, m[1] + Math.sin(a2) * r * .6, .3]])); }
+  return any(L); };
+/* four pictures of sparks, two drawings each. She goes to the right and her middle is at 0, 0: the long ones trail behind her. In each one the big one sits somewhere else */
+const ARCS = [
+  [[[-18, 26, 2], [-46, 58, 8.5], [-78, 40, 2.4], [-96, 6, 6.5], [-128, 14, 2], [-150, 42, 3.6], [-172, 34, .4]], [[22, 30, 1.6], [44, 50, 4.6], [30, 74, 1.5], [52, 92, .4]], [[-8, -34, 1.5], [-34, -50, 4], [-58, -40, 1], [-70, -52, .3]]],
+  [[[10, 40, 2], [-14, 84, 7.5], [-52, 92, 2], [-70, 62, 5.5], [-104, 66, 1.6], [-122, 90, .4]], [[-30, -12, 1.8], [-62, -32, 6.5], [-94, -14, 1.6], [-126, -34, 4], [-150, -28, .3]], [[38, -6, 1.3], [60, 8, 3.4], [76, -10, .4]]],
+  [[[-34, 8, 2.2], [-66, 30, 7.5], [-92, 2, 2], [-122, -16, 7], [-156, 6, 1.8], [-190, -10, 3], [-206, 4, .3]], [[4, 42, 1.5], [26, 72, 5.4], [6, 96, 1.2], [18, 114, .3]], [[20, -38, 1.3], [46, -48, 3.6], [64, -38, .4]]],
+  [[[-22, 30, 2], [-58, 40, 5.5], [-74, 72, 1.6], [-108, 70, 4], [-130, 90, .3]], [[-26, -26, 1.6], [-54, -44, 5], [-90, -36, 1.3], [-112, -50, .3]]]];
+function crowarc(d) {
+  const i = Math.min(3, d >> 1), second = d - i * 2, L = [];
+  const f = any(ARCS[i].map((Q, j) => { const e = i < 3 ? second : second + j * .5; return i < 3 ? wave(Q, { fat: e ? .85 : 1.2, from: e ? .1 * (j + 1) : 0, seed: d * 2 + j }) : e > 4.5 ? none : wave(Q, { fat: 1.1 - e * .1, less: e * .75, from: Math.min(.9, e * .17), seed: 9 + j + (d >> 1) }); }));
+  /* the ones from a moment ago, in ink: two drawings of the same hand, never the same place */
+  if (i && i < 3 && !second) L.push({ col: INK, f: any(ARCS[i - 1].slice(0, 2).map(Q => wave(Q, { fat: .9, from: .2, seed: d }))) });
+  L.push(...light(f, { mid: .8, hot: 1.9 }));
+  /* drops of light that fly off, few */
+  const S = [[142, 62, 20, 3, 0], [205, 78, 15, 2.6, 2], [98, 88, 12, 2.4, 3], [168, 118, 22, 3, 4]].map(([a, r, l, w, t]) => { const q = d - t; if (q < 0 || q > 4) return none; const R = r + 52 * (1 - .7 ** q), p = at(a * DEG, R), y = -1.2 * q ** 1.5; return line(leaf(p[0], p[1] + y, p[0] + Math.cos(a * DEG) * l, p[1] + y + Math.sin(a * DEG) * l, w * (1 - q / 5), { at: .4 })); });
+  L.push({ col: C[1], f: any(S), glow: C[0] }); return L; }
+function crowlive(d) {
+  const Q = [[-150, 4, 1.4], [-124, 22, 5], [-98, -4, 1.3], [-66, -14, 6.8], [-40, 12, 1.8], [-8, 20, 3], [18, -8, 1.3], [52, -18, 7.5], [84, 8, 1.6], [112, 14, 4.2], [150, 0, .6]].map(([x, y, w], i) => [x, y * (1 + .05 * d) + [0, 5, -4, 3, -2, 0, 2, -3][d & 7] * (i % 2 ? 1 : -1), w]);
+  /* it shoots forward with her, then is eaten from behind and at every thin place */
+  const a = d > 9 ? none : wave(Q, { to: L1([.45, .85, 1], d), from: L1([0, 0, 0, .04, .12, .2, .3, .42, .56, .74, .9], d), less: Math.max(0, d - 2) * .55, fat: d ? 1.1 : 1.3, seed: 2 + (d >> 1) });
+  const e = d - 3, b = e < 0 || e > 7 ? none : wave([[-20, 44, 1], [-34, 58, 3.6], [-14, 66, 1.6], [4, 52, 3.4], [-4, 40, 1], [22, 36, .4]].map(([x, y, w]) => [x - e * 1.5, y + e * 1.4, w]), { from: Math.max(0, e - 2) * .15, to: e ? 1 : .6, less: Math.max(0, e - 2) * .3, seed: 5 + (d >> 1) });
+  return [...(d && d < 5 ? [{ col: INK, f: shift(wave(Q, { from: .15 * d, to: .92, fat: .8, seed: 2 + (Math.max(0, d - 1) >> 1) }), -5, -7) }] : []), ...light(any([a, b]), { mid: .8, hot: 1.9 })]; }
+return { crowarc, crowlive, crowcurl, crowsnap, crowring, crowhold, crowboom, crowslug, crowlane, crowhoop, crowpierce, crowfell }; })();
+const { crowarc, crowlive, crowcurl, crowsnap, crowring, crowhold, crowboom, crowslug, crowlane, crowhoop, crowpierce, crowfell } = Last;

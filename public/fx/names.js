@@ -73,7 +73,8 @@ rows('crow', 'Basic attack', [['Crow shot', 'Her repeater: the flash, the bullet
     ['Last bullet ready', 'The warning: a ring with lightning slides back over the barrel, and a small one stays at the muzzle.', p => { near(p, 1); p.show('crowcock', { v: 'none', d: .5 }); p.hold(2, () => { p.u.crL = 1; p.u.crN = 1; }); }, { far: 480, lasts: 2.2, zoom: .7 }],
     ['Last bullet shot', 'The whole shot: one picture in ink, the blast, rings along the way, and right through whoever it hits.', p => { near(p, 1); p.hit(); }, { far: 520, lasts: 2 }],
     ['Last bullet kill', 'Whoever it kills breaks into black plates in front of a pale light.', p => { p.show('crowlasthit', { v: 'none', x: p.foe.x, y: p.foe.y }); p.show('crowagain', { v: 'none' }); }, { far: 420, lasts: 1.8 }]]); }
-rows('crow', 'E', [['Crow roll', 'Dust where she pushes off, thin arcs over her while she turns, and a skid where she lands.', p => p.at(.05, () => p.cast('e')), { far: 480, lasts: 1.6 }]]);
+rows('crow', 'E', [['Crow roll', 'Dust where she pushes off, thin arcs over her while she turns, and a skid where she lands.', p => p.at(.05, () => p.cast('e')), { far: 480, lasts: 1.6 }],
+  ['Crow second roll', 'The roll that goes straight to the last bullet: the same dust, with blue sparks jumping off her.', p => { const n = p.u.crN; p.u.crL = 1; p.u.crN = 3; p.u.crE = .5; p.at(.05, () => p.cast('e')); p.after(() => { p.u.crL = 0; p.u.crE = 0; p.u.crN = n; }); }, { far: 480, lasts: 1.6 }]]);
 
 /* ---------- Tarot ---------- */
 { const T = (part, list) => rows('tarot', part, list), land = (p, n, o) => p.show('tarot' + n, { v: 'none', x: p.u.x + ahead.dx * 260, y: p.u.y + ahead.dy * 260, ...ahead, r: p.kit.qDeep / 2, wide: p.kit.qWide / 2, ...o });
