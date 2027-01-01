@@ -13,8 +13,9 @@ const mk = (kind, gap, as = 'eon') => {
 /* between her normal reach and the long one */
 const edge = t => t.u.range + t.u.r + t.d.r + t.K.pLong - 20;
 {
-  const t = mk(0, 300);
-  ok('she starts with the extra sight', t.K.passiveKind === 1 && t.w.hook(t.u).sight(t.u) === t.K.pSee && t.w.rangeTo(t.u, t.d) === t.u.range);
+  ok('she starts with the long shot', mk(0, 300).K.passiveKind === 2);
+  const t = mk(1, 300);
+  ok('the first kind is the extra sight', t.K.passiveKind === 1 && t.w.hook(t.u).sight(t.u) === t.K.pSee && t.w.rangeTo(t.u, t.d) === t.u.range);
   t.w.send('me', { k: 'attack', id: t.d.id }); t.go(2);
   ok('and then no shot heals her', t.n('crowlong') === 0 && t.n('mend') === 0);
 }
