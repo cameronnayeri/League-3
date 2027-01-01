@@ -73,9 +73,24 @@ function restyled(what, e, more = {}) {
     const q = lying(e); if (q.drawn === stamp) return q.took; q.drawn = stamp; return (q.took = draw(id, f, q, e)); }
   return false; }
 const off = (key, name) => { const p = part(key); return !!(p && p.off && p.off.includes(name)); };
+/* Homeguard (u.hg), the same in both styles: a few thin dashes of air hang where they ran and only get thinner there, all along the way they went,
+   one long, the others much shorter. Fewer and thinner the less of it is left. After two of Cameron's picks: the dashes round the meteor in
+   One Piece 1055 (sakugabooru 223783) and the cut that thins where it hangs in Gurren Lagann 3 (62529) */
+const DASHES = [[28, 20, 84, 7.5], [-26, 34, 26, 4], [-38, 12, 46, 5.5], [12, 58, 20, 3.4], [40, 40, 34, 4.4]], HANG = .42; // to the side, height, half its length, half its width
+const AIR = { DEEP: '#7fb9d8', LIT: '#c9ecf8', CORE: '#ffffff' };
+let aired = false;
+function guarded(u, x, y, dt, m) {
+  const H = m.dashes ||= [], n = env.NOW, l = m.last, k = Math.min(1, (u.hg || 0) / 4); m.last = [x, y];
+  while (H.length && !(n - H[0].t < HANG && n >= H[0].t)) H.shift();
+  if (l && dt > 0) { const s = Math.hypot(x - l[0], y - l[1]); if (s > 220) H.length = 0; else if (k > 0 && s > .5 && (m.gone = (m.gone || 0) + s) > 46 + 50 * (1 - k)) { m.gone = 0; const i = m.i = (m.i || 0) + 1, [o, z, half, w] = DASHES[i % DASHES.length], dx = (x - l[0]) / s, dy = (y - l[1]) / s; H.push({ x: x - dy * o - dx * (half + 20), y: y + dx * o - dy * (half + 20), z, dx, dy, half, w: w * (.45 + .55 * k), t: n, lit: i % DASHES.length === 0 }); } }
+  if (!H.length) return;
+  if (!aired) aired = !!P.palette('homeguard', AIR);
+  const C = P.use('homeguard');
+  P.under(() => { for (const h of H) { const a = (n - h.t) / HANG, w = h.w * (1 - a) ** .8 * Math.min(1, a * 8 + .3), L = h.half, at = (f, q) => [h.dx * L * f, h.dy * L * f, w * q, w * q]; P.kit().top.strip(h.lit ? 3 : 2, [h.x, h.y, h.z], P.GROUND, [at(-1, 0), at(-.3, .6), at(.35, 1), at(1, 0)], h.lit ? C.CORE : C.LIT, .8); } });
+}
 /* world.js, once a picture for everybody on the screen */
 function restyling(u, x, y, dt) { const m = mode(); if (m === 'now' || u.dead || u.kind === 'building') return;
-  if (u.kind === 'champ') { const p = part(u.key, m); if (p && p.body) draw(u.key + ' body', p.body, u, x, y, dt, mem(u.key + ' body', u)); const s = part('spells', m); if (s && s.body) draw('spells body', s.body, u, x, y, dt, mem('spells body', u)); }
+  if (u.kind === 'champ') { const p = part(u.key, m); if (p && p.body) draw(u.key + ' body', p.body, u, x, y, dt, mem(u.key + ' body', u)); const s = part('spells', m); if (s && s.body) draw('spells body', s.body, u, x, y, dt, mem('spells body', u)); if (!u.dummy || u.hg > 0) draw('homeguard', guarded, u, x, y, dt, mem('homeguard', u)); }
   for (const id in window.Restyle || {}) { if (!id.endsWith('-' + m)) continue; const k = id.slice(0, -m.length - 1), p = part(k, m); if (p && p.on) draw(k + ' on', p.on, u, x, y, dt, mem(k + ' on', u)); } }
 /* these champions are in the match: the files of the style that is on say which drawings they need (drawnFor) */
 function styleHere(keys) { const m = mode(); if (m !== 'now' && P.kit()) { for (const k of keys) part(k, m); part('spells', m); } }

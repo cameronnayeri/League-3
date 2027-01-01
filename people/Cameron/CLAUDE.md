@@ -403,6 +403,11 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - A nexus tower (`guard`) has to stand nearer the nexus than the inhibitor tower. On a map without nexus towers the nexus opens when an inhibitor tower is down. Train has two since 2027-01-01.
 - They need no drawing of their own on a new map: lanes and towers from the editor are enough.
 
+## Homeguard
+
+- Everybody runs faster out of the fountain at the start of a match and after each respawn, bots too: 50% that fades evenly over 8 s (`rules.hgUp`, `rules.hgT`, sliders under All champions). `u.hg` is what is left of it. It waits while they stand in the fountain and ends with any damage dealt or taken, like in League. Going home does not give it. Off in the Bot Arena and the testing arena.
+- The look is `guarded()` in `public/fx/restyle.js`, for styles 2 and 5, with its references. Check with `npm test homeguard` and `homeguard-online`.
+
 ## The Train map
 
 - Shapes in `public/maps.js`, blue half only, the red half is its mirror. The base wall between the lanes is `t29` and `t43`, with a gate in the middle (`t44`). Two alleys lead from the lanes to the wolves (between `t29` and `t39`, `t43` and `t40`), each opens within 600 of an inhibitor tower: keep it that way. The wolves and the buff camp each sit in a curved wall with room to walk around the circle (at least 120 units between circle and wall).
@@ -413,6 +418,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-01: Jerry starts with his new kit: oil first, fire second. The old one is under testing tools, Practice, Jerry's kit, Old. His Q explosion and his geyser hurt more than in the first version (90 to 290), because Q and W alone were weaker than the old ones. Effects are still stand-ins
+- 2027-01-01: Light homeguard: everybody, bots too, runs up to 50% faster out of the fountain at the start of a match and after a respawn. It fades over 8 s and ends with any fight. Thin dashes of air show it
 - 2027-01-01: Jerry's new Q, in his new kit (testing tools, Practice, Jerry's kit, New): a slow blob of oil that catches fire partway and shoots off fast toward the cursor, then explodes. Oil slows the first enemy it hits. The slider Q turns to the cursor makes it fly straight instead. Simple look for now
 - 2027-01-01: Jerry's new E is in his new kit (testing tools, Practice, Jerry's kit, New): a quick slide that leaves oil behind him, and the oil lights by itself a second later in the order he slid. One press, no second one. The look is his oil and fire as they were, a new one comes after Cameron picks references
 - 2027-01-01: Jerry's new kit has its R: a slow twister that starts as oil and slows, then catches fire halfway and burns everyone inside it. Fire or a basic attack on somebody in it lights it early. It flies over houses. Its look is a stand-in. Rules in `public/jerry/r.js`

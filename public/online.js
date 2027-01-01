@@ -408,6 +408,7 @@ function Match(go, settings, send) {
     u.wetT = a[c.wetT] ? 1 : 0;
     u.revT = a[c.rev] ? 1 : 0;
     u.eyed = a[c.rev] > 1;
+    if (u.pid !== 'me') u.hg = a[c.hg] || 0;
     if (all) u.ghT = a[c.gh] || 0; // your own comes at once from your page
     u.dull = a[c.dull] || 0;
     u.dullBy = a[c.dullBy] || 0;
@@ -563,6 +564,10 @@ function Match(go, settings, send) {
     const h = at != null && hist.get(at);
     dress(u, a, quiet);
     u.range = w.reach(u);
+    /* homeguard, moved up to the present. Full on the server means it still waits in the fountain: this page may have walked out already */
+    const hg = a[c.hg] || 0;
+    if (hg < w.rules.hgT) u.hg = Math.max(0, hg - age * TICK);
+    else if (!(u.hg > 0)) u.hg = hg;
 
     // too soon after a respawn to compare
     const sx = a[c.x];
