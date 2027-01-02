@@ -439,6 +439,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-02: A recap comes up after every match, with everybody's kills, assists, damage, damage taken, healing, minions, gold and items. The scoreboard (O) counts assists now
+- 2027-01-02: Drinking a health potion has its own sound, Cameron's pick from the board: one small quiet glug and a warm note (`sip` in `sound.js`, pack `assets/potion.sfx`). Mana potions and other items keep the old one
 - 2027-01-02: Everything from main is in this branch: Clug's items built from parts, mana, magic damage, the target frame, Tarot's new kit and bots that shop. The HP bars show mana, Rook and Jerry's new kit cost mana. Music, chromas, style 5 and style 2 for Tarot and Teleport stay. Tarot's Chariot, Tower and Hanged Man have no style 2 drawing yet
 - 2027-01-02: A basic attack on a monster no longer shows you to the other team. Attacking the dragon, baron or a camp did, for a second each time, on the street and on the small map, from any distance. Attacking a champion, a tower or from smoke still does (`shows()` in `engine.js`, `test/hidden.js`)
 - 2027-01-02: Every key can be changed under Controls, side mouse buttons too, and the browser remembers it. A key that is taken swaps

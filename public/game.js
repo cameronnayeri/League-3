@@ -1078,7 +1078,7 @@ function react(e) {
       return;
     /* an active item was used */
     case 'use':
-      S('buff', e.u);
+      S(e.s === 'sip' ? 'sip' : 'buff', e.u);
       ring(e.u.x, e.u.y, ((e.s === 'rally' || e.s === 'whirl' || e.s === 'gust') && e.u.eff && e.u.eff[e.s] && e.u.eff[e.s].reach) || 150, e.u.team ? 'red' : 'blu');
       return;
     /* an item did something by itself that everybody should notice: words over their head */
