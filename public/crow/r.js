@@ -12,20 +12,21 @@
    halfway to her next attack. It deals rPart % of the first one, can crit by itself and triggers everything a basic attack does (second() in engine.js). It uses none of her shots.
    Like Lucian's in League, it goes to somebody else in range when the first one is dead by then. She can walk, roll and use abilities meanwhile.
    With the repeater it is on her back for that time and she fights with two revolvers. The cooldown starts at once.
-   u.crD seconds left, u.crB the shot that is still to come. Show events: crowtwo they are out, crowtwoaway */
+   E starts its time over (gun.again(), called by e.js), rAgain times for each R, and without a limit at R's last rank.
+   u.crD seconds left, u.crB the shot that is still to come, u.crDN how often E has started it over. Show events: crowtwo they are out, crowtwomore started over, crowtwoaway */
 (root => {
 const T = 1 / 60;
 const part = (root.CrowParts ||= {}).r = {
   card: ['Last bullet', 'Loads a special bullet as the last shot in her gun. This makes her roll ready again, and she attacks faster until the bullet is fired. Everyone sees how many shots are left before it. It is a basic attack that deals bonus damage, more the less health the target has left. Her gun glows and clacks loudly shortly before she can fire it. While it is loaded, she can use her roll a second time to skip straight to it. Killing a champion with it makes R and E ready again.'],
   cd: [90, 75, 60],
-  card2: ['Two of a kind', 'Takes out a second revolver for a while and fills her gun. Every basic attack is then followed at once by a second shot from her other hand. It deals part of the damage of the first, can crit by itself and triggers on-hit effects. This works with Quick draw too.'],
+  card2: ['Two of a kind', 'Takes out a second revolver for a while and fills her gun. Every basic attack is then followed at once by a second shot from her other hand. It deals part of the damage of the first, can crit by itself and triggers on-hit effects. This works with Quick draw too. Roll starts the time over, once for each use, and as often as she likes at the highest rank.'],
   cd2: [90, 75, 60],
-  only: { r: 1, rAs: 1, rMore: 1, rTime: 1, rDur: 2, rPart: 2, rGap: 2 },
-  per: { rDur: 'rDurUp' }, quiet: ['rKind', 'rDurUp', 'rGap', 'rOut'],
+  only: { r: 1, rAs: 1, rMore: 1, rTime: 1, rDur: 2, rPart: 2, rGap: 2, rAgain: 2 },
+  per: { rDur: 'rDurUp' }, quiet: ['rKind', 'rDurUp', 'rGap', 'rOut', 'rAgain'],
   dmg: { r: ['Last bullet', [100, 150, 200], { plus: .5 }] },
   kit: { rAs: ['R attack speed while it is loaded', 50, '%', [0, 200, 5]], rMore: ['R more damage at no health left', 200, '%', [0, 500, 10]], rTime: ['R bullet stays loaded', 15, ' s', [3, 60, 1]],
     rKind: ['R (two revolvers is 2)', 2, ' of 2'], rDur: ['R lasts', 8, ' s', [1, 60, .5]], rDurUp: ['R lasts longer per rank', 2, ' s', [0, 20, .5]], rPart: ['R second shot deals', 75, '% of the first', [0, 200, 5]],
-    rGap: ['R second shot comes after', .12, ' s', [.02, .5, .01]], rOut: ['R takes to draw', .2, ' s', [0, 1, .05]] },
+    rAgain: ['R started over by E, before its last rank', 1, ' times', [0, 10, 1]], rGap: ['R second shot comes after', .12, ' s', [.02, .5, .01]], rOut: ['R takes to draw', .2, ' s', [0, 1, .05]] },
   ai: ['at', 620],
   aim: () => 'now',
   make: ({ w, CL, k, dm, damage, show, move, cd, dist, second }, gun) => {
@@ -42,11 +43,12 @@ const part = (root.CrowParts ||= {}).r = {
       }
       return b;
     };
+    const long = u => k(u).rDur + k(u).rDurUp * (Math.max(1, u.rank.r) - 1);
     const two = {
       out(u) {
         const K = k(u);
         cd(u, 'r');
-        u.crD = K.rDur + K.rDurUp * (Math.max(1, u.rank.r) - 1);
+        u.crD = long(u); u.crDN = 0;
         u.crN = gun.size(u); u.crT = 0; if (u.crP > 0) u.crP = Math.min(u.crP, u.crN);
         if (!u.wind) u.atk = Math.max(u.atk, K.rOut);
         move(u, 'twodraw', Math.max(.05, K.rOut)); show(u, 'crowtwo', { v: 'none', d: u.crD });
@@ -68,6 +70,9 @@ const part = (root.CrowParts ||= {}).r = {
     };
     /* it left the gun, or never will. u.crHad is for the server, because dying empties the gun before down() is called here */
     const over = u => { u.crR = u.crHad = 0; cd(u, 'r'); };
+    /* for E: can it start the time over, and do it */
+    gun.more = u => gun.two(u) && neu(u) && (u.rank.r >= part.cd2.length || (u.crDN || 0) < k(u).rAgain);
+    gun.again = u => { if (!gun.more(u)) return; u.crDN = (u.crDN || 0) + 1; u.crD = long(u); show(u, 'crowtwomore', { v: 'none', d: u.crD }); };
     return {
       own: true,
       mid: true, // also in the middle of a roll
@@ -75,7 +80,7 @@ const part = (root.CrowParts ||= {}).r = {
       rate: (u, v) => gun.armed(u) ? v + u.def.as * k(u).rAs / 100 : v,
       need: u => gun.two(u) ? 'Both revolvers are out' : gun.armed(u) ? 'The last bullet is already loaded' : '',
       lit: u => gun.armed(u) || gun.two(u),
-      tags: u => [gun.armed(u) && { a: 'r', n: gun.left(u), t: u.crR, of: k(u).rTime }, gun.two(u) && { a: 'r', t: u.crD, of: k(u).rDur + k(u).rDurUp * (Math.max(1, u.rank.r) - 1) }],
+      tags: u => [gun.armed(u) && { a: 'r', n: gun.left(u), t: u.crR, of: k(u).rTime }, gun.two(u) && { a: 'r', t: u.crD, of: long(u) }],
       note: u => gun.special(u) ? 'last bullet ready' : gun.armed(u) ? 'last bullet loaded' : '',
       r(u) { if (neu(u)) return two.out(u); gun.arm(u); u.crR = k(u).rTime; u.crHad = 1; show(u, 'crowload6', { v: 'none' });
         u.cd.e = 0; /* not E.reset(): a roll that is going on, or only just over, can still be followed by the second one, and after that E is ready */
@@ -97,7 +102,7 @@ const part = (root.CrowParts ||= {}).r = {
         show(u, 'crowagain', { v: 'none' });
       },
       tick(u) { two.tick(u); if (!gun.armed(u) || !(u.crR > 0) || (u.crR -= T) > 0) return; gun.disarm(u); over(u); show(u, 'crowlost', { v: 'none' }); },
-      down(u) { if (u.crHad) over(u); u.crD = 0; u.crB = null; }
+      down(u) { if (u.crHad) over(u); u.crD = u.crDN = 0; u.crB = null; }
     };
   }
 };

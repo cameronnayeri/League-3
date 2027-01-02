@@ -17,7 +17,7 @@ const T = 1 / 60;
   aim: (K, u, w) => [{ lane: w.again(u, 'e') > 0 ? K.eLen2 : K.eLen, wide: u.r, from: 0 }],
   /* R calls this after a kill: the next E is a first roll again, and ready */
   /* with the second kind of R there is no special bullet to roll to */
-  ways: K => K.rKind === 2 ? { text: ['Roll', 'A short roll that fills her gun and makes her next basic attack ready at once.'], hide: ['eLen2'] } : {},
+  ways: K => K.rKind === 2 ? { text: ['Roll', 'A short roll that fills her gun and makes her next basic attack ready at once. While she has both revolvers out it starts their time over, once for each use of Two of a kind, and as often as she likes when that is at its highest rank.'], hide: ['eLen2'] } : {},
   reset(u) { u.cd.e = 0; u.crE = 0; u.crGo = null; },
   make: ({ w, k, aim, march, move, show, rest }, gun) => {
     const more = u => u.crE > 0 && gun.armed(u) && !gun.special(u);
@@ -34,13 +34,13 @@ const T = 1 / 60;
     };
     return {
       again: u => more(u) ? u.crE : 0,
-      lit: u => more(u),
+      lit: u => more(u) || (gun.more(u) && !(u.cd.e > 0)), // it would start R's time over
       e(u, c) {
         const two = more(u), late = two ? u.crLate : null;
         u.crLate = null;
         u.atk = 0; // both rolls ready her next basic attack. Only the warning before the special bullet still runs (gun.cock)
         if (two) gun.skip(u); else if (!gun.special(u)) gun.reload(u);
-        roll(u, c, two);
+        roll(u, c, two); gun.again(u);
         if (late) u.sbuf = late;
       },
       /* pressed while she aims the attack in between: the shot leaves first, and the time to press does not run out while it waits */

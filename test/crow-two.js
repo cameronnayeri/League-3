@@ -76,6 +76,17 @@ const mk = ({ chroma = 0, x = 300, rank = 1, set = {} } = {}) => {
   const foe = t.w.join('foe', 1, 'eon'); Object.assign(foe, { x: t.u.x + 100, y: Y, px: t.u.x + 100, py: Y }); t.w.send('foe', { k: 'attack', id: t.u.id }); t.go(4, () => t.u.dead); t.go(.1);
   ok('dying ends it', t.u.dead && !(t.u.crD > 0) && !t.u.crB);
 }
+{ // E starts its time over: once, and at the last rank as often as she likes
+  const t = mk({ set: { eLen: 30 } }), roll = q => { q.u.cd.e = 0; q.ev.length = 0; q.key('e'); q.go(1); return q.of('croweroll').length && q.of('crowtwomore').length; };
+  ok('without R a roll is only a roll', roll(t) === 0 && !(t.u.crD > 0));
+  t.key('r'); t.go(4);
+  ok('E starts R over', roll(t) === 1 && t.u.crD > 6.9 && t.u.crD < 7.1, t.u.crD);
+  const d = t.u.crD; ok('only once for each R', roll(t) === 0 && t.u.crD < d - .9, t.u.crD);
+  t.go(8); t.u.cd.r = 0; t.key('r'); t.go(3); ok('the next R has it again', roll(t) === 1);
+  const m = mk({ rank: 3, set: { eLen: 30 } }); m.key('r'); m.go(1);
+  ok('no limit at the last rank', [1, 2, 3, 4].every(() => { m.go(5); return roll(m) === 1 && m.u.crD > 10.9; }), m.u.crD);
+  ok("R's cooldown runs on from the press", m.u.cd.r < 37, m.u.cd.r);
+}
 { // the Rook with the repeater
   const t = mk({ chroma: 1 }); t.hit(); t.go(1.2); t.key('q'); t.go(.02); ok('repeater: her pistol is out', t.u.crP === 6);
   t.key('r'); t.go(.05);
