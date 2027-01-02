@@ -40,8 +40,8 @@ const LIST = {
     /* what the Rook without a repeater fights with (chromas.js). In her hand where the pistol is, not placed by anybody yet. To swap the gun, put another model at held/revolver.glb */
     revolver: { file: 'held/revolver.glb', on: 'handR', at: [-0.766, 5.612, 1.435], turn: [0.2807, 0.6072, 0.6766, -0.3078], pose: { R: GRIP }, still: { R: 1 },
       in: { twohipdraw: { spin: { turns: 1, from: .05, to: .2, at: [0, 1.5, 5] } }, twohipup: { spin: { turns: -2, fast: -1, from: .06, to: .34, at: [0, 1.5, 5] } }, hipdraw: { spin: { turns: 1, from: .05, to: .2, at: [0, 1.5, 5] } }, hipup: { spin: { turns: -2, fast: -1, from: .06, to: .34, at: [0, 1.5, 5] } } } },
-    /* the second one, in her left hand while the new R lasts: the right one mirrored */
-    revolver2: { file: 'held/revolver.glb', on: 'handL', at: [0.051, 4.822, -1.07], turn: [0.5597, 0.4853, 0.4694, -0.4806], pose: { L: GRIP }, still: { L: 1 },
+    /* the second one, in her left hand while the new R lasts: the right one mirrored. spirit: made of blue light (spirit.js) */
+    revolver2: { file: 'held/revolver.glb', spirit: 1, on: 'handL', at: [0.051, 4.822, -1.07], turn: [0.5597, 0.4853, 0.4694, -0.4806], pose: { L: GRIP }, still: { L: 1 },
       in: { twodraw: { spin: { turns: 1, from: .1, to: .24, at: [0, 1.5, 5] } }, twoaway: { spin: { turns: -2, from: .05, to: .3, at: [0, 1.5, 5] } }, twohipdraw: { spin: { turns: 1, from: .05, to: .2, at: [0, 1.5, 5] } }, twohipup: { spin: { turns: -2, fast: -1, from: .06, to: .34, at: [0, 1.5, 5] } } } },
     pistol: { file: 'held/pistol.glb', on: 'handR', at: [-0.766, 5.612, 1.435], turn: [0.2807, 0.6072, 0.6766, -0.3078], pose: { R: GRIP }, still: { R: 1 },
       in: { draw: { spin: { turns: -1, from: .09, to: .2, at: [0, 1.5, 5] } }, holster: { spin: { turns: 2, from: .06, to: .32, at: [0, 1.5, 5] } } } }

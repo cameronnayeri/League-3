@@ -287,7 +287,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     clobber: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
     boulder: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
     ike: () => [R.prepGhost(), { name: 'Blood and blades', start: () => env.bladesReady(true), finish() {} }], // he hides
-    crow: () => [R.prepGhost()] // her crow fades as it flies off
+    crow: () => [R.prepGhost(), ...R.prepSpirit()] // her crow fades as it flies off, her second revolver is made of light
   };
   const jobs = [];
   const asked = new Set();
