@@ -1091,6 +1091,13 @@ add('crow', (root.Crow || require('./crow.js')).kit({ name: 'Rook', role: 'Marks
 
 const round = v => { const p = 10 ** Math.floor(Math.log10(v)); return Math.ceil(v / p) * p; };
 const champs = {}, sliders = [];
+/* the order the game suggests for spending points: first one in each from left to right, then the left one is filled up first.
+   R is always taken when it opens. Bots level up the same way (advise() in engine.js) */
+const LEARN = {
+  clobber: 'qew', eon: 'qwe', smokey: 'qwe', snorkel: 'qew', nue: 'qew', servo: 'wqe',
+  ike: 'qwe', roamer: 'qwe', drunk: 'qew', boulder: 'qew', tarot: 'qew', crow: 'qew'
+};
+for (const key in LEARN) LIST[key].learn = LEARN[key];
 for (const [key, o] of Object.entries(LIST)) { const { kit, make, ai, ai2, snd, plan, dmg, look, quiet, ...c } = o; champs[key] = { ...c, kit: Object.fromEntries(Object.entries(kit).map(([k, v]) => [k, v[1]])) };
   for (const [k, [name, v, unit, range]] of Object.entries(kit)) { if (range) { sliders.push({ key, k, name, min: range[0], max: range[1], step: range[2], unit }); continue; } const of = /^ of (\d+)$/.exec(unit); /* ' of 3': pick one of three */ sliders.push(of ? { key, k, name, min: 1, max: +of[1], step: 1, unit } : { key, k, name, min: unit === ' s' ? .05 : unit === '' ? 100 : 0, max: unit === '%' && v <= 100 ? Math.max(100, round(v * 3)) : round(v * 4), step: v >= 100 ? 10 : v >= 8 ? 1 : v >= 2 ? .1 : .05, unit: unit.length < 10 ? unit : '' }); } }
 

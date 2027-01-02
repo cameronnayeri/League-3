@@ -35,7 +35,7 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', mp3: 'audio/mpeg', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'holds.js', 'bots.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'pings.js', 'aims.js', 'hpbars.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'held.js', 'hold-page.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'music.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'holds.js', 'bots.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'keys.js', 'clicks.js', 'pings.js', 'aims.js', 'hpbars.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'held.js', 'hold-page.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'music.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
@@ -220,6 +220,7 @@ const lobby = r => {
     bots: r.bots,
     duel: !!r.doc.duel,
     foe: r.foe,
+    picks: r.picks,
     skill: r.skill,
     on: !!r.w,
     host: r.host,
@@ -241,6 +242,7 @@ const room = c => {
     listed: true,
     bots: 0, // how many a side they fill up to
     foe: '', // in the bot arena: which champion the bot plays, '' is a surprise
+    picks: [Array(SIZE).fill(''), Array(SIZE).fill('')], // which champion a bot on each seat plays, '' is random
     skill: 'medium', // how well they play, see SKILL in public/bots.js
     doc: Moba.cleanMap(MAPS.train || MAPS.city),
     mapName: MAPS.train ? 'Train map' : 'City',
@@ -306,13 +308,15 @@ function begin(r) {
     enter(r, p);
   }
   rival(r);
-  /* somebody else to fight every time, and nobody who is picked already */
-  const free = ROSTER.filter(k => ![...r.all.values()].some(p => p.champ === k));
-  const from = crypto.randomInt(free.length);
+  /* bots play what the host picked for their seat, the others somebody different every time who nobody has yet */
+  const seats = [];
   for (const t of r.doc.duel ? [] : [0, 1]) {
-    for (let i = [...r.all.values()].filter(p => p.team === t).length; i < r.bots; i++) {
-      r.w.addBot(t, free[(from + i * 2 + t) % free.length], { mode: 'fight', skill: r.skill }).seat = true;
-    }
+    for (let i = [...r.all.values()].filter(p => p.team === t).length; i < r.bots; i++) seats.push([t, r.picks[t][i]]);
+  }
+  const free = ROSTER.filter(k => ![...r.all.values()].some(p => p.champ === k) && !seats.some(q => q[1] === k));
+  for (const [t, k] of seats) {
+    const key = k || free.splice(crypto.randomInt(free.length), 1)[0];
+    r.w.addBot(t, key, { mode: 'fight', skill: r.skill }).seat = true;
   }
   log('room', r.code, r.mode, 'started,', r.all.size, 'players');
   lobby(r);
@@ -1271,6 +1275,9 @@ wss.on('connection', ws => {
         if (Number.isInteger(m.bots)) r.bots = num(m.bots, 0, SIZE, 0);
         if (LEVELS.includes(m.skill)) r.skill = m.skill;
         if (m.foe === '' || ROSTER.includes(m.foe)) r.foe = m.foe;
+        /* { t: side, i: seat, v: champion or '' for random } */
+        const b = m.pick;
+        if (b && [0, 1].includes(b.t) && Number.isInteger(b.i) && b.i >= 0 && b.i < SIZE && (b.v === '' || ROSTER.includes(b.v))) r.picks[b.t][b.i] = b.v;
         if (!r.w && !r.doc.duel && ['match', 'practice'].includes(m.mode)) r.mode = m.mode;
         if ('open' in m && r.w) for (const q of r.all.values()) say(q, { k: 'can', can: may(r, q) });
         return lobby(r);
