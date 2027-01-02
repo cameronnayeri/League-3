@@ -1045,6 +1045,11 @@ function react(e) {
       ring(e.u.x, e.u.y, 110, '#c79bff');
       fx.push({ k: 'num', x: e.u.x, y: e.u.y, z: 190, s: e.s, c: 'mend', t: 0 });
       return;
+    /* Rebirth: they fall down, and get up again */
+    case 'felled':
+      S('crash', e.u);
+      ring(e.u.x, e.u.y, 200, '#ffc72c');
+      return;
     case 'mend':
       fx.push({
         k: 'num',
@@ -3754,6 +3759,13 @@ function feet(u, x, y, t) {
       pen.fill('#ffc72c', .35);
       pen.st('#ffc72c', 6);
     }
+    if (u.rise > 0) {
+      const of = Math.max(u.rise, (u.eff && u.eff.rebirth && u.eff.rebirth.dur) || 4);
+      pen.circ(x, y, 120, 60);
+      pen.fill('#ffc72c', .18);
+      pen.circ(x, y, 120, 60, 0, 1.57, 1.57 + 6.283 * (1 - u.rise / of));
+      pen.st('#ffc72c', 7);
+    }
     if (u.poison) {
       pen.circ(x, y, r + 24, 24);
       pen.st('#6fbf3a', 3, [6, 6]);
@@ -3986,7 +3998,7 @@ function draw(dt) {
 
   // the champions page asks for reach rings
   if ((o.range && !me.dead) || aim) {
-    pen.circ(mx, my, me.range + me.r, 60);
+    pen.circ(mx, my, me.range + w.longer(me) + me.r, 60);
     pen.st(hue(aim ? 'red' : 'mut'), aim ? 3 : 1.5, aim ? null : [4, 4]);
   }
   if (tipOn && tipOn.reach && !me.dead) {

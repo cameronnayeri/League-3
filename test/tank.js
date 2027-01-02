@@ -16,10 +16,10 @@ const mk = (items = [], { key = 'clobber', foe = 'clobber', lv = 1 } = {}) => {
   return { w, u, a, e, run, put, hitBy, use };
 };
 { const all = Object.entries(I.ITEMS).filter(([, i]) => i.tier === 3);
-  ok('all 41 are for sale for 3000', all.length === 41 && all.every(([, i]) => i.cost === 3000));
+  ok('all 52 are for sale for 3000', all.length === 52 && all.every(([, i]) => i.cost === 3000));
   const off = all.filter(([, i]) => !near(I.worthOf(i), 3600, 12)); ok('stats are worth 120% of the price', !off.length, off.map(([k, i]) => k + ' ' + I.worthOf(i)).join());
   ok('haste stops at 20 and move speed at 4%', all.every(([, i]) => (i.haste || 0) <= 20 && (i.msp || 0) <= 4));
-  ok('every one does something', all.every(([, i]) => I.extrasOf(i).length)); }
+  ok('crit is always 25%', all.every(([, i]) => !i.crit || i.crit === 25)); ok('every one does something', all.every(([, i]) => I.extrasOf(i).length)); }
 
 { const { u, w } = mk(['hparms1']); ok('4% move speed', near(u.ms, 340 * 1.04 * w.rules.move / 100, .01), u.ms); const base = mk().w.heals(mk().u), q = mk(['hpreg1']); q.u.hurtT = 0; q.run(.1); ok('600% base regen is seven times as much', near(q.w.heals(q.u), base * 7, .01), q.w.heals(q.u), base); }
 

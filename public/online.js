@@ -468,6 +468,10 @@ function Match(go, settings, send) {
     u.nmb = a[c.nmb] || 0;
     u.bondTo = a[c.bd] || 0;
     u.statue = a[c.sta] || 0;
+    u.longT = a[c.lng] || 0;
+    /* down with Rebirth: your own page drops what it was doing, like when you die */
+    if (a[c.rse] > 0 && !(u.rise > 0) && u.pid === 'me') Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, z: 0 });
+    u.rise = a[c.rse] || 0;
     u.ward = a[c.wrd] || 0;
     u.hidT = a[c.hdn] || 0;
     u.poison = a[c.psn] ? { by: 0, left: 1 } : null;

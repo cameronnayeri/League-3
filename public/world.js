@@ -1929,7 +1929,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           continue;
         }
         if (u.kind === 'champ') {
-          if (u.dead) fallen(u, x, y, dt, items);
+          if (u.dead || u.rise > 0) fallen(u, x, y, dt, items); // rise: gets up again, see Rebirth in items.js
           else champion(u, x, y, dt, items);
           env.ghosting(u, x, y, dt, items, n0);
           if (env.tarot.fooled(u, x, y, items, n0)) continue; // the tarot champion's W: a card stands there in their place
