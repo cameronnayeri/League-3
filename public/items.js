@@ -70,9 +70,14 @@ const EXTRAS = {
   delay: { name: 'Delay', use: 1, p: { dur: ['time', 30, .5, ' s'], by: ['physical damage held back', 100, 5, '%'], less: ['less of it after a kill or assist', 100, 5, '%'], cd: ['cooldown', 300, 1, ' s'] }, say: v => `For ${v.dur} s you take ${v.by}% less physical damage. When it ends you take all that was held back, or ${v.less}% less of it if you got a kill or an assist meanwhile. ${v.cd} s cooldown.` },
   lifeline: { name: 'Lifeline', p: { below: ['works below', 100, 5, '% health'], n: ['shield', 2000, 10, ''], ad: ['bonus damage stat as shield', 500, 10, '%'], dur: ['time', 20, .5, ' s'], cd: ['cooldown', 300, 5, ' s'] }, say: v => `Damage that would take you below ${v.below}% health first gives you a shield of ${v.n} plus ${v.ad}% of your bonus damage stat for ${v.dur} s. It only stops magic damage. ${v.cd} s cooldown.` },
   statue: { name: 'Statue', use: 1, p: { dur: ['time', 10, .1, ' s'], cd: ['cooldown', 600, 5, ' s'] }, say: v => `For ${v.dur} s nothing can target or hurt you, and you can do nothing. Stops whatever you were casting. ${v.cd} s cooldown.` },
-  ward: { name: 'Spell shield', p: { wait: ['wait', 120, 1, ' s'] }, say: v => `After ${v.wait} s without taking damage, the next enemy ability that hits you does nothing to you.` } };
+  ward: { name: 'Spell shield', p: { wait: ['wait', 120, 1, ' s'] }, say: v => `After ${v.wait} s without taking damage, the next enemy ability that hits you does nothing to you.` },
+  sprint: { name: 'Sprint', use: 1, p: { by: ['faster', 200, 5, '%'], dur: ['time', 20, .5, ' s'], cd: ['cooldown', 300, 1, ' s'] }, say: v => `Move ${v.by}% faster for ${v.dur} s. ${v.cd} s cooldown.` },
+  vanish: { name: 'Vanish', p: { dur: ['time', 20, .25, ' s'] }, say: v => `A kill or assist makes you invisible for ${v.dur} s.` },
+  hone: { name: 'Hone', p: { up: ['more bonus damage', 200, 1, '%'] }, say: v => `Your bonus damage is ${v.up}% higher.` },
+  underdog: { name: 'Underdog', p: { by: ['more ability damage', 100, 1, '%'] }, say: v => `Your abilities deal ${v.by}% more damage to enemies with more max health than you.` },
+  siege: { name: 'Siege', p: { by: ['target max health as damage', 100, 1, '%'] }, say: v => `After a kill or assist, your next basic attack on a tower, the dragon or baron also deals ${v.by}% of its max health.` } };
 /* key: { name, tier, cost, from, stats, extras }, see the top. The names are Clug's stand ins: tier, stats, and a number for items with the same stats */
-const T3 = { tier: 3, cost: 3000 }, BLAZE = { n: 6, lv: .5, every: .5, reach: 325 };
+const T3 = { tier: 3, cost: 3000 }, BLAZE = { n: 6, lv: .5, every: .5, reach: 325 }, VENOM = { dur: 6, by: 50, last: 3, cd: 30 };
 const ITEMS = {
   /* ---------- tank. Haste stops at 20 and move speed at 4% for now, the rest of the gold goes to the other stats ---------- */
   hpar1: { name: 'Tier 3 HP AR #1', ...T3, hp: 675, armor: 90, blaze: { ...BLAZE } },
@@ -90,12 +95,19 @@ const ITEMS = {
   hparmrhaste2: { name: 'Tier 3 HP AR MR Haste #2', ...T3, hp: 525, armor: 35, mr: 35, haste: 16, rally: { n: 90, lv: 12, reach: 700, dur: 3, cd: 60 } },
   /* ---------- damage ---------- */
   hpad1: { name: 'Tier 3 HP AD #1', ...T3, ad: 51, hp: 680, whirl: { n: 50, miss: 10, ad: 25, reach: 300, cd: 15 } },
-  hpadhaste1: { name: 'Tier 3 HP AD Haste #1', ...T3, ad: 37, hp: 490, haste: 20, venom: { dur: 6, by: 50, last: 3, cd: 30 } },
+  hpadhaste1: { name: 'Tier 3 HP AD Haste #1', ...T3, ad: 37, hp: 490, haste: 20, venom: { ...VENOM } },
   hpad2: { name: 'Tier 3 HP AD #2', ...T3, ad: 34, hp: 435, rend: { by: 5, max: 6, dur: 5, gap: 1 } },
   hpadas1: { name: 'Tier 3 HP AD AS #1', ...T3, ad: 33, hp: 450, as: 50, cleave: { by: 40, reach: 250 } },
   hpadms1: { name: 'Tier 3 HP AD %MS #1', ...T3, ad: 48, hp: 620, msp: 4, chase: { ms: 10, dur: 2 } },
   adar1: { name: 'Tier 3 AD AR #1', ...T3, ad: 51, armor: 91, delay: { dur: 6, by: 30, less: 50, cd: 45 } },
   admrten1: { name: 'Tier 3 AD MR Tenacity #1', ...T3, ad: 47, mr: 82, ten: 30, lifeline: { below: 30, n: 150, ad: 150, dur: 4, cd: 60 } },
+  /* L is lethality, which is flat armor pen */
+  adlms1: { name: 'Tier 3 AD L %MS #1', ...T3, ad: 48, fpen: 55, msp: 4, sprint: { by: 30, dur: 4, cd: 45 } },
+  adl1: { name: 'Tier 3 AD L #1', ...T3, ad: 52, fpen: 59, venom: { ...VENOM } },
+  adl2: { name: 'Tier 3 AD L #2', ...T3, ad: 52, fpen: 59, hone: { up: 10 } },
+  adlhaste1: { name: 'Tier 3 AD L Haste #1', ...T3, ad: 38, fpen: 42, haste: 20, vanish: { dur: 1 } },
+  adlhaste2: { name: 'Tier 3 AD L Haste #2', ...T3, ad: 38, fpen: 42, haste: 20, siege: { by: 15 } },
+  adpen1: { name: 'Tier 3 AD %ARpen #1', ...T3, ad: 52, pen: 43, underdog: { by: 5 } },
   /* ---------- ability power ---------- */
   hpap1: { name: 'Tier 3 HP AP #1', ...T3, ap: 90, hp: 675, surge: { by: 3, max: 4, dur: 6, heal: 2 } },
   hpaphaste1: { name: 'Tier 3 HP AP Haste #1', ...T3, ap: 65, hp: 490, haste: 20, blight: { dur: 6, cut: 50, last: 4, cd: 30 } },
@@ -108,7 +120,7 @@ const ITEMS = {
    over them. While it is empty the shop says that there are no items yet */
 const SHELVES = [
   ['Tank', [['hpar1', 'hparhastereg1', 'hparms1', 'arhastemana1'], ['hpmr1', 'hpmrreg1', 'mrmsten1', 'mrhastemana1'], ['hparmr1', 'hparmr2', 'hparmrhaste1', 'hparmrhaste2'], ['hpreg1']]],
-  ['Damage', [['hpad1', 'hpad2', 'hpadhaste1', 'hpadas1'], ['hpadms1', 'adar1', 'admrten1']]],
+  ['Damage', [['hpad1', 'hpad2', 'hpadhaste1', 'hpadas1'], ['hpadms1', 'adar1', 'admrten1', 'adpen1'], ['adl1', 'adl2', 'adlhaste1', 'adlhaste2'], ['adlms1']]],
   ['Power', [['hpap1', 'hpap2', 'hpaphaste1', 'hpaphastems1'], ['hpmanaap1', 'apar1', 'apmrten1']]]];
 /* what an item gives, worded from its current numbers */
 const statsOf = i => Object.keys(STATS).filter(k => i[k]).map(k => STATS[k][5](i[k])), extrasOf = i => Object.keys(EXTRAS).filter(k => i[k]).map(k => ({ k, name: EXTRAS[k].name, use: !!EXTRAS[k].use, text: EXTRAS[k].say(i[k]) }));

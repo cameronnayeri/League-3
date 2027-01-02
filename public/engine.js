@@ -1037,7 +1037,7 @@ function World(mapSettings, opt = {}) {
   };
   /* invisible: a champion whose kit says so (hid in champs.js). Nothing shows them to the other team then: no tower,
      not standing close, not the testing arena with its fog off. Bots, minions and towers go by this too */
-  w.hid = u => u.kind === 'champ' && !u.dead && !!hook(u).hid && hook(u).hid(u);
+  w.hid = u => u.kind === 'champ' && !u.dead && (u.hidT > 0 || (!!hook(u).hid && hook(u).hid(u)));
   w.body = u => u.kind === 'champ' && u.dead && !u.prop; // lies on the ground until they are back. Not the training dummy
   w.fades = u => !!hook(u).fades && hook(u).fades(u); // about to turn invisible
   /* would that team see them without Revealed? */
@@ -1280,6 +1280,7 @@ function World(mapSettings, opt = {}) {
     u.ad = Math.round(
       (c.ad + c.adG * L + s('ad') + (u.buffs.baron ? 40 : 0)) * (1 + (rules.dragonPow / 100) * tm.dragons)
     );
+    if (u.eff.hone) u.ad = Math.round(u.ad + (Math.max(0, u.ad - c.ad - c.adG * L) * u.eff.hone.up) / 100);
     u.ap = Math.round((c.ap + s('ap') + (u.buffs.baron ? 40 : 0)) * (1 + (rules.dragonPow / 100) * tm.dragons));
     /* bonus armor and magic resist: what comes from items, more of it at full stacks of Harden */
     const hard = u.eff.harden && u.hardN >= u.eff.harden.max ? 1 + u.eff.harden.up / 100 : 1;
@@ -1518,6 +1519,7 @@ function World(mapSettings, opt = {}) {
     if (src && src.weakT > 0) d *= 1 - src.weakBy / 100;
     if (src && src.boldT > 0) d *= 1 + src.boldBy;
     if (src && src.surN > 0 && src.eff.surge && o.spell && !o.item && !o.basic) d *= 1 + (src.surN * src.eff.surge.by) / 100;
+    if (src && src.eff && src.eff.underdog && o.spell && !o.item && !o.basic && t.max > src.max) d *= 1 + src.eff.underdog.by / 100;
     if (o.shared) d = raw; // the part of somebody else's damage was worked out for them already
 
     if (t.kind === 'champ') {
@@ -1621,7 +1623,7 @@ function World(mapSettings, opt = {}) {
     if (t.hp > 0 && o.basic && src && src.kind === 'champ' && src.items.length && t.kind !== 'building') within(null, () => landed(src, t));
     if (met > 0 && src && src.kind === 'champ' && src.items.length && !o.shared) within(null, () => dealt(src, t, raw, o));
 
-    if (t.hp <= 0 && !t.dead) die(t, src);
+    if (t.hp <= 0 && !t.dead && !t.gone) die(t, src);
     return d;
   }
   /* Bursts of speed with different ids add up, each with its own time. The same id again: the new one replaces the old. They are in
@@ -1756,6 +1758,8 @@ function World(mapSettings, opt = {}) {
     if (u.bliT > 0) u.bliT -= TICK;
     if (u.surT > 0 && ((u.surT -= TICK) <= 1e-6 || !E.surge)) u.surT = u.surN = 0;
     /* once it is there it stays until an ability uses it up */
+    if (!E.siege) u.siege = 0;
+    if (u.hidT > 0) u.hidT -= TICK;
     if (!E.ward) u.ward = u.wardT = 0;
     else if (!u.ward) {
       u.wardT = (u.wardT ?? 99) + TICK;
@@ -1811,6 +1815,9 @@ function World(mapSettings, opt = {}) {
     if (E.surge) show(E.surge, u.surN >= E.surge.max, u.surN || 0);
     if (E.ward) show(E.ward, u.ward);
     if (E.statue) show(E.statue, u.statue > 0);
+    if (E.siege) show(E.siege, u.siege);
+    if (E.vanish) show(E.vanish, u.hidT > 0);
+    if (E.sprint) show(E.sprint, u.zips && u.zips.some(q => q.id === 'sprint'));
     for (const k of ['chase', 'glide']) if (E[k]) show(E[k], u.buffs[k] > 0);
   }
   /* somebody with items dealt damage, also when shields took all of it. raw: before armor, with the crit */
@@ -1833,6 +1840,12 @@ function World(mapSettings, opt = {}) {
         u.surN = Math.min(E.surge.max, (u.surN || 0) + 1);
         u.surT = E.surge.dur;
       }
+    }
+    /* a charge from a kill or assist, for a tower, the dragon or baron. Exactly that share: nothing stops it */
+    if (E.siege && u.siege && o.basic && t.hp > 0 && ((t.kind === 'building' && t.type !== 'nexus') || (t.k && t.k.boss))) {
+      u.siege = 0;
+      emit('perk', { u: t, s: 'Siege' });
+      damage(u, t, (t.max * E.siege.by) / 100, { item: 1, pure: 1 });
     }
     if (E.cleave && o.basic && t.kind !== 'building') {
       around(t.x, t.y, E.cleave.reach, u.team, q => {
@@ -1873,9 +1886,9 @@ function World(mapSettings, opt = {}) {
     const i = u.items[c.slot];
     const x = i && Object.keys(EXTRAS).find(q => EXTRAS[q].use && ITEMS[i][q]);
     if (!x) return;
-    const X = u.eff[x];
+    /* its own numbers: another item in the bag can have the same active */
+    const X = { item: i, ...ITEMS[i][x] };
     const N = ITEMS[i].name;
-    if (!X) return;
     if (u.icd[i] > 0) return emit('no', { u, s: N + ' is not ready' });
 
     /* the rules of each active */
@@ -1911,7 +1924,9 @@ function World(mapSettings, opt = {}) {
       /* the stun of one step stops everything a kit stops for a stun: charging, pouring, holding a card */
       Object.assign(u, { statue: X.dur, halt: X.dur, inv: Math.max(u.inv, X.dur), stun: TICK, fool: 0, cast: null, dash: null, knock: null, order: null, path: null, buf: null, sbuf: null, recall: 0 });
     }
-    wait(u, X);
+    if (x === 'sprint') boost(u, X.by, X.dur, 'sprint');
+    /* items with the same active share its cooldown */
+    for (const q of u.items) if (ITEMS[q][x]) wait(u, { item: q, ...ITEMS[q][x] });
     emit('use', { u, s: x });
   }
   /* what an item would cost them right now, the slot of the owned item it replaces, and why they cannot have it. Gold
@@ -2066,7 +2081,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fool: 0, marks: null, hardN: 0, hardT: 0, barbT: 0, aftT: 0, venT: 0, bliT: 0, surN: 0, surT: 0, ward: 0, wardT: 0, debt: null, poison: null, rend: null, erode: null, statue: 0, walked: 0, bond: null, beats: null, tally: null, weakT: 0, boldT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fool: 0, marks: null, hardN: 0, hardT: 0, barbT: 0, aftT: 0, venT: 0, bliT: 0, surN: 0, surT: 0, ward: 0, wardT: 0, debt: null, poison: null, hidT: 0, rend: null, erode: null, statue: 0, walked: 0, bond: null, beats: null, tally: null, weakT: 0, boldT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
       if (t.port) stopPort(t);
       /* the body lies where they fell until they are back. Somebody who dies in the air or over a wall comes down beside it */
       if (!CL) {
@@ -2087,7 +2102,12 @@ function World(mapSettings, opt = {}) {
 
       t.up = 0;
       /* a kill, or an assist: hurt them in the last 10 s */
-      for (const q of w.champs) if (q.debt && q.team !== t.team && (q === killer || (t.hurtBy && w.t - t.hurtBy.get(q) <= 10))) q.debt.half = true;
+      for (const q of w.champs) {
+        if (CL || q.dead || q.team === t.team || !(q === killer || (t.hurtBy && w.t - t.hurtBy.get(q) <= 10))) continue;
+        if (q.debt) q.debt.half = true;
+        if (q.eff.vanish) q.hidT = q.eff.vanish.dur;
+        if (q.eff.siege) q.siege = 1;
+      }
       t.hurtBy = null;
       if (killer) {
         killer.score.kills++;

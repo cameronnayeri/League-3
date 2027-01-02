@@ -22,6 +22,8 @@ const Target = o => {
     blight: ['Blight', () => 'Whoever their magic damage hits gets less healing', P('M9 3h6v6h6v6h-6v6H9v-6H3V9h6zM3 21L21 3')],
     delay: ['Delay', n => `Takes less physical damage now. ${n || 0} held back for the end`, P('M7 3h10M7 21h10M8 3c0 5 3 6 4 9-1 3-4 4-4 9M16 3c0 5-3 6-4 9 1 3 4 4 4 9')],
     surge: ['Surge', n => `${n} stacks. Abilities deal more damage`, P('M13 2L5 14h6l-1 8 9-13h-6z', fill)],
+    hidden: ['Invisible', () => 'Enemies cannot see them', P('M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM3 21L21 3')],
+    siege: ['Siege', () => 'The next basic attack on a tower, the dragon or baron hurts much more', P('M6 21l2-11H5V3h3v3h2V3h4v3h2V3h3v7h-3l2 11z', fill)],
     spellshield: ['Spell shield', () => 'The next enemy ability does nothing to them', P('M12 2l8 5v10l-8 5-8-5V7z')],
     lifeline: ['Magic shield', n => `Stops ${n} more magic damage`, P('M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6zM8 12h8')],
     barbs: ['Barbs', () => 'Whoever hurts them gets less healing', P('M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z', fill)],

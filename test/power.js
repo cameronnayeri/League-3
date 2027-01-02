@@ -61,5 +61,20 @@ const mk = (items = [], { key = 'clobber', foe = 'clobber', theirs = [] } = {}) 
   const foes = { smokey: 'q', snorkel: 'e', boulder: 'q', nue: 'e', roamer: 'q', tarot: 'e', servo: 'w', drunk: 'e', eon: 'q' }; for (const k in foes) { const t = mk(['apmrten1'], { foe: k }); t.u.ward = 1; const hp = t.u.hp; let used = 0; const c = foes[k]; t.e.mana = 999; if (k === 'tarot') { t.w.send('foe', { k: c, x: t.u.x, y: t.u.y - 150 }); t.run(.9); } t.w.send('foe', { k: c, x: t.u.x, y: t.u.y + (k === 'tarot' ? 150 : 0) }); let bad = ''; for (let i = 0; i < 150; i++) { t.tick(); if (t.w.events.some(e => e.k === 'perk')) used++; if (used && (t.u.hp < hp || t.u.slow > 0 || t.u.stun > 0 || t.u.charm || t.u.knock || t.u.up > 0 || t.u.burns)) bad = JSON.stringify([t.u.hp - hp, t.u.slow, t.u.stun, !!t.u.charm, !!t.u.knock]); } ok(`blocks all of ${k} ${c.toUpperCase()}`, used === 1 && !bad && !t.u.ward, used, bad); }
   const s = mk(['apmrten1'], { foe: 'smokey' }); s.u.ward = 1; s.cast(s.e, 'q', s.u, 2); s.cast(s.e, 'q', s.u, 1); ok('the next use of it hits', s.u.hp < s.u.max); }
 
+/* Sprint, and two items with the same Venom */
+{ const m = mk(['adlms1']), v = m.w.speed(m.u); m.use(); ok('Sprint is faster', m.w.speed(m.u) > v * 1.15 && m.u.zipBy === 30, v, m.w.speed(m.u)); m.run(4.1); ok('for 4 s', !m.u.zipBy);
+  const q = mk(['adl1', 'hpadhaste1']); q.use(0); ok('two Venoms share one cooldown', q.u.icd.adl1 > 29 && q.u.icd.hpadhaste1 > 29 && q.u.venT > 0); q.e.shields.push({ n: 2000, left: 20, own: 0 }); q.hitBy(q.u, q.e); ok('and cut shields once', q.e.shield > 700 && q.e.shield <= 1000, q.e.shield); }
+
+/* Hone and Underdog */
+{ const m = mk(['adl2']); ok('10% more bonus damage', m.u.ad === Math.round(m.u.def.ad + 52 * 1.1), m.u.ad); ok('59 flat armor pen', m.u.fpen === 59);
+  const hit = (items, hp) => { const q = mk(items, { key: 'boulder' }); q.e.max = hp; q.e.hp = Math.min(hp, 9000); q.u.ap = 50; q.cast(q.u, 'q', q.e, 1); return q.nums[0][1]; }, a = hit([], 9000), b = hit(['adpen1'], 9000), c = hit(['adpen1'], 100); ok('5% more ability damage to somebody with more max health', near(b, a * 1.05, .1), a, b); ok('not to somebody with less', near(c, a, .1), c); }
+
+/* Vanish and Siege: a kill, and an assist */
+{ const m = mk(['adlhaste1', 'adlhaste2']); m.e.hp = 1; m.hitBy(m.u, m.e); ok('a kill makes invisible', m.e.dead && m.u.hidT > .9 && m.w.hid(m.u) && !m.w.sees(1, m.u)); m.run(1.05); ok('for 1 s', !m.w.hid(m.u));
+  const city = M.World(MAPS.city); city.rules.firstWave = 1e9; city.nextWave = 1e9; const u = city.join('me', 0, 'clobber'), e = city.join('foe', 1, 'clobber'); u.items = ['adlhaste2']; city.refresh(u); const t = city.units.find(q => q.kind === 'building' && q.team === 1 && city.open(q)), s = city.free(t.x - 150, t.y); u.def = { ...u.def, hp: 90000 }; city.refresh(u);
+  const go = () => { Object.assign(u, { x: s.x, y: s.y, atk: 0, hp: u.max }); const was = t.hp; city.send('me', { k: 'attack', id: t.id }); for (let i = 0; i < 300 && t.hp >= was; i++) city.tick(); city.send('me', { k: 'stop' }); city.tick(); return was - t.hp; };
+  const plain = go(); ok('a tower takes a normal hit first', plain > 0 && plain < t.max * .1, plain); u.siege = 1; const big = go(); ok('then 15% of its max health more', near(big - plain, t.max * .15, 12), big, t.max); ok('once', go() < t.max * .1 && !u.siege); u.siege = 1; t.hp = t.max * .1; go(); ok('it can bring the tower down, once', t.gone && city.team[0].towers === 1, city.team[0].towers);
+  const k = mk(['adlhaste1', 'adlhaste2'], { key: 'eon' }); k.hitBy(k.u, k.e); k.e.hp = 1; k.put(k.a, 0, 150); k.hitBy(k.a, k.e); ok('an assist counts too', k.e.dead && k.u.siege === 1 && k.u.hidT > 0); }
+
 /* dying takes it all away */
 { const m = mk(['hpap1', 'adar1', 'hpadms1']); m.hitBy(m.u, m.e); m.use(1); m.u.surN = 4; m.u.surT = 6; m.u.rend = { n: 3, by: 5, left: 5, next: 0 }; m.u.hp = 1; m.hitBy(m.e, m.u); ok('dying takes it all away', m.u.dead && !m.u.debt && !m.u.surN && !m.u.rend && !m.e.debt && m.u.armor > 91); m.run(.2); }
