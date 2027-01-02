@@ -37,9 +37,9 @@ const face = k => {
   return i;
 };
 
-// assets/item/<item>.svg
+// assets/item/<item>.svg, on a plate that says its tier (t1 to t3 in ui.css)
 const itemPic = k => {
-  const i = el('i', 'ii');
+  const i = el('i', 'ii t' + (Items.ITEMS[k] ? Items.ITEMS[k].tier : 1));
   i.style.backgroundImage = `url(${at(`assets/item/${k}.svg`)})`;
   return i;
 };
@@ -2186,7 +2186,7 @@ function bar() {
     ...Array.from({ length: 6 }, (_, i) => {
       const k = me.items[i];
       const it = items()[k];
-      const b = el('button', it ? 'slot full ' + kindOf(it) : 'slot');
+      const b = el('button', it ? 'slot full' : 'slot');
       if (it) {
         b.append(itemPic(k), el('s'), el('em', it.stack ? 'many' : ''));
         if (Items.extrasOf(it).some(q => q.use)) b.append(el('kbd', '', Keys.short(BAGKEYS[i])));
@@ -2309,7 +2309,7 @@ function tip() {
   const it = items()[ik];
   const t = far && far.t ? far.t : it
     ? {
-        key: `${sum(it.cost)} gold`,
+        key: `${Shop.TIERS[it.tier]}, ${sum(it.cost)} gold`,
         name: it.name,
         gives: it,
         rank: 1,

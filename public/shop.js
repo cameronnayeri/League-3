@@ -9,7 +9,7 @@ const Shop = o => {
   const { el, itemPic, send } = o;
   const box = document.getElementById('shop');
   const sum = v => Math.ceil(v).toLocaleString('en-US');
-  const TIERS = { 1: 'Basic', 2: 'Epic', 3: 'Legendary' };
+  const { TIERS } = Shop;
   /* the stat buttons: [name, the stats it finds, the item that lends its picture] */
   const FIND = [
     ['Damage', ['ad'], 't1ad'], ['Attack speed', ['as'], 't1as'], ['Crit', ['crit'], 't1crit'], ['Armor pen', ['pen', 'fpen'], 't2adpen'], ['Life steal', ['steal'], 't1ls'], ['Haste', ['haste'], 't1haste'], ['Move speed', ['ms', 'msp'], 't1boots'],
@@ -85,7 +85,7 @@ const Shop = o => {
     const q = o.w.deal(o.me, k);
     const many = o.w.count(o.me, k);
     const can = !q.why && o.me.gold >= q.cost && here();
-    const b = el('button', `it ${Items.mainOf(i)}${q.own ? ' own' : can ? ' can' : ' poor'}`);
+    const b = el('button', `it t${i.tier}${q.own ? ' own' : can ? ' can' : ' poor'}`);
     b.dataset.item = k;
     b.append(itemPic(k), el('b', '', i.name), el('span', 'p' + (!q.own && q.uses.length ? ' less' : ''), q.own ? 'Owned' : sum(q.cost)));
     if (n) b.append(el('u', '', n + ''));
@@ -118,7 +118,7 @@ const Shop = o => {
 
     P.tabs = el('div', 'tiers');
     ['Recommended', TIERS[1], TIERS[2], TIERS[3]].forEach((name, t) => {
-      const b = el('button', '', name);
+      const b = el('button', t ? 't' + t : '', name);
       b.onclick = () => { b.blur(); tab = t; clear(); };
       P.tabs.append(b);
     });
@@ -182,7 +182,7 @@ const Shop = o => {
     const cost = el('p', 'cost');
     if (q.uses.length && !q.own) cost.append(el('s', '', sum(i.cost)), ' ');
     cost.append(el('b', '', sum(q.own ? i.cost : q.cost)), ' gold');
-    name.append(el('b', '', i.name), cost);
+    name.append(el('b', '', i.name), el('span', 'tier t' + i.tier, TIERS[i.tier]), cost);
     head.append(itemPic(k), name);
 
     const mid = el('div', 'mid');
@@ -200,7 +200,7 @@ const Shop = o => {
       const box = el('div', 'br' + (big ? ' root' : ''));
       const parts = Items.partsOf(A[v]);
       box.append(b);
-      if (parts.length) { const r = el('div', 'kids'); r.append(...parts.map(p => node(p, have && !big ? 1 : own(p)))); box.append(r); }
+      if (parts.length) { const r = el('div', 'kids'); r.append(...parts.map(p => node(p, big && have ? 0 : have ? 1 : own(p)))); box.append(r); }
       return box;
     };
     if (Items.partsOf(i).length) mid.append(el('h3', '', 'Built from'), node(k, q.own, 1));
@@ -258,3 +258,5 @@ const Shop = o => {
     buy, pick: about
   };
 };
+/* the names of the tiers. Their colors are in ui.css, t1 to t3 */
+Shop.TIERS = { 1: 'Basic', 2: 'Epic', 3: 'Legendary' };
