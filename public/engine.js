@@ -2629,7 +2629,7 @@ function World(mapSettings, opt = {}) {
     } else if (k === 'amove') {
       u.recall = 0;
       if (u.wind) return;
-      /* only: champions and nobody else, while the player holds that key (o.only in game.js) */
+      /* only: champions and nobody else, while the player holds that key (C at first, keys.js) */
       let t = closest(u, c, u.range + 250, c.only);
       {
         const h = hook(u).held && hook(u).held(u);

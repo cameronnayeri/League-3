@@ -124,6 +124,8 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
+Changing keys: Cameron tries it (Controls in the menu) and says if swapping a key that is taken feels right.
+
 Trinket: Cameron tries it (key 4) and says if the circle, its size, reach and cooldown are right. Its sound is a stand in.
 
 Rook with only a revolver: Cameron compares her with the Rook who has the repeater (Weapon, under the champion). The gun is the third revolver model, not picked yet, and her reload still sounds like the repeater's.
@@ -353,6 +355,13 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Who a pointed ability would take comes from `target(u, k, c)` in the kit, the same function the ability itself uses, so the white circle never lies.
 - The keys and clicks are `castStart()`, `castGo()` and `aimed` in `game.js`. The server gets the same command as without Shift. A point to spend goes first: then Shift still levels up. Servo's E keeps its own aim, with a click instead of letting go.
 
+## Keys a player can change
+
+- `public/keys.js` has the list (`LIST`), explained at its top. Every job is named by its start key: `Keys.of(e)` gives that, so `k === 'q'` in `game.js` means the first ability, whatever key it is on.
+- A new key: one row in `LIST` and one line in the keydown listener. `test/keys.js` fails when the row is missing.
+- Never write a key in a text by hand: `Keys.name('p')` in a sentence, `<kbd data-k="p">` on a button. In an ability's words "press Q again" is changed by itself (`Keys.words()`).
+- Kept in `o.keys`, only what was changed. Esc, Enter, Shift, Ctrl and Alt stay as they are.
+
 ## The trinket on key 4
 
 - Everyone has it: a circle that shows a place to the team at once for 10 s, over walls and into smoke. `TRINKET` and `trinket()` in `engine.js`, sliders under Trinket in Numbers. The command, the cooldown (`u.cd.t`, `cdt` in `net.js`) and the button are all called `t`.
@@ -419,6 +428,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-02: Every key can be changed under Controls, side mouse buttons too, and the browser remembers it. A key that is taken swaps
 - 2027-01-02: The white view box on the small map is a plain rectangle, as in League. Top and bottom are what the screen really shows, the width is the one at the middle of the screen
 - 2027-01-02: Jerry's E has its real look: torn sheets of oil when he pushes off, a wake that is highest at the back, a trail of torn oil, fire that runs along it as a wedge and burns dragged out flat, then low grey smoke with a few sparks. Drawn by `drawn/jerrye.js` after the clips Cameron picked, played by `fx/jerry-e.js`
 - 2027-01-02: Jerry loads about 400 MB less: the drawings of his old kit wait until somebody has it. His new abilities are in the effects library, also all four in one go
