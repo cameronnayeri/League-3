@@ -404,7 +404,7 @@ for (const second of [0, 1]) {
   t.w.champs = t.w.champs.filter(q => q !== t.d);
   t.u.max = t.u.hp = 9e5;
   t.u.x = t.u.px = 0;
-  const b = t.w.addBot(1, 'roamer', { mode: 'fight', level: 18, x: 330, y: Y });
+  const b = t.w.addBot(1, 'roamer', { mode: 'fight', skill: 'hard', level: 18, x: 330, y: Y });
   const pal = t.w.addBot(1, 'ike', { mode: 'still', level: 18, x: 900, y: Y });
   b.max = b.hp = 9e5;
   pal.max = 9e5;
@@ -414,7 +414,7 @@ for (const second of [0, 1]) {
 }
 {
   const t = mk(300);
-  const b = t.w.addBot(1, 'roamer', { mode: 'fight', level: 18, x: -100, y: Y });
+  const b = t.w.addBot(1, 'roamer', { mode: 'fight', skill: 'hard', level: 18, x: -100, y: Y });
   t.u.max = t.u.hp = b.max = b.hp = 9e5;
   t.go(20);
   ok('and never without a friend who needs it', !t.n('roamlamp') && t.n('roamquake') > 0, t.n('roamlamp'));

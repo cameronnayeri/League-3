@@ -110,6 +110,7 @@ def light(canvas, x, y, r, colour, strength=.9):
 
 # ---- the ones that are only emoji on a glow
 PLAIN = {
+    'trinket': ('#cfe9ff', '#1d4a86', [('🔭', 62, 66, 102, 0, 0), ('✨', 100, 32, 40, 0, 0)]),
     'drunk.passive': ('#ffe3a0', '#b5650f', [('🥴', 60, 64, 104, 0, 0), ('💨', 98, 96, 50, 0, 0)]),
     'drunk.q': ('#ffe9b0', '#c47a12', [('🍶', 64, 64, 98, -14, 0)]),
     'drunk.w': ('#ffd9b0', '#a8431c', [('🍻', 64, 64, 112, 0, 0)]),
@@ -141,6 +142,9 @@ PLAIN = {
     'ike.e': ('#d8eeff', '#1c3a6a', [('🗡️', 66, 62, 112, 0, 0), ('💨', 28, 96, 46, 0, 1)]),
     'ike.e2': ('#e4f3c8', '#3d5a1c', [('🥾', 66, 60, 104, -18, 0), ('💥', 28, 100, 48, 0, 0)]),
     'ike.r': ('#ffc2c2', '#5a0a14', [('🫀', 62, 64, 110, 0, 0), ('🩸', 100, 98, 42, 0, 0)]),
+    'crow.passive': ('#a9c8ff', '#10204a', [('🐦‍⬛', 64, 64, 104, 0, 1)]),
+    'crow.passive2': ('#b9ffd9', '#10304a', [('🐦‍⬛', 56, 60, 94, 0, 1), ('💚', 98, 96, 46, 0, 0)]),
+    'crow.e': ('#ffe2b0', '#1b3a7a', [('🌀', 72, 64, 112, 0, 0), ('🤠', 58, 70, 78, 24, 0)]),
     'roamer.passive': ('#c9a8ff', '#2a1440', [('💼', 64, 66, 104, 0, 0)]),
     'roamer.q': ('#c9a8ff', '#2a1440', [('🐈‍⬛', 88, 36, 62, 0, 0), ('🐈‍⬛', 52, 80, 92, 0, 0)]),
     'roamer.w': ('#e2ccff', '#3a1a5e', [('💥', 64, 82, 104, 0, 0), ('👞', 64, 50, 84, 0, 0)]),
@@ -260,8 +264,63 @@ def blowback():
     return c
 
 
-SPECIAL = {'snorkel.w': whistle, 'snorkel.e': blowback, 'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
-ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['ike.' + a for a in ('passive', 'q', 'w', 'e', 'e2', 'r')] + [c + '.' + a for c in ('roamer', 'drunk', 'boulder') for a in ('passive', 'q', 'w', 'e', 'r')]
+def bullet(case, tip):
+    """A cartridge standing up. There is no emoji for it, so it is drawn."""
+    c = clear()
+    c.alpha_composite(clay(shape(lambda d: [d.rounded_rectangle(px(44, 54, 84, 112), 4 * Z, fill=255), d.rounded_rectangle(px(40, 110, 88, 122), 4 * Z, fill=255)]), *case, 2.6, .7))
+    c.alpha_composite(clay(shape(lambda d: [d.ellipse(px(46, 4, 82, 84), fill=255), d.rectangle(px(40, 52, 90, 90), fill=0)]), *tip, 2.6, .7))
+    return c.crop(c.getbbox())
+
+
+BRASS = (('#ffd873', '#c07a22'), ('#f0a66a', '#a65a2c'))
+
+
+def bounce():
+    """Crow's Q: one bullet that goes from enemy to enemy."""
+    c = glow('#9cc4ff', '#152a66')
+    way = [(6, 92), (40, 34), (66, 100), (96, 46)]
+    for (x0, y0), (x1, y1) in zip(way, way[1:]): streaks(c, [(x0, y0, x1, y1, 9)], '#ffffff', .95)
+    for x, y in way[1:3]: put(c, '💥', x, y, 38, 0, 0)
+    put(c, bullet(*BRASS), 96, 42, 62, -29, 0)
+    return c
+
+
+def flashbang():
+    """Crow's W: a can that goes off."""
+    c = glow('#ffffff', '#d99a1e'); light(c, 76, 44, 60, '#ffffff')
+    put(c, '💥', 78, 46, 92, 10, 0)
+    w = clear(); add = lambda d, *a: w.alpha_composite(clay(shape(d), *a))
+    add(lambda d: d.rounded_rectangle(px(46, 18, 82, 34), 4 * Z, fill=255), '#9aa3b5', '#4a5162', 1.8)
+    add(lambda d: d.line(px(80, 24, 96, 32, 96, 62), fill=255, width=8 * Z), '#c9d0de', '#6a7284', 1.6)
+    add(lambda d: d.rounded_rectangle(px(38, 32, 88, 116), 8 * Z, fill=255), '#4a5266', '#1d2230', 3, .6)
+    add(lambda d: d.rectangle(px(38, 60, 88, 76), fill=255), '#4f9bff', '#1f57c8', 1, .3)
+    put(c, w.crop(w.getbbox()), 46, 78, 84, 20, 0)
+    return c
+
+
+def last():
+    """Crow's R: the special bullet, behind her other five."""
+    c = glow('#6aa8ff', '#0a1230')
+    for i in range(3): put(c, bullet(*BRASS), 20 + i * 17, 86, 56, 0, 0)
+    light(c, 86, 62, 60, '#5aa8ff'); put(c, bullet(('#5aa0ff', '#1f4fc0'), ('#ffffff', '#9cc4ff')), 88, 64, 108, 0, 0)
+    return c
+
+
+def quickdraw():
+    """Crow's second Q: her pistol, with lines behind it because it is fast."""
+    c = glow('#a9c8ff', '#10204a')
+    def part(shape, top, bottom):
+        m = Image.new('L', (N, N), 0); shape(ImageDraw.Draw(m)); im = clay(m.rotate(14, Image.BICUBIC), top, bottom); shadow(c, im); c.alpha_composite(im)
+    for y, x in ((44, 8), (62, 2), (80, 12)): part(lambda d: d.rounded_rectangle(px(x, y, x + 26, y + 5), 2 * Z, 255), '#ffffff', '#cfe2ff')
+    part(lambda d: d.polygon(px(38, 62, 60, 62, 52, 108, 28, 104), 255), '#a8623a', '#5f3018')
+    part(lambda d: (d.rounded_rectangle(px(70, 46, 120, 58), 3 * Z, 255), d.polygon(px(110, 47, 118, 47, 118, 39), 255)), '#dfe7f5', '#7f8ba6')
+    part(lambda d: (d.rounded_rectangle(px(36, 42, 78, 70), 5 * Z, 255), d.polygon(px(36, 46, 46, 46, 36, 30, 29, 33), 255)), '#c9d3e6', '#6d7893')
+    part(lambda d: d.rounded_rectangle(px(50, 46, 74, 68), 5 * Z, 255), '#7fb2ff', '#2b5fc4')
+    return c
+
+
+SPECIAL = {'crow.q': bounce, 'crow.q2': quickdraw, 'crow.w': flashbang, 'crow.r': last, 'snorkel.w': whistle, 'snorkel.e': blowback, 'clobber.r': flurry, 'smokey.q': cigarette, 'smokey.w': jerrycan, 'smokey.e': dash, 'smokey.r': firestorm}
+ORDER = [c + '.' + a for c in ('clobber', 'eon') for a in ('passive', 'q', 'w', 'e', 'r')] + ['clobber.q2', 'clobber.q3', 'smokey.e2'] + ['spell.' + k for k in ('blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport')] + ['trinket'] + ['smokey.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['snorkel.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['nue.' + a for a in ('passive', 'q', 'w', 'e', 'r')] + ['ike.' + a for a in ('passive', 'q', 'w', 'e', 'e2', 'r')] + [c + '.' + a for c in ('roamer', 'drunk', 'boulder', 'crow') for a in ('passive', 'q', 'w', 'e', 'r')] + ['crow.passive2', 'crow.q2']
 
 rows, done = [], []
 PICS = os.path.join(HERE, 'pics')  # finished pictures drawn by Cameron, used as they are: pics/<key>.png

@@ -3,7 +3,7 @@ const { M, MAPS, ok } = require('./lib.js'), I = require('../public/items.js'), 
 const T = M.TICK;
 /* a quiet match: me (blue), a friend and an enemy next to each other in the middle of a lane */
 const mk = (items = [], { key = 'clobber', foe = 'clobber', lv = 1 } = {}) => {
-  const w = M.World(MAPS.arena || MAPS.city); w.rules.firstWave = 1e9; w.nextWave = 1e9; w.opt.waves = false; w.opt.jungle = false; for (const c of w.camps) c.next = 1e9;
+  const w = M.World(MAPS.arena || MAPS.city); w.set('CHAMPS.smokey.kit.vKind', 1); /* his first kit, the new one is in jerry.js */ w.rules.firstWave = 1e9; w.nextWave = 1e9; w.opt.waves = false; w.opt.jungle = false; for (const c of w.camps) c.next = 1e9;
   const u = w.join('me', 0, key), a = w.join('pal', 0, 'eon'), e = w.join('foe', 1, foe);
   const at = w.free(0, 0), put = (q, dx, dy = 0) => { const p = w.free(at.x + dx, at.y + dy); Object.assign(q, { x: p.x, y: p.y, px: p.x, py: p.y }); };
   put(u, 0); put(a, 0, 250); put(e, 220);

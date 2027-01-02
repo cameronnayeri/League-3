@@ -9,7 +9,7 @@ const p = idx(P);
 const MS = 1000 / 60;
 const now = () => performance.now();
 /* things the local copy of your champion already showed, so the server's echo of them stays quiet */
-const LOCAL = new Set(['wind', 'loose', 'swing', 'blink', 'rush', 'summon', 'portstop', 'recall', 'cancel', 'no', 'wall', 'show', 'move', 'struck', 'use']);
+const LOCAL = new Set(['wind', 'loose', 'swing', 'blink', 'rush', 'summon', 'portstop', 'recall', 'cancel', 'no', 'wall', 'show', 'move', 'struck', 'use', 'scout']);
 
 function Match(go, settings, send) {
   const flip = go.team === 1;
@@ -45,8 +45,10 @@ function Match(go, settings, send) {
   for (const u of w.units) byId.set(u.id, u);
   let n = 0;
   let seq = 0;
+  let ran = 0;
   let queue = [];
   let touch = 0;
+  let touchS = 0; // the newest command at that time. On a shaky line the server can be past that step without having heard of it yet
   let rt = 0;
   let clock = null;
   let jit = 0;
@@ -115,6 +117,7 @@ function Match(go, settings, send) {
     }
     n++;
     for (const { s, c: cmd } of queue) {
+      ran = s;
       anchor.set(s, n);
       if (!['sync', 'rank', 'buy', 'sell'].includes(cmd.k)) w.send('me', cmd);
     }
@@ -135,7 +138,7 @@ function Match(go, settings, send) {
     w.shots = w.shots.filter(q => !q.gone0);
     const ev = w.events.filter(e => LOCAL.has(e.k));
     for (const e of ev) {
-      if (e.k !== 'no' && e.k !== 'cancel' && e.k !== 'struck') touch = n;
+      if (e.k !== 'no' && e.k !== 'cancel' && e.k !== 'struck') { touch = n; touchS = ran; }
       echo.push({ k: e.k + (e.s || ''), n });
     }
     echo = echo.filter(e => n - e.n < 90);
@@ -411,6 +414,7 @@ function Match(go, settings, send) {
     u.wetT = a[c.wetT] ? 1 : 0;
     u.revT = a[c.rev] ? 1 : 0;
     u.eyed = a[c.rev] > 1;
+    if (u.pid !== 'me') u.hg = a[c.hg] || 0;
     if (all) u.ghT = a[c.gh] || 0; // your own comes at once from your page
     u.dull = a[c.dull] || 0;
     u.dullBy = a[c.dullBy] || 0;
@@ -440,6 +444,8 @@ function Match(go, settings, send) {
     u.rTeam = a[c.clb] - 1;
     if (u.pid !== 'me') u.ikQ = a[c.ikQ] || 0;
 
+    u.crC = a[c.crC] || 0;
+
     if (!all) return;
     /* the tarot champion's cards. Your own page keeps its own, see fixMe */
     if (u.pid !== 'me') {
@@ -447,6 +453,8 @@ function Match(go, settings, send) {
       u.taR = a[c.taR] || 0;
       u.taN = a[c.taN] || 0;
     }
+    u.chroma = a[c.chr] || 0;
+    if (u.key === 'crow') for (const k of ['crN', 'crT', 'crL', 'crE', 'crR', 'crP', 'crPT']) u[k] = a[c[k]] || 0; // her gun: her own page keeps it, this puts it right
     for (const k of ['rush', 'zip', 'aura']) {
       if (a[c[k]] > 0) {
         u.buffs[k] = a[c[k]];
@@ -561,7 +569,7 @@ function Match(go, settings, send) {
     }
     if (at != null) M.lag = M.lag == null ? n - at : M.lag + (n - at - M.lag) * .1;
 
-    const quiet = at == null || at >= touch;
+    const quiet = at == null || (at >= touch && ack >= touchS);
     if (quiet) {
       u.qbuf = mine[p.qbuf];
       if (mine[p.zipBy] > 0) u.zipBy = mine[p.zipBy];
@@ -589,6 +597,10 @@ function Match(go, settings, send) {
       if (u.taOff > 12) Object.assign(u, { taQ: q > 0 ? q + age * TICK : 0, taR: r > 0 ? Math.max(TICK, r - age * TICK) : 0, taN: a[c.taN] || 0, taOff: 0 });
     }
     u.range = w.reach(u);
+    /* homeguard, moved up to the present. Full on the server means it still waits in the fountain: this page may have walked out already */
+    const hg = a[c.hg] || 0;
+    if (hg < w.rules.hgT) u.hg = Math.max(0, hg - age * TICK);
+    else if (!(u.hg > 0)) u.hg = hg;
 
     // too soon after a respawn to compare
     const sx = a[c.x];
@@ -602,7 +614,7 @@ function Match(go, settings, send) {
       u.x = u.px = sx;
       u.y = u.py = sy;
       M.off.x = M.off.y = 0;
-      for (const k of 'qwerdf') u.cd[k] = mine[p['cd' + k]];
+      for (const k of 'qwerdft') u.cd[k] = mine[p['cd' + k]];
       u.mana = a[c.mana];
       hist.clear();
       if (was && !u.dead) {
@@ -738,7 +750,7 @@ function Match(go, settings, send) {
     even('mana', a[c.mana], h.mana, e => {
       u.mana = Math.min(u.manaMax, Math.max(0, u.mana + e));
     });
-    for (const k of 'qwerdf') {
+    for (const k of 'qwerdft') {
       even(k, mine[p['cd' + k]], h.cd[k], e => {
         u.cd[k] = Math.max(0, u.cd[k] + e);
       });
