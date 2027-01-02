@@ -292,9 +292,9 @@ function handmade(d, o) { o.edits = (Array.isArray(d.edits) ? d.edits : []).slic
   o.off = [...new Set((Array.isArray(d.off) ? d.off : []).filter(k => typeof k === 'string' && /^-?\d{1,5},-?\d{1,5}$/.test(k)))].slice(0, 600); return o; }
 /* a map drawn in the editor (draw: 1): shapes in the generator's frame, see drawMap in mapgen.js. At most 600 shapes,
    20000 anchors and 60000 points once curves are cut up */
-const DRAW_K = ['ground', 'lane', 'base', 'path', 'plaza', 'block', 'brush', 'river', 'nexus', 'tower', 'inhib', 'camp', 'vent', 'gate'];
+const DRAW_K = ['ground', 'lane', 'base', 'path', 'plaza', 'block', 'brush', 'river', 'nexus', 'tower', 'inhib', 'camp', 'vent', 'gate', 'zone'];
 const DRAW_DOT = ['nexus', 'tower', 'inhib', 'camp', 'vent'];
-const DRAW_SHUT = ['ground', 'base', 'plaza', 'block'];
+const DRAW_SHUT = ['ground', 'base', 'plaza', 'block', 'zone'];
 
 function cleanDrawn(d) {
   const num = (v, a, b, def) => (Number.isFinite(v) ? clamp(v, a, b) : def);
@@ -312,6 +312,7 @@ function cleanDrawn(d) {
     shapes: []
   };
   if (d.plain) o.plain = 1; // plain walls without houses
+  if (d.art === 'coast') o.art = 'coast'; // how it looks, see coast.js. Nothing is the city
   const seen = new Set();
   let anchors = 0,
     flat = 0,
@@ -368,6 +369,7 @@ function cleanDrawn(d) {
     if (['nexus', 'tower', 'inhib', 'base'].includes(s.k) && (s.team === 'blue' || s.team === 'red')) {
       q.team = s.team;
     }
+    if (s.k === 'zone') q.type = ['dam', 'road', 'rocks'].includes(s.type) ? s.type : 'rocks'; // what a place is made of, only for the look
     if (s.k === 'vent') q.r = Math.round(num(s.r, 100, 600, 200));
 
     if (s.k === 'camp') {
@@ -469,6 +471,7 @@ function loadMap(p, cache = {}) {
   const M = {
     draw: m.draw ? 1 : 0,
     plain: p.plain ? 1 : 0,
+    ...(p.art ? { art: p.art, zones: (m.zones || []).map(z => ({ type: z.type, pts: z.pts.map(T) })) } : {}),
     lanes: m.draw ? m.lanes.length : p.lanes,
     laneW: p.lane,
     midW: p.midLane || p.lane,

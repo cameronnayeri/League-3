@@ -20,4 +20,8 @@ lane:{"draw":1,"plain":1,"symmetry":"mirror","turn":45,"lane":1000,"midLane":100
 {"id":"t2","k":"tower","pts":[[-1300,0,0,0,0,0]]}]},
 arena:{"arena":1,"lanes":2,"turn":0},
 duel:{"duel":1,"lanes":2,"turn":0}};
+/* the coast: the walls and lanes of the train map, painted by coast.js. Only the zones are its own, so a change to the train map shows up here too */
+root.MAPS.coast={...root.MAPS.train,art:'coast',shapes:[...root.MAPS.train.shapes,
+{"id":"z1","k":"zone","type":"dam","pts":[[-5400,-2800,0,0,0,0],[-4000,-950,0,0,0,0],[-3000,-850,0,0,0,0],[-1500,-1480,0,0,0,0],[0,-2030,0,0,0,0],[0,-5200,0,0,0,0],[-2600,-4900,0,0,0,0]],"closed":1},
+{"id":"z2","k":"zone","type":"road","pts":[[-5400,2800,0,0,0,0],[-4000,700,0,0,0,0],[-3000,640,0,0,0,0],[-1850,900,0,0,0,0],[0,1500,0,0,0,0],[0,3600,0,0,0,0]],"closed":1}]};
 if(typeof module!=='undefined')module.exports=root.MAPS})(typeof window!=='undefined'?window:globalThis);

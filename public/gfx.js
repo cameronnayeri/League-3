@@ -905,6 +905,24 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
     LIKE.set(m, [map && map.uuid, mood, cut, add, fade].join());
     return m;
   };
+  /* painted like with a brush (coast.js). strokes: a picture of strokes that repeats, its spots are the triangles' own. With a picture, that one lies on the
+     ground and every stroke takes its color from a place a little beside it, so a picture of 4 units a pixel has crisp painted edges up close. wide: how many units it covers */
+  const strokes = canvas => { const t = texture(canvas, true); t.colorSpace = THREE.NoColorSpace; t.magFilter = THREE.LinearFilter; return t; };
+  function paintMat(brush, pic, wide) {
+    let map = brush;
+    if (pic) { map = texture(pic); map.flipY = false; map.magFilter = THREE.LinearFilter; map.anisotropy = 8; }
+    const m = new THREE.MeshBasicMaterial({ vertexColors: true, map, side: THREE.DoubleSide });
+    m.onBeforeCompile = sh => {
+      sh.uniforms.rBrush = { value: brush };
+      sh.uniforms.rWide = { value: wide || 1 };
+      sh.fragmentShader = 'uniform sampler2D rBrush; uniform float rWide;\n' + sh.fragmentShader.replace('#include <map_fragment>', pic
+        ? `vec3 b1 = texture2D(rBrush, vWorld.xy / 760.).rgb - .5, b2 = texture2D(rBrush, vWorld.yx / 330. + .37).rgb - .5;
+  diffuseColor.rgb *= textureGrad(map, vMapUv + (b1.rg * 15. + b2.rg * 8.) / rWide, dFdx(vMapUv), dFdy(vMapUv)).rgb * (1. + b1.b * .1 + b2.b * .08) * vec3(1.13, 1.09, 1.01);`
+        : 'vec3 b1 = texture2D(map, vMapUv).rgb - .5, b2 = texture2D(map, vMapUv * 2.7 + .2).rgb - .5; diffuseColor.rgb *= (1. + b1.b * .18 + b2.b * .14) * vec3(1.08, 1.05, 1.);');
+    };
+    m.customProgramCacheKey = () => (pic ? 'painted ground' : 'painted');
+    return mooded(m, 1);
+  }
   /* materials that look the same whoever has them, so what wears them can be drawn in one go (gather) */
   const LIKE = new WeakMap();
 
@@ -1227,12 +1245,15 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
   /* size = how big the pieces are, for something as large as the city: pieces outside the picture are not drawn at all. A sub can also come
      with its arrays ready, from Pieces.cut(): { cuts } instead of { v } */
   function mesh(subs, size = 0) {
+    const soil = [];
     const root = new THREE.Group();
     let tris = 0;
     for (const s0 of subs) {
       const cuts = s0.cuts || Pieces.cut(s0.v, size);
       if (!cuts[0]?.P.length) continue;
-      const mm = s0.mul
+      const mm = s0.paint
+        ? paintMat(s0.paint, s0.picture, s0.wide)
+        : s0.mul
         ? mulMat(s0.tex)
         : matOf(
             s0.tex || null,
@@ -1241,6 +1262,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
             s0.add === 'pool' ? 2 : s0.add ? 1 : 0,
             s0.fade ?? null
           );
+      if (s0.picture) soil.push(mm.map);
       mm.userData.glow = !!s0.glow;
       for (const { P, U, C, N } of cuts) {
         const g = new THREE.BufferGeometry();
@@ -1264,6 +1286,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
       tris,
       top: 0,
       pool: [],
+      soil,
       soft: subs.every(s => s.add || s.mul || s.fade != null),
       cut: subs.some(s => s.cut)
     };
@@ -1543,6 +1566,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
     }
     if (m.geo) m.geo.dispose();
     if (m.atlas) m.atlas.dispose();
+    for (const t of m.soil || []) t.dispose(); // a painted ground is the biggest picture there is
     live.delete(m);
   }
 
@@ -3095,6 +3119,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
     mesh,
     single,
     mooded,
+    strokes,
     light,
     smogLook: SMOG,
     pen,

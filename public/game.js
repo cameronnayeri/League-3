@@ -172,6 +172,7 @@ const mapList = () => [
   ['city', 'City'],
   ...(MAPS.drawn ? [['drawn', 'Drawn example']] : []),
   ...(MAPS.train ? [['train', 'Train map']] : []),
+  ...(MAPS.coast ? [['coast', 'Coast']] : []),
   ['lane', 'One lane'],
   ...(o.custom ? [['mine', 'Edited map']] : []),
   ...savedMaps().map(q => ['saved:' + q.id, q.name || 'Saved map'])

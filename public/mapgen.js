@@ -1740,7 +1740,7 @@ const DRAW_SYM = s =>
   s === 'rotate' ? [[1, 1], [-1, -1]] : s === 'sides' ? [[1, 1], [-1, 1]] : [[1, 1], [-1, 1], [1, -1], [-1, -1]];
 const DOT = { nexus: 1, tower: 1, inhib: 1, camp: 1, vent: 1 };
 const PAINT = { path: 1, plaza: 1, river: 1, brush: 1, block: 1 };
-const SHUT = { ground: 1, base: 1, plaza: 1, block: 1 };
+const SHUT = { ground: 1, base: 1, plaza: 1, block: 1, zone: 1 };
 const CAMP_R = { boss: 430, buff: 290, small: 230 };
 
 /* a shape's anchors as points, curves cut into pieces of about 40 units */
@@ -2238,6 +2238,7 @@ function drawMap(doc) {
     camps,
     vents,
     gates,
+    zones: of('zone').flatMap(s => drawCopies(doc, s).map(a => ({ type: s.type, pts: ccw(a) }))), // only for the look, see coast.js
     towers,
     notes,
     lanes: lanes.map(l => l.pts),

@@ -31,6 +31,7 @@ fx('Smog', [
   ['smog.dim', 'Whoever is inside: how much darker', .74, 0, .95, .01, ' x'], ['smog.clear', 'Whoever is inside: how see-through', .2, 0, .8, .01, ' x'], ['smog.fast', 'How long that change takes', .15, .02, 1, .01, ' s'],
   ['smog.muffle', 'You are inside: how muffled everything else sounds', .7, 0, 1, .01, ' x']]);
 const S = set('smog');
+const LILAC = { col: '#dcd3dc', low: '#cbbfd0', dark: '#7d7790', deep: '#5d5775' }, MIST = { col: '#f2f4ea', low: '#dfe8dd', dark: '#9dbcb8', deep: '#7ba09f' };
 const TAU = Math.PI * 2, SN = Math.sin(PITCH), CS = Math.cos(PITCH), CAP = 2400, BITES = 300, LUMPS = 3;
 const mix = (a, b, k) => a + (b - a) * k, ramp = (a, b, t) => clamp((t - a) / (b - a), 0, 1), out = t => 1 - (1 - clamp(t, 0, 1)) ** 2.6, ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const dice = seed => { let s = Math.floor(seed * 7919 + 13) >>> 0 || 1; return (a = 0, b = 1) => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return a + ((t ^ t >>> 14) >>> 0) / 4294967296 * (b - a); }; };
@@ -324,7 +325,8 @@ function smogging(o, dt, items) {
   for (const p of near) { p.open = toward(p.open, busy.has(p.id) ? 1 : 0, dt); if (Math.hypot(p.x - o.cam.x, p.y - o.cam.y) < o.dist * 1.15 + p.r) draw(p, T); }
   busy.clear();
   if (!balls.n) return;
-  for (const [k, u] of [['col', 'light'], ['low', 'low'], ['dark', 'dark'], ['deep', 'deep']]) { C.set(S[k]); U[u].value.set(C.r, C.g, C.b); }
+  /* on the coast (coast.js) it is mist from the sea, unless somebody picked colors */
+  for (const [k, u] of [['col', 'light'], ['low', 'low'], ['dark', 'dark'], ['deep', 'deep']]) { C.set(env.coast && S[k] === LILAC[k] ? MIST[k] : S[k]); U[u].value.set(C.r, C.g, C.b); }
   U.clock.value = T * 20 / S.flow % 1000; // the outlines change as slowly as the smoke flows
   U.bend.value = S.bend; U.lit.value = S.lit; U.gap.value = S.gap; U.thin.value.set(S.open, S.lines, S.light);
   for (const [q, per] of [[balls, 8], [bites, 4]]) { q.g.instanceCount = q.n; if (!q.n) continue; q.all.clearUpdateRanges(); q.all.addUpdateRange(0, q.n * per); q.all.needsUpdate = true; }

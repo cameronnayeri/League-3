@@ -65,8 +65,13 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
   /* the heavy part happens behind the page (works.js). Until it is there the old city stays, or the loading screen */
   function build(M) {
     const opts = { ...City.DEFAULT, ...kept.city, look: cityLook(), towers: false, flat: true };
-    Works.city(City.plain(flat(M.duel ? { ...M, paths: [], bases: [] } : M), true), opts, { tri: R.triangles }, c => PF.span('Placing the city', () => place(M, c)));
+    const made = c => PF.span('Placing the city', () => place(M, c));
+    if (M.art) return Works.city(Coast.plain(M), { seed: 7 }, { tri: R.triangles }, made);
+    Works.city(City.plain(flat(M.duel ? { ...M, paths: [], bases: [] } : M), true), opts, { tri: R.triangles }, made);
   }
+
+  let strokes = null; // the brush strokes of coast.js, made when the first map needs them
+  const brushed = () => (strokes ||= R.strokes(Coast.brush(Gfx.rng)));
 
   function place(M, c) {
     const L = c.layers;
@@ -77,9 +82,9 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
     city = {
       parts: [
         R.mesh([
-          { cuts: L.ground },
+          c.picture ? { cuts: L.ground, paint: brushed(), picture: c.picture, wide: c.box.w } : { cuts: L.ground },
           { cuts: L.stone },
-          { cuts: L.solid, cut: true },
+          M.art ? { cuts: L.solid, paint: brushed() } : { cuts: L.solid, cut: true },
           { cuts: L.glow, cut: true, glow: true },
           { cuts: L.sign, tex: TX.sign, cut: true, glow: true }
         ]),
@@ -88,7 +93,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
       towers: c.towers.map(t => ({
         x: t.x,
         y: t.y,
-        m: R.mesh([{ cuts: t.layers.solid }, { cuts: t.layers.glow, glow: true }])
+        m: R.mesh([{ cuts: t.layers.solid, ...(M.art && { paint: brushed() }) }, { cuts: t.layers.glow, glow: true }])
       })),
       w: M.box.x1 - M.box.x0
     };
@@ -99,7 +104,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
     /* lamp light lies on the street itself: under surfaces (4) and marks (5) */
     if (window.Ground) Ground.of(R).photos.map(city.parts, M.box);
   }
-  const keyOf = M => JSON.stringify([M.walls, M.brush, M.river, M.towers, M.box, M.bld || [], M.off || [], cityLook()]);
+  const keyOf = M => JSON.stringify([M.art || 0, M.zones || 0, M.walls, M.brush, M.river, M.towers, M.box, M.bld || [], M.off || [], cityLook()]);
 
   function map(M) {
     want = M;
@@ -109,6 +114,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
 
   function load() {
     env.NAV = want.nav || null;
+    env.coast = !!want.art; // mist instead of smog, see fx/vents.js
     const M = want;
     const k = keyOf(M);
     want = null;

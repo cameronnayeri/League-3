@@ -430,5 +430,5 @@ function build(M, opts, { rng, tri }) {
   if (rail) for (const l of paths) { const c = steps(l).find(c => Math.abs(c.p[0]) < 66); if (c) for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const k of [-22, 22]) prism(TR.lamp, ngon(sx * (rail.half + 60) + k, c.p[1] + sy * (l.w / 2 - 30), 12, 6), 194, 224, hx('#ff6a5c')); }
   return { layers: G, towers: apart, train: rail ? { ...car, layers: TR, tracks, reach } : null, props, smog: M.brush.map(flip).map(ccw).filter(p => area(p) > 20000), district, style, buildings: count, auto, houses };
 }
-root.City = { build, plain, DEFAULT, LOOK, KIT, SIGNS, KINDS, STYLE, SHAPES };
+root.City = { tools: { clip, grow, blocksOf, anyOf, clean, area, sheet }, build, plain, DEFAULT, LOOK, KIT, SIGNS, KINDS, STYLE, SHAPES };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -54,6 +54,7 @@ body{background:var(--soft)}
     <span class="ed-lbl">Start from</span>
     <button class="btn" id="ed-example" title="The example drawn map">Example</button>
     <button class="btn" id="ed-train" title="Two lanes, a dragon pit at the top and baron in the middle, from the sketch">Train map</button>
+    <button class="btn" id="ed-coast" title="The train map with the painted coast look and its zones">Coast map</button>
     <button class="btn" id="ed-blank">Blank</button>
     <button class="btn" id="ed-trace" title="Turn the City map into shapes you can reshape">City</button>
     <span class="ed-div"></span>
@@ -99,6 +100,7 @@ const $ = id => document.getElementById(id);
 const cv = $('ed-cv'), cx = cv.getContext('2d'), hx = document.createElement('canvas').getContext('2d');
 const SYM = { mirror: [[1, 1], [-1, 1], [1, -1], [-1, -1]], rotate: [[1, 1], [-1, -1]], sides: [[1, 1], [-1, 1]] };
 const SPEED = 340, KAPPA = 0.5523, STORE = 'moba-editor', VIEWSTORE = 'moba-editor-view';
+const ZONES = { dam: ['Dam', 'rgba(120,150,160,.42)'], road: ['Road', 'rgba(224,120,50,.34)'], rocks: ['Rocks', 'rgba(190,160,100,.4)'] };
 /* each kind has a map color, only there to tell kinds apart */
 const KINDS = {
   ground: { name: 'Ground', fill: '#2c6238', edge: '#10261a', area: 1 },
@@ -109,7 +111,8 @@ const KINDS = {
   block: { name: 'Block', fill: '#3b332c', edge: '#17130f', area: 1 },
   brush: { name: 'Smog', fill: '#557d1c', stripe: '#d3e84a' },
   river: { name: 'Water', fill: '#2f9fb5' },
-  gate: { name: 'Gate', fill: '#3f8fe0', line: 1 }
+  gate: { name: 'Gate', fill: '#3f8fe0', line: 1 },
+  zone: { name: 'Zone', fill: 'rgba(60,160,170,.3)', edge: '#1f7d86', area: 1 } // what a place is made of, only for the look (coast.js)
 };
 const POINT = { nexus: 'Nexus', tower: 'Tower', inhib: 'Inhib', camp: 'Camp', vent: 'Steam vent' };
 const PICK = Object.keys(KINDS);
@@ -135,7 +138,7 @@ function tidy(d) {
     s.pts = s.pts.map(p => [0, 1, 2, 3, 4, 5].map(i => Number.isFinite(+p[i]) ? +p[i] : 0));
     if (POINT[s.k]) s.pts = [s.pts[0]];
     s.closed = s.closed ? 1 : 0; if (s.one) s.one = 1; else delete s.one;
-    if (s.k === 'camp') { s.type = CAMP_R[s.type] ? s.type : 'small'; s.r = +s.r || CAMP_R[s.type]; } if (s.k === 'vent') s.r = +s.r || 200;
+    if (s.k === 'camp') { s.type = CAMP_R[s.type] ? s.type : 'small'; s.r = +s.r || CAMP_R[s.type]; } if (s.k === 'vent') s.r = +s.r || 200; if (s.k === 'zone' && !ZONES[s.type]) s.type = 'rocks';
     if (!s.id || seen.has(String(s.id))) s.id = ''; else s.id = String(s.id);
     seen.add(s.id); return s;
   }).filter(s => isPoint(s) || s.pts.length > 1);
@@ -313,7 +316,7 @@ const stripeFill = () => { const p = stripe(); p.setTransform(new DOMMatrix().sc
 function paintShape(s, g, plain) {
   const k = KINDS[s.k], p = pathOf(s), px = 1 / V.z;
   if (s.closed) {
-    cx.fillStyle = k.fill; cx.fill(p);
+    cx.fillStyle = s.k === 'zone' ? (ZONES[s.type] || ZONES.rocks)[1] : k.fill; cx.fill(p);
     if (s.k === 'brush') { cx.fillStyle = stripeFill(); cx.fill(p); }
     if (s.k === 'base') { const c = centroid(s); cx.strokeStyle = C[teamOf(s, g, c.x)]; cx.lineWidth = 3 * px; cx.stroke(p); }
     else if (k.edge || plain) { cx.strokeStyle = k.edge || 'rgba(0,0,0,.35)'; cx.lineWidth = px; cx.stroke(p); }
@@ -834,6 +837,8 @@ function selPanel() {
   if (lines.length) box.append(range('Width', Math.round(widthOf(lines[0])), 40, 2400, 10, (v, first) => { if (first) mark(); for (const s of lines) { s.w = v; touch(s); } redraw(); clearTimeout(saveT); saveT = setTimeout(save, 300); schedule(); }));
   const teamed = list.filter(s => ['nexus', 'tower', 'inhib', 'base'].includes(s.k));
   if (teamed.length) { const t = teamed.every(s => s.team === teamed[0].team) ? teamed[0].team || '' : null; box.append(seg('Team', [['', 'By side'], ['blue', 'Blue'], ['red', 'Red']], t, v => { mark(); for (const s of teamed) { if (v) s.team = v; else delete s.team; } changed(true); })); }
+  const places = list.filter(s => s.k === 'zone');
+  if (places.length) box.append(seg('Made of', Object.entries(ZONES).map(([k, v]) => [k, v[0]]), places.every(s => (s.type || 'rocks') === (places[0].type || 'rocks')) ? places[0].type || 'rocks' : null, v => { mark(); for (const s of places) s.type = v; changed(true); }));
   const vents = list.filter(s => s.k === 'vent');
   if (vents.length) box.append(range('Steam size', vents[0].r || 200, 100, 600, 10, (v, first) => { if (first) mark(); for (const s of vents) s.r = v; redraw(); clearTimeout(saveT); saveT = setTimeout(save, 300); schedule(); }));
   const camps = list.filter(s => s.k === 'camp');
@@ -885,6 +890,7 @@ function layerMarks() { for (const r of $('ed-layers').children) if (r.dataset.i
 function mapPanel() {
   const box = $('ed-map'); box.replaceChildren(
     seg('Symmetry', [['mirror', 'Mirror'], ['sides', 'Two sides'], ['rotate', 'Rotate']], doc.symmetry, v => { mark(); doc.symmetry = v; changed(true); mapPanel(); }),
+    seg('Look', [['', 'City'], ['coast', 'Coast']], doc.art || '', v => { mark(); if (v) doc.art = v; else delete doc.art; changed(true); mapPanel(); }),
     range('Turn', doc.turn, 0, 90, 1, (v, first) => { if (first) mark(); const [a, b] = s2w(W / 2, H / 2); doc.turn = v; turnAgain(); const [X, Y] = toT(a, b); V.ox = W / 2 - X * V.z; V.oy = H / 2 - Y * V.z; redraw(); clearTimeout(saveT); saveT = setTimeout(save, 300); schedule(); }, v => v + ' deg'),
     range('Lane width', doc.lane, 300, 1400, 10, (v, first) => { if (first) mark(); doc.lane = v; for (const s of doc.shapes) if (s.k === 'lane') touch(s); redraw(); clearTimeout(saveT); saveT = setTimeout(save, 300); schedule(); }),
     range('Mid lane', doc.midLane, 300, 1400, 10, (v, first) => { if (first) mark(); doc.midLane = v; redraw(); clearTimeout(saveT); saveT = setTimeout(save, 300); schedule(); }),
@@ -951,6 +957,7 @@ function trace(src) {
 }
 function start(d, what, as) { cur = as || { id: null, name: '' }; $('ed-name').value = cur.name; libList(); if (draft) draft = null; mark(); doc = tidy(d); settle(); turnAgain(); sel.clear(); nodes = []; hidden.clear(); ruler = null; noteWalls(); changed(true); mapPanel(); wallPanel(); fit(); say(what); }
 $('ed-example').onclick = () => { if (!window.MAPS || !MAPS.drawn) return say('The example drawn map is not in maps.js yet.'); start(copy(MAPS.drawn), 'Started from the example map.'); };
+$('ed-coast').onclick = () => start(copy(MAPS.coast), 'Started from the coast map. Zones say what each place is made of.');
 $('ed-train').onclick = () => start(copy(MAPS.train), 'Started from the train map. Change one side and the other follows.');
 $('ed-blank').onclick = () => start(blank(), 'Started from a blank outline. Draw lanes, bases, towers and streets on it.');
 $('ed-trace').onclick = () => { if (!window.makeMap || !window.MAPS) return say('The map generator did not load.'); try { start(trace(MAPS.city), 'Traced the City map into shapes. Each pair through the symmetry is one shape now.'); } catch (e) { say('Could not trace the map: ' + e.message); } };

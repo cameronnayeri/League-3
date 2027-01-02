@@ -46,6 +46,8 @@ Decided 2026-12-19: we stay in the browser. Steam comes later by wrapping the sa
 
 ## Now
 
+**The coast**, a new look for the map (people/Omie/designs/coast.md, `public/coast.js`): a first try that waits for Omie's eye. Pick it as the map of a 2 Lane Simulation room.
+
 **Loading and measuring**, done 2026-12-23, in main: a loading screen with a bar, shaders that load behind the page, F8 shows where the time goes and `npm run bench` measures it the same way every time. Second round, in main too: Gimbal's shaders are simpler, the map and the city are made behind the page (`public/works.js`), and a fight takes about 18 percent less work a picture. Omie chose to lose some detail in the tar, and so in Smokey's oil, to load faster. Left over: Roamer's `ground quake` is now the slowest shader. The colour of the ink line around everyone depends on whose model loads first.
 
 **Clean up of the whole project**, done 2026-12-22, in main: long functions are split, dense code is written out, and `CODE.md` shows how it all fits together. The game plays the same.
@@ -81,6 +83,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2027-01-02: A second look for maps, a first try: the map `coast` is the train map painted as a seaside road, an old dam and boulders (`public/coast.js`, notes in people/Omie/designs/coast.md). Nothing else changes by itself, rooms still start on the train map. A drawn map picks it with `art: 'coast'` and says what each place is made of with `zone` shapes, both also in the editor (Look, and the Zone kind)
 - 2027-01-02: Bounties and catching up. A kill puts half its gold on your own head, the first 150 does not count: 2 kills in a row are 150, 3 are 300, 4 are 450, at most 700 (the rest stays for the next life). 10% of a lead in minion and jungle gold over the average enemy counts too. Whoever ends it gets it, the last champion who hurt them when a tower or minion had the last hit, and with nobody around it stays. Somebody who keeps dying is worth less, 300 down to 100. It shows over the name, on the scoreboard and in the line at the top (`w.bounty`, events `slain` and `wanted`). Experience: 35% more for each level behind the average of everybody else, from half a level on, at most 100% (`w.catchUp`, `earn()` in the engine, `cxp` in `net.js`). Sliders under Bounties and Catching up. `test/bounty.js`, `test/bounty-online.js`
 - 2027-01-02: Main is in again: run only the tests of what you changed, GitHub runs all of them after each merge into main
 - 2027-01-02: Dying is clear now: the street goes gray with dark edges, who killed you and when you are back stand at the top, and the death recap opens at the left (`public/death.js`). The engine keeps every hit and everything that holds a champion back in `t.log` and makes one list of it when they die (`grave()`, the event `grave`, sent only to them). Where a hit comes from is the ability that is running. Something that belongs to no ability says so: `{ from: 'passive' }` on a hit or a burn, or `told(u, key, f)` in the engine. A kit that lifts or stuns by hand, without `lift` or `stun`, calls `cc(t, 'up', seconds)`. `test/death.js` and `test/death-online.js` check it.

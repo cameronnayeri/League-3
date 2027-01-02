@@ -12,13 +12,14 @@ const SIZE = 1300; // how big the pieces of the city are, see mesh() in gfx.js
 
 /* what world.js needs of a city: { solid, pool: arrays for R.mesh(), towers, lots, houses } */
 function city(M, opts, { tri }) {
-  const c = root.City.build(M, opts, { rng: Pieces.rng, tri });
+  const c = (M.art ? root.Coast : root.City).build(M, opts, { rng: Pieces.rng, tri });
   const cut = (layers, size) => Object.fromEntries(Object.entries(layers).map(([k, g]) => [k, Pieces.cut(g.v, size)]));
   return {
     layers: cut(c.layers, SIZE),
     towers: c.towers.map(t => ({ x: t.x, y: t.y, layers: cut(t.layers) })),
     lots: c.auto || [],
-    houses: c.houses || []
+    houses: c.houses || [],
+    ...(c.picture && { box: c.box, picture: c.picture.transferToImageBitmap ? c.picture.transferToImageBitmap() : c.picture }) // the painted ground, see coast.js
   };
 }
 const map = p => {
@@ -56,7 +57,7 @@ if (typeof document === 'undefined') {
       } else {
         const t = await tools;
         const made = city(d.M, d.opts, t);
-        postMessage({ id: d.id, made, ms: performance.now() - at }, [...arrays({ ...made, lots: 0, houses: 0 })]);
+        postMessage({ id: d.id, made, ms: performance.now() - at }, [...arrays({ ...made, lots: 0, houses: 0, picture: 0 }), ...(made.picture ? [made.picture] : [])]);
       }
     } catch (e) {
       postMessage({ id: d.id, bad: String((e && e.message) || e) });
@@ -97,7 +98,7 @@ try {
     f(made, ms);
   };
   worker.postMessage({
-    files: ['clipper.js', 'mapgen.js', 'city.js', 'pieces.js'].map(file),
+    files: ['clipper.js', 'mapgen.js', 'city.js', 'coast.js', 'pieces.js'].map(file),
     three: new URL(JSON.parse(document.querySelector('script[type=importmap]').textContent).imports['/three/three.core.js'], location.href).href
   });
 } catch (e) {
