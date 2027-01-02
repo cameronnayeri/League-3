@@ -701,6 +701,18 @@ const ANIM = {
   eTurnMax: 420,
   eHit: 1.6,
   eSwell: .07,
+  /* Recall: seconds folding up and shooting up, seconds and degrees of each stop of the head, seconds of the stretch at the end, how deep it nods, how far each link slides out,
+     and shoulder, elbow and wrist folded, up and at the very end */
+  cFold: .32,
+  cRise: .34,
+  cStop: .85,
+  cStep: 75,
+  cGo: .5,
+  cNod: 24,
+  cLong: 34,
+  cIn: [132, -166, 20],
+  cOut: [104, -34, -52],
+  cEnd: [93, -8, -4],
   closeNear: 80,
   closeFar: 300,
   closeMax: 30,
@@ -1589,7 +1601,7 @@ function step(a, I, dt) {
      on from where it really is, at the speed it has */
   const act = I.act;
   if (act) {
-    (act.k === 'w' ? drawPose : swingPose)(a, I, q, act);
+    (act.k === 'w' ? drawPose : act.k === 'c' ? callPose : swingPose)(a, I, q, act);
     // his own aim starts from here again afterward
     a.aimY = wrapA(q.yaw + q.hd);
     a.aimYV = 0;
@@ -1653,6 +1665,37 @@ function drawPose(a, I, q, w) {
   a.lean2 = [u[0] * f * A.wHull, u[1] * f * A.wHull];
   // afterward the head keeps looking there a moment
   a.lastAim = a.wY;
+  a.lostT = 0;
+}
+
+/* Recall and Teleport. act: t, seconds since it started; left, seconds until he is there; face, where he looked. He folds up small, shoots the arm straight up like an antenna,
+   and turns the head round for a signal, a bit at a time with a nod at every stop. Just before he goes he ducks and stretches as far up as he can */
+function callPose(a, I, q, e) {
+  const A = ANIM;
+  const up = soft5((e.t - A.cFold) / A.cRise);
+  const go = e.left < A.cGo ? 1 - e.left / A.cGo : 0;
+  const duck = Math.sin(Math.PI * cl(go / .5, 0, 1)) * (go < .5 ? 1 : 0);
+  const last = soft5((go - .45) / .4);
+  const s = Math.max(0, e.t - A.cFold - A.cRise) / A.cStop;
+  const n = Math.floor(s);
+  const f = s - n;
+  const turned = (n + soft5(f / .34)) * A.cStep;
+  const nod = Math.sin(Math.PI * cl((f - .42) / .2, 0, 1)) + .6 * Math.sin(Math.PI * cl((f - .66) / .16, 0, 1));
+  const Y = e.face + turned * RAD;
+  const k = up * (1 - .55 * duck);
+  const j = [0, 1, 2].map(i => mix(mix(A.cIn[i], A.cOut[i], k), A.cEnd[i], last));
+  Object.assign(q, {
+    yaw: wrapA(Y - q.hd),
+    sh: j[0] * RAD,
+    el: j[1] * RAD,
+    wr: (j[2] - A.cNod * nod * up * (1 - last)) * RAD,
+    up: D.upper + A.cLong * mix(.4 * k, 1, last),
+    fo: D.fore + A.cLong * mix(.6 * k, 1, last),
+    grow: 1
+  });
+  q.drop += -7 * (1 - up) * soft5(e.t / A.cFold) - 7 * duck + 5 * last;
+  a.lean2 = [0, 0];
+  a.lastAim = Y;
   a.lostT = 0;
 }
 
