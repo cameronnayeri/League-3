@@ -1,0 +1,53 @@
+# Every test, after each merge into main. Nothing waits for it: when something fails, an issue says so.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  # only a pull request that changes how the tests are run
+  pull_request:
+    paths: ['.github/**', 'test/run.js']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# several merges in a row: the run that is going finishes, then only the newest one runs
+concurrency:
+  group: tests-${{ github.ref }}
+
+jobs:
+  test:
+    name: Part ${{ matrix.part }} of 4
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test -- --part ${{ matrix.part }}/4
+
+  tell:
+    name: Say how it went
+    needs: test
+    if: always() && github.ref == 'refs/heads/main' && needs.test.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github
+      - run: bash .github/scripts/tell.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ needs.test.result }}

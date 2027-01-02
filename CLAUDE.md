@@ -28,11 +28,13 @@ The server follows GitHub by itself. A push is live on that branch's link in a m
 
 ## Getting into main
 
-Run `npm test`, put what is new on top in `public/patch/main.json` (this pull request's number as `v` and up to five changes of a few words, then the entry before it), then open a pull request from your branch. After it is merged, everyone merges `main` into their own branch.
+Put what is new on top in `public/patch/main.json` (this pull request's number as `v` and up to five changes of a few words, then the entry before it), then open a pull request from your branch. After it is merged, everyone merges `main` into their own branch.
+
+**Do not run the whole test suite before a push or a merge.** Run only the tests of what you changed, like `npm test kits`. GitHub runs all of them after every merge into `main` (`.github/workflows/tests.yml`) and nothing waits for it. When one fails, GitHub opens the issue "Tests are failing on main", assigned to whoever merged, and closes it once they pass again. Whoever merged last fixes it, with a new pull request.
 
 ## Running it
 
-`npm install` once, then `npm start` and open http://localhost:8787. `npm test` plays scripted matches, checks every ability, card and map, and tests online play over a slow line, in under a minute. It runs every file in `test/`, a few at a time. A failed check fails the run, a file without any check too, and `npm test kits` runs one with everything it says. `test/lib.js` is the start they share. Not using Claude? `npm run watch` pushes to your branch by itself 15 seconds after you stop editing.
+`npm install` once, then `npm start` and open http://localhost:8787. `npm test` plays scripted matches, checks every ability, card and map, and tests online play over a slow line, which takes a few minutes. It runs every file in `test/`, a few at a time. A failed check fails the run, a file without any check too, and `npm test kits` runs one with everything it says. `test/lib.js` is the start they share. Not using Claude? `npm run watch` pushes to your branch by itself 15 seconds after you stop editing.
 
 ## How the code fits together
 
