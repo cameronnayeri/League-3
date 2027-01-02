@@ -1,34 +1,39 @@
 'use strict';
 /* How Jerry's Q looks and sounds in his second kit. What belongs in here is explained at the top of public/fx/jerry-kit.js, its rules are in public/jerry/q.js.
-   A stand in until Cameron has picked references: a lump of dark oil that drips, then the fire he has already (fx/flames.js) behind something that flies.
-   The explosion is the burst of his first Q, in the style that is on. Sounds are his own from the first kit. Drawing only */
+   Everything is drawn by hand, drawing by drawing, in people/Cameron/drawn/jerryq.js, where the references are named too. The same in every style and for all three ways it can work:
+     jqoil in flight, jqrest while it waits for the second press, jqhit when it lands on somebody, jqlit when it lights, jqfire in flight, jqboom at the end.
+   Sounds are his own from the first kit. Drawing only */
 (window.JerryFx ||= {}).q = env => {
-  const { DROP, faceOf } = env, HIGH = 80 /* how high it flies */, LIT = .28, BOOM = .34;
-  let drops = [], bursts = [];
-  env.wipe.push(() => { drops = []; bursts = []; });
-  const drip = (x, y, n, fast) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.2832, v = Math.random() * fast; drops.push({ x, y, z: HIGH, vx: Math.cos(a) * v, vy: Math.sin(a) * v, vz: Math.random() * fast, size: .35 + Math.random() * .5 }); } };
-  const burst = (x, y, size, life) => bursts.push({ x, y, size, life, t: 0 });
+  const HIGH = 80 /* how high it flies */, OIL = 214, FIRE = 190 /* how long the two are drawn, behind their front */, EDGE = 150 /* from the middle of jqboom to its edge */, D = env.paints;
+  env.drawnFor('smokey', ['jqoil', 'jqrest', 'jqhit', 'jqlit', 'jqfire', 'jqboom']);
+  let live = new Map();
+  env.wipe.push(() => { live = new Map(); });
+  const once = (name, x, y, [dx, dy], size = 1, near = 30, z = HIGH) => env.drawn({ name, x, y, z, dx, dy, turn: 1, size, near, quick: 1 });
+  /* events do not say which way it flew, so ask the shot that was seen last near there */
+  const wayAt = e => { let best = null, far = 260; for (const q of live.values()) { const d = Math.hypot(q.x - e.x, q.y - e.y); if (env.NOW - q.at < .5 && d < far) best = q, far = d; } return best ? [best.dx, best.dy] : e.u ? [e.x - e.u.x || 1, e.y - e.u.y] : [1, 0]; };
+  /* shows name for as long as q is seen and has it. long: it is pulled out behind it and never longer than the way it has come */
+  const fly = (q, name, long) => { if (q.name === name || q.name === '') return; q.name = name; env.drawn({ name, x: q.x, y: q.y, z: HIGH, dx: q.dx, dy: q.dy, turn: 1, near: 20, stays: () => q.name === name && env.NOW - q.at < .05, at: () => { if (!long) return { x: q.x, y: q.y, z: HIGH + 5 * Math.sin(env.NOW * 3.1) }; const b = D.along(q.dx, q.dy); return { x: q.x, y: q.y, z: HIGH, b: { ...b, u: b.u.map(v => v * q.long), dry: true } }; } }); };
   return {
     react(e, mine, play) {
+      if (/^jerryq(hit|lit|boom)$/.test(e.s)) for (const q of live.values()) if (Math.hypot(q.x - e.x, q.y - e.y) < 200 && q.fire === (e.s === 'jerryqboom')) q.name = ''; // what flew is gone in the same picture
       if (e.s === 'jerryqthrow') play('lob', e.u);
-      if (e.s === 'jerryqhit') { drip(e.x, e.y, 16, 260); play('splash', e, 1.25, .7); }
-      if (e.s === 'jerryqlit') { drip(e.x, e.y, 6, 200); burst(e.x, e.y, 130, LIT); play('ignite', e); }
-      if (e.s === 'jerryqboom') { if (!env.restyled('show', { k: 'show', s: 'cigpop', u: e.u, x: e.x, y: e.y, r: e.r })) burst(e.x, e.y, e.r * 1.5, BOOM); play('cigpop', e); }
+      if (e.s === 'jerryqhit') { const d = wayAt(e), l = Math.hypot(...d) || 1; once('jqhit', e.x + d[0] / l * 35, e.y + d[1] / l * 35, d, 1.4, 95); /* in front of whoever it hits, and out behind them */ play('splash', e, 1.25, .7); }
+      if (e.s === 'jerryqlit') { once('jqlit', e.x, e.y, [e.dx, e.dy]); play('ignite', e); }
+      if (e.s === 'jerryqboom') { once('jqboom', e.x, e.y, wayAt(e), e.r / EDGE, 60, 45 /* lower, so it covers the circle it hurts */); play('cigpop', e); }
     },
     shot(s, items, x, y, dx, dy) {
-      if (s.k === 'jerryqfire') { env.fireTail(x, y, HIGH, dx, dy, 240, 34); env.fireTail(x + dx * 22, y + dy * 22, HIGH + 2, dx, dy, 90, 26); return true; }
-      if (s.k !== 'jerryqoil') return false;
-      const T = env.NOW, face = faceOf(dx, dy), b = Math.sin(T * 13) * .12;
-      items.push({ model: DROP, x, y, z: HIGH, face, size: [2.9 - b, 3.3 + b * 2, 2.8 - b] }); // it wobbles
-      for (const [back, side, size] of [[34, 7, 1.6], [56, -6, .95]]) items.push({ model: DROP, x: x - dx * back - dy * side, y: y - dy * back + dx * side, z: HIGH - back * .15 + Math.sin(T * 11 + back) * 5, face, scale: size });
-      if (env.FDT > 0 && Math.random() < .35) drip(x - dx * 30, y - dy * 30, 1, 30);
+      const fire = s.k === 'jerryqfire'; if (!fire && s.k !== 'jerryqoil') return false;
+      let q = live.get(s.id); const dt = Math.max(env.FDT || 0, 0);
+      if (!q || q.fire !== fire) live.set(s.id, q = { x, y, went: 0, fast: 1, long: .3, fire });
+      const step = Math.hypot(x - q.x, y - q.y); q.went += step;
+      /* other pages only know where it is: it waits when it has stopped moving */
+      if (dt > 0) q.fast += ((step / dt > 90 ? 1 : 0) - q.fast) * Math.min(1, dt * 16);
+      Object.assign(q, { x, y, at: env.NOW }); if (step > .5 || !q.dx && !q.dy) { q.dx = dx; q.dy = dy; }
+      q.long = Math.min(1, (q.went + 40) / (fire ? FIRE : OIL)) * (fire ? 1 : .25 + .75 * q.fast);
+      if (fire) { fly(q, 'jqfire', FIRE); env.light({ x, y, z: 60, r: 240, color: '#ff6a1e', power: .7 }); }
+      else if (q.fast < .2) fly(q, 'jqrest'); else if (q.name !== 'jqrest' || q.fast > .6) fly(q, 'jqoil', OIL);
       return true;
     },
-    tick(items, dt) {
-      for (const d of drops) { d.vz -= 900 * dt; d.x += d.vx * dt; d.y += d.vy * dt; d.z += d.vz * dt; if (d.z > 4) items.push({ model: DROP, x: d.x, y: d.y, z: d.z, scale: d.size }); }
-      drops = drops.filter(d => d.z > 4);
-      for (const q of bursts) env.fireBurst(q.x, q.y, HIGH, q.size, (q.t += dt) / q.life);
-      bursts = bursts.filter(q => q.t < q.life);
-    }
+    tick() { for (const [id, q] of live) if (env.NOW - q.at > .6) live.delete(id); }
   };
 };
