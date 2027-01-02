@@ -12,7 +12,7 @@ ok('every item has a place in the shop, a picture and words', !real.bad.length &
 ok('bots only want items that exist', Object.values(Cast.LIST).every(c => (c.plan || []).every(k => real.all.some(q => q[0] === k))), sold, 'items,', extras, 'passives and actives');
 
 /* stats */
-{ const { w, u } = mk(), F = { hp: 'max', mana: 'manaMax', ad: 'ad', ap: 'ap', crit: 'crit', pen: 'pen', mpen: 'mpen', fpen: 'fpen', fmpen: 'fmpen', steal: 'steal', regen: 'regen', mreg: 'mreg', armor: 'armor', mr: 'mr', hsp: 'hsp', ten: 'ten', haste: 'haste', ms: 'ms', as: 'asUp' }, bad = [], tried = new Set();
+{ const { w, u } = mk(), F = { hp: 'max', mana: 'manaMax', ad: 'ad', ap: 'ap', crit: 'crit', pen: 'pen', mpen: 'mpen', fpen: 'fpen', fmpen: 'fmpen', steal: 'steal', regen: 'regen', hreg: 'hreg', msp: 'msp', mreg: 'mreg', armor: 'armor', mr: 'mr', hsp: 'hsp', ten: 'ten', haste: 'haste', ms: 'ms', as: 'asUp' }, bad = [], tried = new Set();
   for (const k of Object.keys(I.ITEMS)) { u.items = []; w.refresh(u); const was = { ...u }; u.items = [k]; w.refresh(u); for (const s in I.STATS) if (I.ITEMS[k][s]) { tried.add(s); if (!near(u[F[s]] - was[F[s]], I.ITEMS[k][s] / (s === 'as' ? 100 : 1), .01)) bad.push(k + '.' + s); } }
   ok('every stat an item can give reaches the champion', !bad.length && Object.keys(I.STATS).every(s => tried.has(s)), bad.join(), Object.keys(I.STATS).filter(s => !tried.has(s)).join());
   u.items = ['tHorn', 'tCoat']; w.refresh(u); ok('tenacity stops at 60%', u.ten === 60); w.set('ITEMS.tSword.ad', 50); ok('stats and actives have sliders', w.num.ITEMS.tSword.ad === 50 && M.TUNE.has('ITEMS.tHorn.tStill.cd')); }

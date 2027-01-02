@@ -464,6 +464,9 @@ function Match(go, settings, send) {
     u.st = a[c.st];
     u.stT = a[c.stT];
     u.force = a[c.force];
+    u.blz = a[c.blz] || 0;
+    u.nmb = a[c.nmb] || 0;
+    u.bondTo = a[c.bd] || 0;
   }
 
   function other(u, a) {
@@ -555,6 +558,11 @@ function Match(go, settings, send) {
       for (let i = 0; i < 6; i++) {
         if (mine[p['ic' + i]] > 0 && u.items[i]) u.icd[u.items[i]] = mine[p['ic' + i]];
       }
+    }
+    u.tally = {};
+    for (let i = 0; i < 6; i++) {
+      const v = mine[p['is' + i]];
+      if (v > 0 && u.items[i]) u.tally[u.items[i]] = { n: v % 1000, on: v >= 1000 };
     }
     const age = at == null ? 0 : Math.max(0, n - at);
     const h = at != null && hist.get(at);

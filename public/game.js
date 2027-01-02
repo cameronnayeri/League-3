@@ -1037,7 +1037,7 @@ function react(e) {
     /* an active item was used */
     case 'use':
       S('buff', e.u);
-      ring(e.u.x, e.u.y, 150, e.u.team ? 'red' : 'blu');
+      ring(e.u.x, e.u.y, (e.u.eff && e.u.eff[e.s] && e.s === 'rally' && e.u.eff.rally.reach) || 150, e.u.team ? 'red' : 'blu');
       return;
     case 'mend':
       fx.push({
@@ -2013,11 +2013,14 @@ function shop(open) {
   };
 
   const grid = el('div', 'shelves');
-  grid.append(el('i'));
-  for (const t of [1, 2, 3, 4]) {
-    const h = el('div', 'tier');
-    h.append(el('b', '', 'Tier ' + t), el('span', '', sum(all[Items.SHELVES[0][1][0][t - 1]].cost)));
-    grid.append(h);
+  /* the tiers stand over the columns once items are built from others */
+  if (Object.values(all).some(i => i.from)) {
+    grid.append(el('i'));
+    for (const t of [1, 2, 3, 4]) {
+      const h = el('div', 'tier');
+      h.append(el('b', '', 'Tier ' + t), el('span', '', sum(all[Items.SHELVES[0][1][0][t - 1]].cost)));
+      grid.append(h);
+    }
   }
 
   for (const [name, rows] of Items.SHELVES) {
@@ -2025,7 +2028,7 @@ function shop(open) {
     h.style.gridRow = 'span ' + rows.length;
     h.append(el('span', '', name));
     grid.append(h);
-    for (const r of rows) grid.append(...r.map(cell));
+    for (const r of rows) grid.append(...[0, 1, 2, 3].map(n => r[n] ? cell(r[n]) : el('i')));
   }
 
   const info = el('div');
@@ -2202,13 +2205,13 @@ function useSlot(i, click) {
     return;
   }
   if (Items.extrasOf(it).some(q => q.use)) {
-    send({ k: 'use', slot: i });
+    send({ k: 'use', slot: i, ...G(mouse.x, mouse.y) });
   } else {
     say(`${it.name} works by itself`);
   }
 }
 
-/* cooldowns, drawn on the bag */
+/* cooldowns, stacks and what is ready, drawn on the bag */
 function bagLive() {
   const all = items();
   [...$('bag').children].forEach((b, i) => {
@@ -2216,9 +2219,11 @@ function bagLive() {
     const it = all[k];
     if (!it || !b.children[1]) return;
     const cd = me.icd[k] || 0;
+    const q = (me.tally && me.tally[k]) || { n: 0, on: false }; // stacks, and whether it is going or ready
     const of = Math.max(.1, ...Object.keys(Items.EXTRAS).map(x => (it[x] && it[x].cd) || 0));
     css(b.children[1], 'height', (clamp(cd / of, 0, 1) * 100).toFixed(0) + '%');
-    txt(b.children[2], cd > 0 && of >= 5 ? Math.ceil(cd) + '' : '');
+    txt(b.children[2], cd > 0 && of >= 5 ? Math.ceil(cd) + '' : q.n ? q.n + '' : '');
+    if (b.classList.contains('lit') !== q.on) b.classList.toggle('lit', q.on);
   });
 }
 
@@ -3721,6 +3726,22 @@ function feet(u, x, y, t) {
       /* Clobber's W makes his body glow instead, in fx/clobber.js */
       pen.circ(x, y, r + 24, 36);
       pen.st(C.yel, 5);
+    }
+  }
+
+  /* what their items reach, and the ally they take damage for */
+  if (u.kind === 'champ' && !u.dead) {
+    if (u.blz > 0) {
+      pen.circ(x, y, u.blz, 60);
+      pen.st('#ff9a3c', 2, [10, 8]);
+    }
+    if (u.nmb > 0) {
+      pen.circ(x, y, u.nmb, 70);
+      pen.st('#9fd4ff', 2, [10, 8]);
+    }
+    const pal = u.bondTo && u.team === 0 && w.champs.find(q => q.id === u.bondTo);
+    if (pal && !pal.dead) {
+      pen.line(x, y, pal.x, pal.y, C.yel, 3);
     }
   }
 
