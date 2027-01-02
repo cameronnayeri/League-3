@@ -3,7 +3,7 @@
 (function (root) {
 const PF = root.Perf || { in() {}, out() {} }; // where the time goes, perf.js. Without it nothing is measured
 const CAST = root.Cast || (typeof require !== 'undefined' ? (require('./champs.js'), globalThis.Cast) : { champs: {}, sliders: [], LIST: {} }); // every champion lives in champs.js
-const { ITEMS, STATS, EXTRAS, noteOf, below } = root.Items || (typeof require !== 'undefined' ? require('./items.js') : 0); // every item lives in items.js
+const { ITEMS, STATS, EXTRAS, noteOf, partsOf } = root.Items || (typeof require !== 'undefined' ? require('./items.js') : 0); // every item lives in items.js
 const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), rr = (a, b) => a + Math.random() * (b - a);
 
 /* ---------- numbers to tune ---------- */
@@ -1213,6 +1213,7 @@ function World(mapSettings, opt = {}) {
       spells: (([d, f]) => ({ d, f }))(pickSpells(o.spells)),
       gold: rules.startGold,
       items: [],
+      packs: {},
       eff: {},
       icd: {},
       order: null,
@@ -1328,15 +1329,19 @@ function World(mapSettings, opt = {}) {
      from an ally's item (Inspire) */
   w.rate = rate;
   /* health a second, away from the fountain */
-  w.heals = u =>
+  const regrow = u =>
     ((((u.def.regen + u.level * .5) * (1 + u.hreg / 100) + (u.buffs.flow ? 8 : 0)) / 2 + u.regen + (isOn(u, 'rested') ? (u.max * u.eff.rested.by) / 100 : 0)) *
       (u.eff.lush ? 1 + u.eff.lush.up / 100 : 1) *
       rules.regen) /
     100;
+  /* and what a health potion adds to it. potH: seconds left of it, potHn: health a second, potM and potMn the same for mana */
+  const sip = u => (u.potH > 0 ? u.potHn * (u.eff.lush ? 1 + u.eff.lush.up / 100 : 1) : 0);
+  w.heals = u => regrow(u) + sip(u);
   /* whether the item with this extra is going right now: u.tally, see wear() */
   const isOn = (u, x) => !!(u.eff[x] && u.tally && u.tally[u.eff[x].item] && u.tally[u.eff[x].item].on);
   /* mana a second, away from the fountain */
-  w.manaBack = u => (((u.def.mreg + u.def.mregG * (u.level - 1)) * (1 + (u.breg || 0) / 100) + (u.mreg || 0)) * rules.mregen) / 100;
+  const refill = u => (((u.def.mreg + u.def.mregG * (u.level - 1)) * (1 + (u.breg || 0) / 100) + (u.mreg || 0)) * rules.mregen) / 100;
+  w.manaBack = u => refill(u) + (u.potM > 0 ? u.potMn : 0);
   // the little boxes over the ability bar: { a: ability or 'passive', n: stacks, t: time left, of: out of }
   w.tags = u => (hook(u).tags ? hook(u).tags(u) : []).filter(Boolean);
   w.again = (u, k) => (hook(u).again ? hook(u).again(u, k) || 0 : 0);
@@ -1552,6 +1557,8 @@ function World(mapSettings, opt = {}) {
     if (src && src.surN > 0 && src.eff.surge && o.spell && !o.item && !o.basic) d *= 1 + (src.surN * src.eff.surge.by) / 100;
     if (src && src.eff && src.eff.underdog && o.spell && !o.item && !o.basic && t.max > src.max) d *= 1 + src.eff.underdog.by / 100;
     if (src && src.eff && src.eff.toppler && o.basic && t.kind !== 'building' && t.max > src.max) d *= 1 + src.eff.toppler.by / 100;
+    /* plain: a hit of a minion, a monster or a tower, which is their basic attack */
+    if (t.eff && t.eff.padded && (o.basic || o.plain)) d *= 1 - t.eff.padded.by / 100;
     if (o.shared) d = raw; // the part of somebody else's damage was worked out for them already
 
     if (t.kind === 'champ') {
@@ -1954,6 +1961,16 @@ function World(mapSettings, opt = {}) {
     const N = ITEMS[i].name;
     if (u.icd[i] > 0) return emit('no', { u, s: N + ' is not ready' });
 
+    /* a potion: one of each kind at a time. The page only starts it, the server takes it out of the bag */
+    if (x === 'sip' || x === 'gulp') {
+      const [left, each] = x === 'sip' ? ['potH', 'potHn'] : ['potM', 'potMn'];
+      if (u[left] > 0) return emit('no', { u, s: `One ${N.toLowerCase()} at a time` });
+      u[left] = X.dur;
+      u[each] = X.n / Math.max(TICK, X.dur);
+      if (!CL) spend(u, c.slot);
+      return emit('use', { u, s: x });
+    }
+
     /* the rules of each active */
     if (x === 'barbs' && !CL) u.barbT = X.dur;
     if (x === 'bond') {
@@ -2029,29 +2046,55 @@ function World(mapSettings, opt = {}) {
     for (const q of u.items) if (ITEMS[q][x]) wait(u, { item: q, ...ITEMS[q][x] });
     emit('use', { u, s: x });
   }
-  /* what an item would cost them right now, the slot of the owned item it replaces, and why they cannot have it. Gold
-     and being home are not looked at */
+  /* how many of a stacking item they have: they share one slot, and u.packs says how many there are */
+  const count = (w.count = (u, k) => (u.items.includes(k) ? (ITEMS[k].stack ? u.packs[k] || 1 : u.items.filter(i => i === k).length) : 0));
+  /* one less of what is in that slot. The slot is free again after the last one */
+  function spend(u, slot) {
+    const k = u.items[slot];
+    const n = count(u, k);
+    if (ITEMS[k].stack && n > 1) {
+      u.packs = { ...u.packs, [k]: n - 1 };
+      return;
+    }
+    u.items = u.items.filter((i, m) => m !== slot);
+    if (ITEMS[k].stack) u.packs = { ...u.packs, [k]: 0 };
+    refresh(u);
+  }
+
+  /* what an item would cost them right now, the bag slots of the parts it uses up (the new item takes the first one), and why
+     they cannot have it. Gold and being home are not looked at */
+  const PARTS = new Set(Object.values(ITEMS).flatMap(partsOf));
   w.deal = (u, k) => {
     const it = ITEMS[k];
-    const low = below(ITEMS, k);
-    const slot = u.items.findIndex(i => low.includes(i));
-    const over = u.items.find(i => below(ITEMS, i).includes(k));
-    /* one pair of boots each */
-    const pair = it.boots && u.items.find((i, n) => n !== slot && i !== k && ITEMS[i].boots);
-    const cost = Math.max(0, it.cost - (slot < 0 ? 0 : ITEMS[u.items[slot]].cost));
+    const uses = [];
+    /* a part they own counts as it is, one they do not own counts with whatever they have of its own parts */
+    const gather = i => {
+      for (const q of partsOf(i)) {
+        const n = u.items.findIndex((v, m) => v === q && !uses.includes(m));
+        if (n >= 0) uses.push(n);
+        else gather(ITEMS[q]);
+      }
+    };
+    gather(it);
+    uses.sort((a, b) => a - b);
+    /* one of each, except for parts, and one pair of boots */
+    const have = count(u, k);
+    const own = have > 0 && !PARTS.has(k) && !it.stack;
+    const many = it.stack && have >= it.stack;
+    const pair = it.boots && u.items.find((i, n) => !uses.includes(n) && ITEMS[i].boots);
     return {
-      cost,
-      slot,
-      over,
+      cost: Math.max(0, it.cost - uses.reduce((a, n) => a + ITEMS[u.items[n]].cost, 0)),
+      uses,
       pair: !!pair,
-      own: u.items.includes(k),
-      why: u.items.includes(k)
+      own,
+      many,
+      why: own
         ? `You already have ${it.name}`
-        : over
-          ? `${ITEMS[over].name} is already built from that`
-          : pair
-            ? `One pair of boots each. Sell ${ITEMS[pair].name} first`
-          : slot < 0 && u.items.length >= 6
+        : many
+          ? `You can carry ${it.stack} of these`
+        : pair
+          ? `One pair of boots each. Sell ${ITEMS[pair].name} first`
+          : !uses.length && u.items.length >= 6 && !(it.stack && have)
             ? 'Your six slots are full. Sell something first'
             : ''
     };
@@ -2059,10 +2102,16 @@ function World(mapSettings, opt = {}) {
 
   const take = (u, k, q) => {
     u.gold -= q.cost;
-    if (q.slot < 0) {
+    if (ITEMS[k].stack) {
+      const n = count(u, k);
+      u.packs = { ...u.packs, [k]: n + 1 };
+      if (n) return;
+    }
+    if (!q.uses.length) {
       u.items.push(k);
     } else {
-      u.items[q.slot] = k;
+      const [at, ...more] = q.uses;
+      u.items = u.items.map((i, n) => (n === at ? k : i)).filter((i, n) => !more.includes(n));
     }
     refresh(u);
   };
@@ -2200,7 +2249,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fool: 0, marks: null, hardN: 0, hardT: 0, barbT: 0, aftT: 0, recT: 0, longT: 0, insT: 0, rise: 0, venT: 0, bliT: 0, surN: 0, surT: 0, ward: 0, wardT: 0, debt: null, poison: null, hidT: 0, rend: null, erode: null, statue: 0, walked: 0, bond: null, beats: null, tally: null, weakT: 0, boldT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fool: 0, marks: null, hardN: 0, hardT: 0, barbT: 0, aftT: 0, recT: 0, longT: 0, insT: 0, rise: 0, venT: 0, bliT: 0, surN: 0, surT: 0, ward: 0, wardT: 0, debt: null, poison: null, hidT: 0, rend: null, erode: null, statue: 0, walked: 0, potH: 0, potM: 0, bond: null, beats: null, tally: null, weakT: 0, boldT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
       if (t.port) stopPort(t);
       /* the body lies where they fell until they are back. Somebody who dies in the air or over a wall comes down beside it */
       if (!CL) {
@@ -2837,8 +2886,7 @@ function World(mapSettings, opt = {}) {
     if (k === 'sell') {
       if ((!u.home && !u.dead) || !u.items[c.slot]) return;
       u.gold += Math.round(ITEMS[u.items[c.slot]].cost * .7);
-      u.items.splice(c.slot, 1);
-      refresh(u);
+      spend(u, c.slot);
       return emit('buy', { u });
     }
 
@@ -3053,10 +3101,19 @@ function World(mapSettings, opt = {}) {
               ? u.max * .12
               : u.dummy
                 ? u.max * .2
-                : w.heals(u))
+                : regrow(u))
       );
     }
-    u.mana = Math.min(u.manaMax, u.mana + TICK * (u.atPad ? u.manaMax * .12 : u.dummy ? u.manaMax * .2 : w.manaBack(u)));
+    /* potions work everywhere, also in a fight */
+    if (u.potH > 0) {
+      u.hp = Math.min(u.max, u.hp + Math.min(TICK, u.potH) * cutOf(u) * sip(u));
+      u.potH = Math.max(0, u.potH - TICK);
+    }
+    if (u.potM > 0) {
+      u.mana = Math.min(u.manaMax, u.mana + Math.min(TICK, u.potM) * u.potMn);
+      u.potM = Math.max(0, u.potM - TICK);
+    }
+    u.mana = Math.min(u.manaMax, u.mana + TICK * (u.atPad ? u.manaMax * .12 : u.dummy ? u.manaMax * .2 : refill(u)));
     if (!u.dummy && w.t > 15) give(u, rules.trickle * TICK);
     if (u.shields.length) {
       for (const q of u.shields) q.left -= TICK;
@@ -4067,7 +4124,7 @@ function World(mapSettings, opt = {}) {
           });
           emit('mshot', { u });
         } else {
-          damage(u, s.t0, n0);
+          damage(u, s.t0, n0, { plain: 1 });
           emit('mhit', { u });
         }
       }
@@ -4283,7 +4340,7 @@ function World(mapSettings, opt = {}) {
         u.wind = null;
         u.atk = 1 / u.as - s.d;
         if (!f.dead && reach(u, f, u.range + 120)) {
-          damage(u, f, u.ad);
+          damage(u, f, u.ad, { plain: 1 });
           c.calmT = 0;
           emit('bite', { u });
         }
@@ -4374,7 +4431,7 @@ function World(mapSettings, opt = {}) {
             if (s.land) {
               within(s.cause, () => s.land(s.f));
             } else {
-              damage(s.by, s.f, s.n, { pure: s.pure });
+              damage(s.by, s.f, s.n, { pure: s.pure, plain: 1 });
             }
             emit('land', { s });
           } else if (s.k === 'auto') {
@@ -4920,6 +4977,7 @@ function World(mapSettings, opt = {}) {
       lv: u.level,
       gold: u.gold,
       items: u.items,
+      packs: u.packs,
       icd: u.icd,
       free: u.free,
       god: u.god,
@@ -4939,6 +4997,7 @@ function World(mapSettings, opt = {}) {
     rules.xp = x;
     v.gold = at0.gold;
     v.items = at0.items.slice();
+    v.packs = at0.packs;
     v.icd = at0.icd;
     Object.assign(v, { free: at0.free, god: at0.god, lock: at0.lock });
     if (team === u.team && !u.dead) {
@@ -5046,7 +5105,7 @@ function World(mapSettings, opt = {}) {
       }
       case 'fresh': {
         const p = M['pad' + u.team];
-        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], icd: {}, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, zips: null, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, shields: [], force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
+        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], packs: {}, potH: 0, potM: 0, icd: {}, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, zips: null, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, shields: [], force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
         u.range = u.def.range;
         for (const k in u.cd) u.cd[k] = 0;
         refresh(u);

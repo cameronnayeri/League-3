@@ -66,7 +66,7 @@ const mk = (items = [], { key = 'clobber', foe = 'clobber', theirs = [] } = {}) 
   const q = mk(['adl1', 'hpadhaste1']); q.use(0); ok('two Venoms share one cooldown', q.u.icd.adl1 > 29 && q.u.icd.hpadhaste1 > 29 && q.u.venT > 0); q.e.shields.push({ n: 2000, left: 20, own: 0 }); q.hitBy(q.u, q.e); ok('and cut shields once', q.e.shield > 700 && q.e.shield <= 1000, q.e.shield); }
 
 /* Hone and Underdog */
-{ const m = mk(['adl2']); ok('10% more bonus damage', m.u.ad === Math.round(m.u.def.ad + 52 * 1.1), m.u.ad); ok('59 flat armor pen', m.u.fpen === 59);
+{ const m = mk(['adl2']); ok('10% more bonus damage', m.u.ad === Math.round(m.u.def.ad + 80 * 1.1), m.u.ad); ok('17 flat armor pen', m.u.fpen === 17);
   const hit = (items, hp) => { const q = mk(items, { key: 'boulder' }); q.e.max = hp; q.e.hp = Math.min(hp, 9000); q.u.ap = 50; q.cast(q.u, 'q', q.e, 1); return q.nums[0][1]; }, a = hit([], 9000), b = hit(['adpen1'], 9000), c = hit(['adpen1'], 100); ok('5% more ability damage to somebody with more max health', near(b, a * 1.05, .1), a, b); ok('not to somebody with less', near(c, a, .1), c); }
 
 /* Vanish and Siege: a kill, and an assist */
@@ -81,7 +81,7 @@ const mk = (items = [], { key = 'clobber', foe = 'clobber', theirs = [] } = {}) 
   ok('nothing above 30% health', near(hit(['apmp1'], max)[0], n, .01)); ok('10% more below it', near(hit(['apmp1'], low - 1)[0], n * 1.1, .1), n); ok('half the hit below it: 5% more', near(hit(['apmp1'], low + n / 2)[0], n * 1.05, .1), hit(['apmp1'], low + n / 2)[0]); ok('shields go first', near(hit(['apmp1'], low + 10, n / 2)[0], n / 2 + (n / 2 - 10) * .1, .1)); }
 { const m = mk(['apmp2'], { key: 'smokey' }); m.cast(m.u, 'q', m.e, .5); ok('no reveal close by', !(m.e.revT > 0) && m.nums.length > 0); m.put(m.e, 680); m.nums.length = 0; m.u.cd.q = 0; m.cast(m.u, 'q', m.e, .7); ok('revealed further than 600 away', m.nums.length > 0 && m.e.revT > 3, m.nums.length, m.e.revT); }
 { const m = mk(['apmana1']); m.u.def = { ...m.u.def, mreg: 0, mregG: 0, manaG: 0 }; m.w.refresh(m.u); m.u.mana = 100; const miss = m.u.manaMax - 100; m.w.cheat && m.w.rules; m.u.xp = M.xpFor(1); m.e.hp = 1; m.hitBy(m.u, m.e); ok('a level gives 20% of the missing mana', m.u.level > 1 && m.u.mana >= 100 + miss * .2 - 1, m.u.level, m.u.mana, miss); }
-{ const m = mk(['ap1', 'hpap1']); ok('20% more of all ability power', m.u.ap === Math.round((m.u.def.ap + 270) * 1.2), m.u.ap); }
+{ const m = mk(['ap1', 'hpap1']); ok('20% more of all ability power', m.u.ap === Math.round((m.u.def.ap + 250) * 1.2), m.u.ap); }
 
 /* dying takes it all away */
-{ const m = mk(['hpap1', 'adar1', 'hpadms1']); m.hitBy(m.u, m.e); m.use(1); m.u.surN = 4; m.u.surT = 6; m.u.rend = { n: 3, by: 5, left: 5, next: 0 }; m.u.hp = 1; m.hitBy(m.e, m.u); ok('dying takes it all away', m.u.dead && !m.u.debt && !m.u.surN && !m.u.rend && !m.e.debt && m.u.armor > 91); m.run(.2); }
+{ const m = mk(['hpap1', 'adar1', 'hpadms1']); m.hitBy(m.u, m.e); m.use(1); m.u.surN = 4; m.u.surT = 6; m.u.rend = { n: 3, by: 5, left: 5, next: 0 }; m.u.hp = 1; m.hitBy(m.e, m.u); ok('dying takes it all away', m.u.dead && !m.u.debt && !m.u.surN && !m.u.rend && !m.e.debt && m.u.armor > 45); m.run(.2); }

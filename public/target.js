@@ -18,6 +18,8 @@ const Target = o => {
     brisk: ['Brisk', n => `${n} more move speed`, P('M4 5l7 7-7 7M12 5l7 7-7 7')],
     chase: ['Chase', n => `${n} more move speed`, P('M4 5l7 7-7 7M12 5l7 7-7 7')],
     glide: ['Glide', n => `${n} more move speed`, P('M4 5l7 7-7 7M12 5l7 7-7 7')],
+    potH: ['Health potion', n => `${n || 0} more health to come`, P('M9 3h6M10 3v5l-4 7a4 4 0 0 0 3.500 6h5a4 4 0 0 0 3.500-6l-4-7V3M7 14h10')],
+    potM: ['Mana potion', n => `${n || 0} more mana to come`, P('M9 3h6M10 3v5l-4 7a4 4 0 0 0 3.500 6h5a4 4 0 0 0 3.500-6l-4-7V3M7 14h10', fill)],
     venom: ['Venom', () => 'Whoever they damage gets smaller shields', P('M12 3c4 6 6 8 6 12a6 6 0 0 1-12 0c0-4 2-6 6-12z', fill)],
     blight: ['Blight', () => 'Whoever their magic damage hits gets less healing', P('M9 3h6v6h6v6h-6v6H9v-6H3V9h6zM3 21L21 3')],
     delay: ['Delay', n => `Takes less physical damage now. ${n || 0} held back for the end`, P('M7 3h10M7 21h10M8 3c0 5 3 6 4 9-1 3-4 4-4 9M16 3c0 5-3 6-4 9 1 3 4 4 4 9')],

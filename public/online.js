@@ -234,6 +234,7 @@ function Match(go, settings, send) {
       items = m.it;
       if (M.me) {
         M.me.items = items.slice();
+        M.me.packs = m.pk || {};
         w.refresh(M.me);
         M.bag = true;
       }
@@ -564,6 +565,7 @@ function Match(go, settings, send) {
     if (quiet) {
       u.qbuf = mine[p.qbuf];
       if (mine[p.zipBy] > 0) u.zipBy = mine[p.zipBy];
+      for (const k of ['potH', 'potHn', 'potM', 'potMn']) u[k] = mine[p[k]] || 0;
       u.icd = {};
       for (let i = 0; i < 6; i++) {
         if (mine[p['ic' + i]] > 0 && u.items[i]) u.icd[u.items[i]] = mine[p['ic' + i]];

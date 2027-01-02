@@ -1,8 +1,8 @@
-/* Items: nothing is for sale until the new ones come, and everything new ones need still works, tried with made up ones (stock/items.js) */
+/* Items: the table, and everything an item needs, tried with made up ones (stock/items.js) */
 const I = require('../public/items.js'), fs = require('fs'), sold = Object.keys(I.ITEMS).length, extras = Object.keys(I.EXTRAS).length;
 const real = { all: Object.entries(I.ITEMS), shelves: I.SHELVES.flatMap(s => s[1].flat()).filter(Boolean) };
 /* looked at before the made up ones are in */
-real.bad = real.all.filter(([k, i]) => !Object.keys(i).every(q => ['name', 'tier', 'cost', 'from', 'boots'].includes(q) || I.STATS[q] || I.EXTRAS[q]) || /undefined|NaN/.test(I.noteOf(i) + I.extrasOf(i).map(q => q.text).join()) || !fs.existsSync(`${__dirname}/../public/assets/item/${k}.svg`) || !real.shelves.includes(k)).map(q => q[0]);
+real.bad = real.all.filter(([k, i]) => !Object.keys(i).every(q => ['name', 'tier', 'cost', 'from', 'boots', 'stack'].includes(q) || I.STATS[q] || I.EXTRAS[q]) || /undefined|NaN/.test(I.noteOf(i) + I.extrasOf(i).map(q => q.text).join()) || !fs.existsSync(`${__dirname}/../public/assets/item/${k}.svg`) || !real.shelves.includes(k)).map(q => q[0]);
 require('./stock/items.js');
 const { M, MAPS, ok, wait, up, online } = require('./lib.js'), near = (a, b, e = .5) => Math.abs(a - b) <= e;
 const mk = (key = 'clobber') => { const w = M.World(MAPS.city); w.rules.firstWave = 1e9; w.nextWave = 1e9; for (const c of w.camps) c.next = 1e9; const u = w.join('me', 0, key); w.tick(); const buy = k => { w.send('me', { k: 'buy', item: k }); w.tick(); return w.events.find(e => e.k === 'no'); }; return { w, u, buy }; };
@@ -19,7 +19,7 @@ ok('bots only want items that exist', Object.values(Cast.LIST).every(c => (c.pla
 
 /* the shop's rules */
 { const { w, u, buy } = mk(); u.gold = 800; buy('tSword'); ok('buying takes the gold', u.items.join() === 'tSword' && near(u.gold, 400, 1), u.gold); buy('tPick'); ok('an upgrade costs less and takes its slot', u.items.join() === 'tPick' && near(u.gold, 0, 1), u.gold);
-  ok('not without the gold', !!buy('tCoat') && u.items.length === 1); u.gold = 9999; ok('no second item of a chain', !!buy('tSword') && !!buy('tPick') && u.items.length === 1);
+  ok('not without the gold', !!buy('tCoat') && u.items.length === 1); u.gold = 9999; ok('no second one of what nothing is built from', !!buy('tPick') && u.items.length === 1);
   for (const k of ['tCoat', 'tRing', 'tHorn', 'tCap', 'tBag']) buy(k); ok('a full bag refuses', u.items.length === 6 && !!buy('tPin')); const g = u.gold; w.send('me', { k: 'sell', slot: 0 }); w.tick(); ok('selling gives 70%', near(u.gold - g, 560, 1) && !u.items.includes('tPick')); }
 
 /* an active and its cooldown */

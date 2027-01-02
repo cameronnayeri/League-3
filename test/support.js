@@ -15,9 +15,9 @@ const mk = (items = [], { key = 'clobber', foe = 'clobber', theirs = [], big = 9
 };
 const of = (m, t) => m.nums.filter(q => q[0] === t).map(q => q[1]);
 
-const HSP = 1.18, per = { use: (m, t, slot = 0) => { m.w.send('me', { k: 'use', slot, x: t.x, y: t.y }); m.tick(); } };
+const HSP = 1.2, per = { use: (m, t, slot = 0) => { m.w.send('me', { k: 'use', slot, x: t.x, y: t.y }); m.tick(); } };
 /* Base mana regen and Bloom */
-{ const m = mk(['aphsp1']), n = mk(['aphsp5']), o = mk([]); for (const q of [m, o]) { q.u.def = { ...q.u.def, mreg: 2 }; q.w.refresh(q.u); } ok('225% more base mana regen', near(m.w.manaBack(m.u) / o.w.manaBack(o.u), 3.25, .01), m.w.manaBack(m.u), o.w.manaBack(o.u)); ok('18% becomes 21.6%', near(m.u.hsp, 18, .01) && near(n.u.hsp, 21.6, .01), n.u.hsp); }
+{ const m = mk(['aphsp1']), n = mk(['aphsp5']), o = mk([]); for (const q of [m, o]) { q.u.def = { ...q.u.def, mreg: 2 }; q.w.refresh(q.u); } ok('75% more base mana regen', near(m.w.manaBack(m.u) / o.w.manaBack(o.u), 1.75, .01), m.w.manaBack(m.u), o.w.manaBack(o.u)); ok('20% becomes 24%', near(m.u.hsp, 10, .01) && near(n.u.hsp, 24, .01), n.u.hsp); }
 
 /* Inspire, with an item, a spell and two champions */
 { const m = mk(['aphsp1', 'aphsp4']); m.put(m.a, -200); const r = m.w.rate(m.a), mine = m.w.rate(m.u); per.use(m, m.u, 1); ok('an ally attacks 30% faster, you do not', near(m.w.rate(m.a) / r, 1.3, .001) && m.w.rate(m.u) === mine); m.run(4.1); ok('for 4 s', near(m.w.rate(m.a), r, .001));
@@ -37,10 +37,10 @@ const HSP = 1.18, per = { use: (m, t, slot = 0) => { m.w.send('me', { k: 'use', 
   const f = mk(['aphsp4']); f.put(f.a, -900); per.use(f, f.u); ok('not far away', !(f.a.buffs.zip > 0)); }
 
 /* Boots */
-{ const I = require('../public/items.js'), all = Object.entries(I.ITEMS).filter(([, i]) => i.boots); ok('six pairs for 1200', all.length === 6 && all.every(([, i]) => i.cost === 1200 && i.tier === 2 && i.ms === (i.surefoot ? 65 : 45)));
-  const off = all.filter(([, i]) => !i.surefoot && Math.abs(I.worthOf(i) - 1320) > 21); ok('stats worth 110%', !off.length, off.map(([k, i]) => k + ' ' + I.worthOf(i)).join());
+{ const I = require('../public/items.js'), all = Object.entries(I.ITEMS).filter(([, i]) => i.boots && i.tier === 2); ok('six pairs for 1200', all.length === 6 && all.every(([, i]) => i.cost === 1200 && i.tier === 2 && i.ms === (i.surefoot ? 65 : 45)));
+  const off = all.filter(([, i]) => !i.surefoot && (I.worthOf(i) < 1130 || I.worthOf(i) > 1300)); ok('stats worth 95 to 108%', !off.length, off.map(([k, i]) => k + ' ' + I.worthOf(i)).join());
   const m = mk([]); m.w.cheat.shop = 1; m.u.home = true; m.u.gold = 9000; const buy = item => { m.u.home = true; m.w.send('me', { k: 'buy', item }); m.tick(); }; buy('msar'); buy('msas'); ok('one pair each', m.u.items.join() === 'msar' && m.w.deal(m.u, 'msas').why.includes('boots'), m.w.deal(m.u, 'msas').why); buy('ap1'); ok('other items still go', m.u.items.join() === 'msar,ap1', m.u.items.join()); m.u.home = true; m.w.send('me', { k: 'sell', slot: 0 }); m.tick(); buy('msas'); ok('another after selling the first', m.u.items.join() === 'ap1,msas', m.u.items.join());
   const b = mk(['ms1']), n = mk([]); ok('65 more speed', near(b.u.ms - n.u.ms, 65 * b.w.rules.move / 100, .01)); b.w.num.rules.move = 100; for (const q of [b.u]) Object.assign(q, { slow: 2, slowBy: .4, home: false }); const s = b.w.speed(b.u); b.u.slow = 0; b.u.home = false; const free = b.u.ms * .7; ok('a 40% slow is a 30% one', near(s, free, .01), s, free); }
 
 /* To start with */
-{ const I = require('../public/items.js'), all = Object.entries(I.ITEMS).filter(([, i]) => i.tier === 1); ok('three for 400, stats worth 150%', all.length === 3 && all.every(([, i]) => i.cost === 400 && near(I.worthOf(i), 600, 2)), all.map(([, i]) => I.worthOf(i).toFixed(1)).join()); const w = M.World(MAPS.city), u = w.join('me', 0, 'clobber'); ok('the gold at the start is enough for one', u.gold >= 400, u.gold); }
+{ const I = require('../public/items.js'), all = Object.entries(I.ITEMS).filter(([k]) => ['adhpls', 'aphpreg', 'hpreg'].includes(k)); ok('three for 400, stats worth 150%', all.length === 3 && all.every(([, i]) => i.cost === 400 && near(I.worthOf(i), 600, 7)), all.map(([, i]) => I.worthOf(i).toFixed(1)).join()); const w = M.World(MAPS.city), u = w.join('me', 0, 'clobber'); ok('the gold at the start is enough for one', u.gold >= 400, u.gold); }

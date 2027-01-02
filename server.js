@@ -524,10 +524,11 @@ function feed(r, p, evs) {
   }
   for (const e of evs) if (tells(w, p, e)) add('e', pack(w, p, e));
 
-  const it = u.items.join();
+  const it = u.items.join() + JSON.stringify(u.packs);
   if (it !== p.items) {
     p.items = it;
     m.it = u.items;
+    m.pk = u.packs; // how many potions
   }
   if (slow) {
     const st = JSON.stringify({
