@@ -34,7 +34,7 @@ const { srv, player, server, started } = online();
     return until(() => shots() > n, 4000);
   };
 
-  await go(px, py, px + 540, py);
+  await go(px, py, px + 615, py);
   await until(() => foe() && him());
   ok('the first shot goes off', await shoot());
   await wait(70);
@@ -58,7 +58,7 @@ const { srv, player, server, started } = online();
   const x = a.me.x;
   ok(
     'he shoots from out there without driving in',
-    (await shoot()) && g > 500 && Math.abs(a.me.x - x) < 4,
+    (await shoot()) && g > 575 && Math.abs(a.me.x - x) < 4,
     g.toFixed(0)
   );
   await wait(300);
@@ -81,7 +81,7 @@ const { srv, player, server, started } = online();
   const range = a.w.rangeTo(a.me, foe());
   a.cmd({ k: 'move', x: a.me.x - 700, y: py });
   const gone = await until(() => !a.me.lk && !him().lk && !(a.me.ext > 0) && !(him().ext > 0), 5000);
-  ok('driving off for good ends it on both pages', gone && range > 475, range.toFixed(0));
+  ok('driving off for good ends it on both pages', gone && range > 550, range.toFixed(0));
   ok('no broken numbers', !A.nan && !B.nan);
   srv.kill();
   process.exit();

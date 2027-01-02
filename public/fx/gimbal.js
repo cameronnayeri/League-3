@@ -100,6 +100,8 @@
           face: s.face,
           tgt: last != null ? [x + Math.cos(last) * 500, y + Math.sin(last) * 500, 95] : t ? aimAt(t) : null,
           ext: t && last == null ? Cast.stretch(u, t) : 0,
+          head: u.def.kit.pHead + u.r,
+          edge: t && last == null ? u.range + u.r + t.r : 0,
           lit,
           every,
           sen: u.sen || (u.fin ? 1 : 0),
@@ -558,8 +560,14 @@
   function svW(u, name, e) {
     const s = state(u);
     svLog(name);
-    if (name === 'gimbalehit') return svPaddleHit(u, e);
-    if (name === 'gimbalcatch') return svCatch(u, e);
+    if (name === 'gimbalehit') {
+      if (e.t && e.lx != null && unitOf(e.t) && unitOf(e.t).kind === 'champ') svFly.set(unitOf(e.t), { u, x: e.lx, y: e.ly, t: env.NOW });
+      return svPaddleHit(u, e);
+    }
+    if (name === 'gimbalcatch') {
+      svFly.delete(unitOf(e.t)); // the tar stopped them on the way
+      return svCatch(u, e);
+    }
     if (name === 'gimballast') return svLastShot(u, e);
     if (name === 'gimbalpierce') return svRPierce(u, e);
     if (name === 'gimbalwhit') return svWHurt(u, e);
@@ -2009,6 +2017,18 @@
     p.poly([q(0, h), q(len, h), q(len, -h), q(0, -h)]);
     p.fill(c, .3);
   }
+  /* where E puts somebody: a line to the spot and a ring as big as they are */
+  const svFly = new Map(); // whom his E just hit, and where they come down
+  const FLY = .7; // s the mark stays from the hit on: the flight takes about a third of that, the rest is time to aim W at it
+  function svLand(p, a, b, x, y, r) {
+    p.line(a, b, x, y, '#ffd27a', 3);
+    p.circ(x, y, r, 28);
+    p.fill('#ffd27a', .25);
+    p.st('#ffd27a', 4, [9, 6]);
+  }
+  const svLands = (p, list, pos) => {
+    for (const g of list) svLand(p, ...pos(g.t), g.x, g.y, g.t.r);
+  };
   /* hook: his kit's own answers (landings and beamAt in champs.js). can: how far he reaches somebody, mouse: the spot under it */
   function svAims(p, list, pos, me, hook, can, hover, mouse) {
     const more = (env.AL || 0) * TICK;
@@ -2029,7 +2049,23 @@
       if (u.fin) svStreet(p, x, y, Math.cos(u.fin.a), Math.sin(u.fin.a), K.nrLen, K.nrWide / 2, (u.fin.t + more) / u.fin.d, c);
     }
 
-    if (!me || me.key !== 'gimbal' || me.dead || me.def.kit.kitNew !== 2) return;
+    if (!me || me.key !== 'gimbal' || me.dead) return;
+    // his E is on its way, in either kit: where it will put them, and after the hit where they come down
+    const E = me.eUp || me.sweep;
+    if (E) {
+      const a = E.a0 + (me.def.kit.kitNew === 2 ? (E.dir * me.def.kit.neArc * Math.PI) / 360 : 0);
+      svLands(p, hook.landings(me, { a, s: E.dir }).out.filter(g => !(svFly.has(g.t) && env.NOW - svFly.get(g.t).t < FLY)), pos);
+    }
+    for (const [t, f] of svFly) {
+      const old = env.NOW - f.t;
+      if (old > FLY || old < 0 || t.dead) svFly.delete(t);
+      else if (f.u === me) {
+        p.alpha = Math.min(1, (FLY - old) * 5);
+        svLand(p, ...pos(t), f.x, f.y, t.r);
+        p.alpha = 1;
+      }
+    }
+    if (me.def.kit.kitNew !== 2) return;
     const [x, y] = pos(me);
     if (me.ovArm && !me.wind && hover && hover.kind !== 'building') {
       const B = hook.beamAt(me, hover);
@@ -2044,13 +2080,7 @@
       p.alpha = 1;
     }
     if (me.rank.e && !(me.cd.e > 0) && !me.eUp && !me.sweep && !me.fin) {
-      for (const g of hook.landings(me, mouse).out) {
-        const [a, b] = pos(g.t);
-        p.line(a, b, g.x, g.y, '#ffd27a', 3);
-        p.circ(g.x, g.y, g.t.r, 28);
-        p.fill('#ffd27a', .25);
-        p.st('#ffd27a', 4, [9, 6]);
-      }
+      svLands(p, hook.landings(me, mouse).out, pos);
     }
   }
   function svPools(p) {
@@ -2080,6 +2110,7 @@
     svAfter,
     svPools,
     svAims,
+    svLands,
     svShade,
     svFire,
     svEndQ,

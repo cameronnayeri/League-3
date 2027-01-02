@@ -385,6 +385,7 @@ require('../public/champs.js');
     idle: { T: 8 },
     near: { T: 5, tgt: t => [60 * Math.cos(t * 1.3), 60 * Math.sin(t * 1.3), 95], fire: 1 },
     round: { T: 5, tgt: t => [420 * Math.cos(t * 1.3), 420 * Math.sin(t * 1.3), 95], fire: 1 },
+    edge: { T: 5, tgt: t => [660 * Math.cos(t * 1.3), 660 * Math.sin(t * 1.3), 95], fire: 1 }, // the edge of his range, arm all the way out
     over: { T: 5, tgt: t => [15 * Math.sin(t), 400 - 160 * t, 95], fire: 1 },
     W: {
       T: 2,
@@ -394,24 +395,24 @@ require('../public/champs.js');
           : {
               k: 'w',
               id: 'w1',
-              hz: { yaw: 7.7, sh: 9, el: 7, wr: 10, up: 6, fo: 6 },
+              hz: { yaw: 9.6, sh: 11.2, el: 8.8, wr: 12.5, up: 8.3, fo: 8.3 },
               out: { yaw: 3.4, sh: 3, el: 3.6, wr: 4.2, up: 4, fo: 4 },
-              up: Math.min(1, (t - .5) / .15),
-              c: [90 + 700 * Math.max(0, t - .65), 0, 0],
-              fire: t > .65 ? 1 : 0,
-              t: Math.max(0, t - .65)
+              up: Math.min(1, (t - .5) / .12),
+              c: [90 + 700 * Math.max(0, t - .62), 0, 0],
+              fire: t > .62 ? 1 : 0,
+              t: Math.max(0, t - .62)
             }
     },
     longer: {
       T: 6,
-      ext: t => Math.min(125, 60 * t),
-      tgt: t => [560 * Math.cos(t * 1.1), 560 * Math.sin(t * 1.1), 95],
+      ext: t => Math.min(150, 60 * t),
+      tgt: t => [780 * Math.cos(t * 1.1), 780 * Math.sin(t * 1.1), 95],
       fire: 1
     },
     longR: {
       T: 5,
       sen: () => 1,
-      ext: t => 62 + 62 * Math.sin(t * 2),
+      ext: t => 75 + 75 * Math.sin(t * 2),
       tgt: t => [560 * Math.cos(t), 560 * Math.sin(t), 95],
       fire: 1,
       laser: 1
@@ -468,6 +469,8 @@ require('../public/champs.js');
           lit: 6,
           sen: p.sen ? p.sen(t) : 0,
           ext: p.ext ? p.ext(t) : 0,
+          head: 241, // 185 past his body, he is 56 wide
+          edge: 664,
           act,
           t,
           every: .4

@@ -112,7 +112,7 @@ for (const [k, c] of Object.entries(CHAMPS)) {
   T('as', 'Attacks a second', .1, 4, .005);
   T('asG', 'Attack speed per level', 0, 30, .1, '%');
   T('ms', 'Move speed', 100, 900, 5);
-  T('range', 'Attack range', c.dev ? 40 : 80, 2000, 5, ' units');
+  if (!c.kit.pHead) T('range', 'Attack range', c.dev ? 40 : 80, 2000, 5, ' units'); // Gimbal's is made of two numbers in his kit, they have sliders of their own
   T('regen', 'Healing over time', 0, 200, .5);
   T('spx', 'Ability damage', 0, 500, 5, '%');
   if (!c.cost) Object.assign(c, { mana: 0, manaG: 0, mreg: 0, mregG: 0, cost: { q: [0, 0], w: [0, 0], e: [0, 0], r: [0, 0] } }); // nobody made their abilities yet
@@ -2914,6 +2914,9 @@ function World(mapSettings, opt = {}) {
         u.swing.x = c.x;
         u.swing.y = c.y;
       }
+      // an ability that waits its turn and takes the mouse along (Gimbal's W behind his E)
+      const H = hook(u);
+      if (H.follows && H.follows(u)) H.follow(u, c);
       return;
     }
     if (u.stun > 0 || u.up > 0 || u.charm) {

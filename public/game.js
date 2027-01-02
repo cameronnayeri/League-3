@@ -1446,6 +1446,7 @@ function swingDraw(x, y) {
   const q = (b, r) => [e[0] + Math.cos(kn + b) * r, e[1] + Math.sin(kn + b) * r];
   pen.poly([q(0, 17), q(2.45, 14), q(-2.45, 14)]);
   pen.fill(c, on);
+  if (H.landings && W3) W3.svLands(pen, H.landings(me, { a: S.a, s }).out, pos);
 }
 
 /* Shift and an ability: it is shown on the street first (aims.js) and goes off with a left click. Right click, Esc or S calls it off.
@@ -1514,6 +1515,8 @@ const spotFor = k => (byMap(k) ? miniAt(mouse.x, mouse.y) : G(mouse.x, mouse.y))
 
 function act(k, shift, own) {
   aim = false;
+  // W while E is aimed: he swings now and W goes right after it (look.after)
+  if (swingIt && !shift && (Cast.LIST[me.key].look || {}).after === k && me.rank[k] && !(me.cd[k] > .3)) swingGo();
   swingIt = aimed = null;
   if ('qwer'.includes(k)) {
     /* a point to spend goes first, with Shift or on an ability that is not learned yet */
@@ -4914,8 +4917,8 @@ function step(t) {
     shake = Math.max(0, shake - dt * 4);
     if (calm.matches) shake = 0;
 
-    // the slam follows the cursor until it lands
-    if (me.swing && mouse.in && t - aimT > 30) {
+    // the slam follows the cursor until it lands, and so does an ability that waits for another to end
+    if (mouse.in && t - aimT > 30 && (me.swing || (w.hook(me) && w.hook(me).follows && w.hook(me).follows(me)))) {
       aimT = t;
       send({ k: 'aim', ...G(mouse.x, mouse.y) });
     }

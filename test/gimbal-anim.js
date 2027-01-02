@@ -800,7 +800,7 @@ for (const reach of [260, 340, 450, 550, 600]) {
     for (let i = 0; i * dt <= 3.4; i++) {
       const t = i * dt;
       if (t > 1) x -= 330 * dt;
-      const ext = t > ends ? 0 : Math.min(125, Math.max(0, -x));
+      const ext = t > ends ? 0 : Math.min(150, Math.max(0, -x));
       if (fire && t < ends && Math.floor(t / .4) > Math.floor((t - dt) / .4)) {
         A.fire(a, { ap: 0, t: { id: 1 }, mode: 'bolt' }, t);
       }
@@ -809,7 +809,7 @@ for (const reach of [260, 340, 450, 550, 600]) {
       const m = o.rig.muzzle;
       const h = m[0] - x;
       if (t > .9 && at0 == null) at0 = m[0];
-      if (t > 1 && ext > 0 && ext < 125) still = Math.max(still, Math.abs(m[0] - at0));
+      if (t > 1 && ext > 0 && ext < 150) still = Math.max(still, Math.abs(m[0] - at0));
       if (prev != null) jump = Math.max(jump, Math.abs(h - prev) / dt);
       prev = h;
       hs.push([t, h, a.q.el / RAD, a.q.up]);
@@ -824,10 +824,10 @@ for (const reach of [260, 340, 450, 550, 600]) {
   const f = run(1 / 60, 1);
   ok(
     a.still < 26,
-    `the longer reach: while he drives away and earns it the head stays in its place (moves ${a.still.toFixed(0)} while he drives 125)`
+    `the longer reach: while he drives away and earns it the head stays in its place (moves ${a.still.toFixed(0)} while he drives 150)`
   );
   ok(
-    Math.abs(a.at(2)[1] - a.at(.9)[1] - 125 - 37) < 20 && a.at(3.3)[2] < -20,
+    Math.abs(a.at(2)[1] - a.at(.9)[1] - 150 - 37) < 20 && a.at(3.3)[2] < -20,
     `all of it: the head is ${(a.at(3)[1] - a.at(.9)[1]).toFixed(0)} further out, the elbow still bent (${a.at(3.3)[2].toFixed(0)} degrees)`
   );
   ok(
@@ -1077,19 +1077,19 @@ for (const [name, face, vx, vy] of [['standing', 0, 0, 0], ['driving sideways, t
     for (let i = 0; i * dt < 1.6; i++) {
       const t = i * dt;
       const tw = t - .6;
-      const ts = tw - .15;
+      const ts = tw - .12;
       const x = Math.max(0, tw) * vx;
       const y = Math.max(0, tw) * vy;
       let act = null;
       const f = Math.min(600, Math.max(0, ts) * 2400);
-      const o0 = [.15 * vx + 90, .15 * vy];
+      const o0 = [.12 * vx + 90, .12 * vy];
 
       if (tw >= 0 && ts < .25) {
         act = {
           k: 'w',
           id: 'w1',
-          hz: { yaw: 7.7, sh: 9, el: 7, wr: 10, up: 6, fo: 6 },
-          up: Math.min(1, tw / .15),
+          hz: { yaw: 9.6, sh: 11.2, el: 8.8, wr: 12.5, up: 8.3, fo: 8.3 },
+          up: Math.min(1, tw / .12),
           c: ts < 0 ? [x + 90, y, 0] : [o0[0] + f, o0[1], 0],
           fire: ts >= 0 ? 1 : 0,
           t: Math.max(0, ts)

@@ -2513,6 +2513,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     tarot,
     svPools,
     svAims: (...a) => env.svAims(...a),
+    svLands: (...a) => env.svLands(...a),
     svShade: (...a) => env.svShade(...a),
     gimbal: u => {
       const s = ST.get(u.id);

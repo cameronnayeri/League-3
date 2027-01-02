@@ -71,7 +71,8 @@ const tarOf = t => t.w.zones.find(z => z.k === 'gimbaltar' && !z.done);
 const gaps = l => l.slice(1).map((e, i) => e.tk - l[i].tk);
 const fired = t => t.of('gimbalshot');
 
-// the passive: base 0.85, plus 0.275 for each emitter, capped at 2.5
+// the passive: base 0.65, which levels (3% each, 51% at 18) and items speed up. Each emitter adds 0.115 to that, whatever the items say. It stops at 2.5
+const AS = n => (.65 * 1.51) + .115 * n;
 {
   const t = mk();
   const got = [0, 1, 2, 3, 4, 5, 6].map(n => {
@@ -80,15 +81,15 @@ const fired = t => t.of('gimbalshot');
   });
 
   ok(
-    'attack speed by emitters 0.85 to 2.5',
-    got.every((v, n) => Math.abs(v - (.85 + .275 * n)) < 1e-9),
+    'attack speed by emitters 0.98 to 1.67 at level 18',
+    got.every((v, n) => Math.abs(v - AS(n)) < 1e-9) && Math.abs(got[6] - 1.6715) < 1e-9,
     got.map(v => v.toFixed(3)).join(' ')
   );
 }
 for (const n of [0, 3, 6]) {
   const t = mk();
   t.s({ k: 'attack', id: t.d.id });
-  const want = 1 / (.85 + .275 * n);
+  const want = 1 / AS(n);
 
   for (let i = 0; i < 60 * 8; i++) {
     t.u.em = n;
@@ -105,7 +106,7 @@ for (const n of [0, 3, 6]) {
   );
 }
 
-// bolts: they fly, then hit, and only then light an emitter. The ramp still reaches 2.5 with the flight time in it
+// bolts: they fly, then hit, and only then light an emitter. The ramp still gets all the way up with the flight time in it
 {
   const t = mk();
   t.s({ k: 'attack', id: t.d.id });
@@ -131,13 +132,13 @@ for (const n of [0, 3, 6]) {
   t2.go(.3);
   ok('it lights one when it lands', t2.u.em === 1 && t2.d.hp < hp0, t2.u.em);
 
-  t.go(8);
+  t.go(10);
   const g = gaps(fired(t)).slice(-6);
   const sh = fired(t);
   const landed = t.of('gimballand').length;
   ok(
-    'the ramp reaches 6 emitters and 24 ticks between bolts',
-    t.u.em === 6 && g.every(x => x === 24),
+    'the ramp reaches 6 emitters and 36 ticks between bolts',
+    t.u.em === 6 && g.every(x => x === 35 || x === 36),
     t.u.em,
     g.join(' ')
   );
@@ -164,12 +165,12 @@ for (const n of [0, 3, 6]) {
   );
 
   const t3 = mk();
-  for (let i = 0; i < 6; i++) t3.u.items.push('tSword');
+  for (let i = 0; i < 6; i++) t3.u.items.push('critasms1');
   t3.w.refresh(t3.u);
   t3.s({ k: 'attack', id: t3.d.id });
   t3.go(8);
   ok(
-    'six attack speed items still stop at 24 ticks',
+    'attack speed items count, and six of them stop at 24 ticks',
     gaps(fired(t3))
       .slice(-6)
       .every(x => x === 24),
@@ -210,6 +211,9 @@ for (const n of [0, 3, 6]) {
 // Q: a normal bolt, Q at once, the strong one follows while the first is still flying
 {
   const t = mk();
+  t.w.set('CHAMPS.gimbal.kit.pBolt', 1800); // slower bolts, so the plain one is still on its way
+  t.d.max = t.d.hp = 90000;
+  t.d.armor = 0;
   t.s({ k: 'attack', id: t.d.id });
   t.go(8);
   t.u.em = 6;
@@ -229,7 +233,7 @@ for (const n of [0, 3, 6]) {
   const lands = t.of('gimballand').filter(e => e.tk > plain.tk);
   ok(
     'Q right after a bolt: the strong one leaves after the wind up of 6 emitters',
-    strong && strong.emp === 1 && strong.used === 6 && strong.tk - k0 <= 5,
+    strong && strong.emp === 1 && strong.used === 6 && strong.tk - k0 <= 7,
     strong && `${strong.tk - k0} ticks after Q`
   );
   ok('both are in the air together', both === 2, both);
@@ -243,7 +247,7 @@ for (const n of [0, 3, 6]) {
   const next = fired(t).find(e => e.tk > strong.tk);
   ok(
     'and he goes on at full speed: Q uses nothing up',
-    next && next.tk - strong.tk === 24,
+    next && Math.abs(next.tk - strong.tk - 60 / AS(6)) < 1,
     next && `${next.tk - strong.tk} ticks (${Math.round((next.tk - strong.tk) / .06)} ms)`
   );
 }
@@ -255,7 +259,7 @@ for (const n of [0, 3, 6]) {
   t.go(.5);
   ok(
     'while Q waits he keeps his emitters and his attack speed',
-    t.w.rate(t.u) === 2.5 && t.u.ovArm === 1 && t.u.em === 6,
+    Math.abs(t.w.rate(t.u) - AS(6)) < 1e-9 && t.u.ovArm === 1 && t.u.em === 6,
     t.w.rate(t.u)
   );
   t.u.em = 0;
@@ -322,7 +326,7 @@ for (const n of [0, 3, 6]) {
   t.go(.5);
 
   const q = t.u.log[0];
-  const want = t.u.ad + 6 * (28 + .1 * t.u.ad) + .015 * 6 * 50000;
+  const want = t.u.ad + 6 * (34 + .1 * t.u.ad) + .015 * 6 * 50000;
   ok(
     'Q damage: damage + 6 emitters + 9% of missing health, read when it lands',
     Math.abs(q.d - Math.round(want)) <= 1 && q.mode === 'bolt',
@@ -358,7 +362,7 @@ for (const n of [0, 3, 6]) {
   t.go(.4);
 
   const q = t.u.log[0];
-  const want = t.u.ad + 6 * (28 + .1 * t.u.ad) + .015 * 6 * 50000;
+  const want = t.u.ad + 6 * (34 + .1 * t.u.ad) + .015 * 6 * 50000;
   ok(
     'a strong bolt in the air stays a bolt with 6 emitters when R starts',
     q.mode === 'bolt' && Math.abs(q.d - Math.round(want)) <= 1,
@@ -377,7 +381,7 @@ for (const n of [0, 3, 6]) {
   t.s({ k: 'r' });
   t.go(.1);
   ok('R starts at once and he never stops driving', t.u.sen > 5.8 && t.u.x > x0 + 20, t.u.sen);
-  ok('no extra range, emitters or speed', t.u.range === 475 && !t.u.em && t.w.rate(t.u) === .85);
+  ok('no extra range, emitters or speed', t.u.range === 550 && !t.u.em && Math.abs(t.w.rate(t.u) - AS(0)) < 1e-9);
   t.s({ k: 'stop' });
   t.u.x = t.u.px = X;
   t.go(TICK);
@@ -410,7 +414,7 @@ for (const n of [0, 3, 6]) {
   while (fired(t).length === n1) t.go(TICK);
   const l2 = t.ds.map((d, i) => Math.round(h[i] - d.hp));
   const b = fired(t).at(-1);
-  const full = t.u.ad + 6 * (28 + .1 * t.u.ad) + .015 * 6 * (t.ds[1].max - h[1]);
+  const full = t.u.ad + 6 * (34 + .1 * t.u.ad) + .015 * 6 * (t.ds[1].max - h[1]);
 
   ok(
     'Q in R: one much wider beam, with Q counted once',
@@ -452,8 +456,8 @@ for (const n of [0, 3, 6]) {
   t.s({ k: 'attack', id: t.d.id });
   t.go(5.7);
   const n = fired(t).filter(f => f.mode === 'laser').length;
-  ok('emitters build up in R as always, and he shoots as fast as ever', t.u.em === 6 && n > 9, t.u.em, n);
-  t.go(.5);
+  ok('emitters build up in R as always, and he shoots as fast as ever', t.u.em === 6 && n >= 8, t.u.em, n);
+  t.go(.9);
   ok('R ends after 6 s on its own, and bolts are back', !(t.u.sen > 0) && fired(t).at(-1).mode === 'bolt');
 }
 
@@ -510,16 +514,16 @@ for (const n of [0, 3, 6]) {
   t.s({ k: 'attack', id: t.d.id });
   t.go(8);
   t.s({ k: 'stop' });
-  t.go(.3);
+  t.go(.5);
   const last = t.of('gimballand').at(-1).tk;
   const at = s => {
     while (t.tk < last + Math.round(s * 60)) t.go(TICK);
     return t.u.em;
   };
 
-  const seen = [at(1.45), at(1.55), at(1.75), at(1.85), at(2.15), at(3.4)];
+  const seen = [at(2.45), at(2.55), at(2.95), at(3.05), at(3.55), at(5.4)];
   ok(
-    'emitters wait 1.5 s after the last landing, then go dark one every 0.3 s',
+    'emitters wait 2.5 s after the last landing, then go dark one every 0.5 s',
     seen.join(' ') === '6 5 5 4 3 0',
     seen.join(' ')
   );
@@ -529,20 +533,20 @@ for (const n of [0, 3, 6]) {
 // it melted slows, and he drives all the while
 const tar = t => t.w.zones.find(z => z.k === 'gimbaltar' && !z.done);
 const KW = globalThis.Cast.LIST.gimbal.kit;
-const wDmg = t => 200 + .5 * t.u.ad;
+const wDmg = t => 230 + .6 * t.u.ad;
 const numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell && e.by === t.u);
 {
   const t = mk({ at: [[200, 0], [400, 60], [620, -60], [900, 0], [400, 260]] });
   t.s({ k: 'w', x: X + 300, y: Y });
   const k0 = t.tk;
-  t.go(.24);
+  t.go(.1);
   const early = !!tar(t);
   t.go(.05);
   const go = t.of('gimbalw')[0];
 
   ok(
-    'W winds up 0.25 s before the laser starts',
-    !early && go && Math.abs(go.tk - k0 - 16) <= 1 && !!tar(t),
+    'W winds up 0.12 s before the laser starts',
+    !early && go && Math.abs(go.tk - k0 - 8) <= 1 && !!tar(t),
     go && go.tk - k0
   );
   t.go(.5);
@@ -550,7 +554,7 @@ const numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell 
   const when = hits.slice(0, 3).map(h => h[0] && h[0].tk - go.tk);
   const n = hits.map(h => h.length).join(' ');
   ok('the laser goes through enemies: each on the strip once, none past its end or beside it', n === '1 1 1 0 0', n);
-  const want = [200, 400, 620].map(x => ((x - 90 - t.d.r * .5) / (600 / .41)) * 60);
+  const want = [200, 400, 620].map(x => ((x - 90 - t.d.r * .5) / (600 / .25)) * 60);
   ok(
     'it hits them one after the other, as it reaches them',
     when.every((v, i) => Math.abs(v - want[i]) <= 1.6),
@@ -559,7 +563,7 @@ const numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell 
     want.map(v => v.toFixed(1)).join(' ')
   );
   ok(
-    'W damage is what the shot did: 200 + 50% of his damage at rank 5',
+    'W damage is what the shot did: 230 + 60% of his damage at rank 5',
     Math.abs(hits[0][0].n - wDmg(t)) < 1.5,
     hits[0][0].n,
     wDmg(t)
@@ -576,7 +580,7 @@ const numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell 
     'no damage from standing in it',
     t.ds.slice(0, 3).every(d => numsOn(t, d).length === 1)
   );
-  t.go(.35);
+  t.go(.25);
   ok('it is there until 2 s after the laser is done', !!tar(t));
   t.go(.4);
   ok('then it is gone, and so is the slow', !tar(t) && !(t.d.slow > 0), t.d.slow);
@@ -592,7 +596,7 @@ const numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell 
 
   ok(
     'the slow starts where the street is melted: the far end only when the laser gets there',
-    first >= 17 && first <= 23,
+    first >= 10 && first <= 14,
     first,
     'ticks after the laser started'
   );
@@ -646,7 +650,7 @@ const numsOn = (t, d) => t.ev.filter(e => e.k === 'num' && e.t === d && e.spell 
 
   const b = mk({ at: [[200, 0], [600, 0]] });
   b.s({ k: 'w', x: X + 300, y: Y });
-  b.go(.46);
+  b.go(.24);
   b.u.stun = .3;
   b.go(.4);
   const z = tar(b);
@@ -1031,7 +1035,7 @@ for (const [side, name] of [[RIGHT, 'to the right'], [LEFT, 'to the left']]) {
   );
 }
 
-// E straight into W, aimed where they fly: W follows the swing at once, and the laser gets them
+// E straight into W, aimed where they fly: W follows the swing, and the laser gets them
 for (const [s, name] of [[RIGHT, 'right'], [LEFT, 'left']]) {
   const t = ring([[0, 270]]);
   E(t, s);
@@ -1044,17 +1048,11 @@ for (const [s, name] of [[RIGHT, 'right'], [LEFT, 'left']]) {
   const end = t.of('gimbale')[0].tk + 10;
   ok(
     `E to the ${name}, then W: the laser starts right after the swing and hits them`,
-    a && b && c && b.tk - end <= 6 && numsOn(t, t.d).length === 2 && t.d.slow > 0,
+    a && b && c && b.tk - end <= 9 && numsOn(t, t.d).length === 2 && t.d.slow > 0,
     a && b && c && `swing over ${end - t.n0}, laser ${b.tk - t.n0}, hit ${c.tk - t.n0}`
   );
 }
 
-{
-  const t = ring([[0, 270]]);
-  t.s({ k: 'w', x: open.x, y: open.y + 400 });
-  t.go(.22);
-  ok('without E before it W winds up as usual', !t.of('gimbalw').length);
-}
 // W and E together: knocked into his tar they get stuck in the middle of its width
 // his tar, lying where the test wants it
 {
@@ -1147,7 +1145,7 @@ for (const [s, name] of [[RIGHT, 'right'], [LEFT, 'left']]) {
     /* it is the fountain's street: that burns, and must not end the check */
     const late = t.d.slowBy;
     t.go(.12);
-    ok('for 0.8 s, then the tar slows as usual', late === .7 && t.d.slow > 0 && t.d.slowBy === .3, late, t.d.slowBy);
+    ok('for 0.8 s, then what is left of E\'s own slow', late === .7 && t.d.slow > 0 && t.d.slowBy === .35, late, t.d.slowBy);
     ok('no extra damage', numsOn(t, t.d).length === 1);
   }
 

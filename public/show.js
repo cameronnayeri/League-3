@@ -1599,8 +1599,8 @@ window.Show = c => {
     for (const [n, list] of [
       ['W, Meltdown', of(k => k[0] === 'w')],
       // the new kit has its own E numbers, further up
-      ...(isNew() ? [] : [['E, Paddle', of(k => k[0] === 'e' && k !== 'eReach' && !k.startsWith('eCatch'))]]),
-      [isNew() ? 'Stuck in the tar' : 'Knocked into the tar', of(k => k.startsWith('eCatch'))]
+      ...(isNew() ? [] : [['E, Paddle', of(k => k[0] === 'e' && k !== 'eReach' && k !== 'eThen' && !k.startsWith('eCatch') && !k.startsWith('eSlow'))]]),
+      ['E: slow, and stuck in the tar', of(k => k.startsWith('eCatch') || k.startsWith('eSlow') || k === 'eThen')]
     ]) {
       out.push(
         el('h3', '', n),
@@ -1887,7 +1887,23 @@ window.Show = c => {
   }
   function longer() {
     const all = ['pMax', 'pGain', 'pGrace', 'pCone', 'pTurn'].map(k => [k, Moba.TUNE.get(KITX + k)]);
+    const dials = l =>
+      l.map(([k, t]) =>
+        kit.dial(
+          t.name.replace(/^Passive /, '').replace(/^./, s => s.toUpperCase()),
+          t.min,
+          t.max,
+          t.step,
+          t.unit,
+          () => numX(k),
+          v => setX(k, v),
+          () => c.w.was(KITX + k)
+        )
+      );
     return [
+      el('h3', '', 'Range, from his head'),
+      el('p', 'mut', 'His range is these two together. At the edge of it the arm is out as far as the first one says, and the shot covers the second.'),
+      ...dials(['pHead', 'pShot'].map(k => [k, Moba.TUNE.get(KITX + k)])),
       el('h3', '', 'Longer reach while driving away'),
       seg(
         [[1, 'A Off'], [2, 'B Only the target'], [3, 'C A cone']],
@@ -1922,18 +1938,7 @@ window.Show = c => {
       ...Object.keys(SCRIPTS)
         .filter(n => n.startsWith('Reach: '))
         .map(n => kit.btn(n.slice(7), () => run(n))),
-      ...all.map(([k, t]) =>
-        kit.dial(
-          t.name.replace(/^Passive /, '').replace(/^./, s => s.toUpperCase()),
-          t.min,
-          t.max,
-          t.step,
-          t.unit,
-          () => numX(k),
-          v => setX(k, v),
-          () => c.w.was(KITX + k)
-        )
-      ),
+      ...dials(all),
       kit.btn('Back to the usual numbers', () => {
         c.ask({ k: 'tune', set: Object.fromEntries(['pReach', ...all.map(q => q[0])].map(k => [KITX + k, null])) });
         drawGimbal();
@@ -2201,7 +2206,7 @@ window.Show = c => {
     read.textContent = [
       `Attack speed ${c.w.rate(u).toFixed(3)} a second, so ${Math.round(1000 / c.w.rate(u))} ms apart`,
       `Emitters ${u.em || 0} of 6` + (u.ovArm ? `, Q ready with ${u.ovN || 0}` : ''),
-      u.sen > 0 ? `Sentry ${u.sen.toFixed(1)} s, range ${u.range}` : `Range ${u.range}`,
+      u.sen > 0 ? `Sentry ${u.sen.toFixed(1)} s, range ${u.range}` : `Range ${u.range}: his head reaches ${u.def.kit.pHead} past his body and shoots ${u.def.kit.pShot}`,
       ...reachRead(u),
       `Last shots left ms apart: ${gaps.join(' ') || 'none yet'}`,
       `Damage as they landed: ${log.map(q => q.d + (q.mode === 'laser' ? ' laser' : '') + (q.n > 1 ? ` (${q.n} hit)` : '') + (q.emp >= 0 ? ` Q${q.emp}` : '')).join(' ') || 'none yet'}`,

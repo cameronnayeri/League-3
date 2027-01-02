@@ -87,39 +87,54 @@ function mk(mode = 2, at = [[400, 0]], set = {}) {
 const near = (a, b, e = 3) => Math.abs(a - b) <= e;
 const B = 112; // B: both bodies
 
+/* his range starts at his head: how far it reaches past his body, and how far it shoots from there */
+{
+  const t = mk(2);
+  const K = M.CHAMPS.gimbal.kit;
+  ok('his range is his head and its shot: 185 + 365', K.pHead === 185 && K.pShot === 365 && t.u.range === 550 && M.CHAMPS.gimbal.range === K.pHead + K.pShot, t.u.range);
+  t.w.set('CHAMPS.gimbal.kit.pHead', 200);
+  t.go(T);
+  ok('the slider for his head moves it', t.u.range === 565);
+  t.w.set('CHAMPS.gimbal.kit.pHead', null);
+  t.w.set('CHAMPS.gimbal.kit.pShot', 300);
+  t.go(T);
+  ok('and so does the one for the shot', t.u.range === 485 && t.w.rangeTo(t.u, t.d) === 485);
+  ok('no third slider for the same thing, and everybody else has theirs', !M.TUNE.has('CHAMPS.gimbal.range') && Object.keys(M.CHAMPS).every(k => k === 'gimbal' || M.TUNE.has(`CHAMPS.${k}.range`)));
+}
+
 /* the first shot */
 {
-  const t = mk(2, [[475 + B - 5, 0]]);
+  const t = mk(2, [[550 + B - 5, 0]]);
   const x = t.u.x;
   t.hit();
   t.go(.4);
   ok(
-    'the first shot inside 475 goes off where he stands',
+    'the first shot inside 550 goes off where he stands',
     t.shots().length === 1 && t.u.x === x && t.u.lk === t.d && t.u.ext === 0
   );
 }
 
 {
-  const t = mk(2, [[475 + B + 60, 0]]);
+  const t = mk(2, [[550 + B + 60, 0]]);
   t.hit();
   t.go(.15);
   ok('the first shot from further out: he has to drive in', t.shots().length === 0 && t.u.x > O.x && !t.u.lk);
   t.go(.6);
   ok(
     'and shoots once he is in his usual range',
-    t.shots().length >= 1 && t.gap() > 465 && t.gap() <= 475.1,
+    t.shots().length >= 1 && t.gap() > 540 && t.gap() <= 550.1,
     t.gap().toFixed(1)
   );
 }
 /* only his own driving */
 {
-  const t = mk(2, [[440 + B, 0]]);
+  const t = mk(2, [[515 + B, 0]]);
   t.shoot();
   t.s({ k: 'stop' });
   t.go(.3, () => {
     t.d.x += 3;
   });
-  ok('he stands, they walk away: nothing earned', t.u.ext === 0 && t.w.rangeTo(t.u, t.d) <= 477, t.u.ext);
+  ok('he stands, they walk away: nothing earned', t.u.ext === 0 && t.w.rangeTo(t.u, t.d) <= 552, t.u.ext);
   t.go(1);
   ok('and the lock runs out', !t.u.lk && t.u.lkG === 0);
 }
@@ -144,7 +159,7 @@ const B = 112; // B: both bodies
   ok('straight back: every unit counts', near(t.u.ext, x - t.u.x, .6) && near(t.u.ext, 60, 1), t.u.ext.toFixed(1));
   t.to(-150, 0);
   t.go(1);
-  ok('never more than 125', t.u.ext === 125, t.u.ext);
+  ok('never more than 150', t.u.ext === 150, t.u.ext);
 }
 
 {
@@ -241,13 +256,13 @@ const B = 112; // B: both bodies
 }
 
 {
-  const t = mk(2, [[400 + B, 0]]);
+  const t = mk(2, [[475 + B, 0]]);
   t.shoot();
   t.s({ k: 'stop' });
   t.go(T);
   t.u.knock = { dx: -1, dy: 0, left: 120 };
   t.go(.5);
-  ok('being thrown back earns nothing', t.u.ext === 0 && t.gap() > 510, t.u.ext, t.gap().toFixed(0));
+  ok('being thrown back earns nothing', t.u.ext === 0 && t.gap() > 585, t.u.ext, t.gap().toFixed(0));
   const v = mk(2, [[300 + B, 0]]);
   v.shoot();
   v.to(-100, 0);
@@ -285,7 +300,7 @@ const B = 112; // B: both bodies
 }
 
 {
-  const t = mk(2, [[440 + B, 0]]);
+  const t = mk(2, [[515 + B, 0]]);
   t.shoot();
   t.to(-60, 0);
   t.go(.5);
@@ -319,13 +334,13 @@ const B = 112; // B: both bodies
   t.go(.8);
   ok(
     'cone: driving through somebody toward the next one earns nothing there',
-    t.w.rangeTo(t.u, t.ds[1]) < 480,
+    t.w.rangeTo(t.u, t.ds[1]) < 555,
     t.w.rangeTo(t.u, t.ds[1]).toFixed(0)
   );
 }
 
 for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
-  const t = mk(2, [[475 + B - 20, 0]]);
+  const t = mk(2, [[550 + B - 20, 0]]);
   t.shoot();
   t.hit();
   t.go(s, () => {
@@ -347,7 +362,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 }
 
 {
-  const t = mk(2, [[440 + B, 0]]);
+  const t = mk(2, [[515 + B, 0]]);
   t.shoot();
   t.s({ k: 'stop' });
   t.go(T);
@@ -363,12 +378,12 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 }
 
 {
-  const t = mk(2, [[440 + B, 0]], {});
+  const t = mk(2, [[515 + B, 0]], {});
   t.shoot();
   t.to(-60, 0);
   t.go(.4);
   t.shoot();
-  t.d.x = t.u.x + 475 + t.u.ext + t.u.r + t.d.r + 12;
+  t.d.x = t.u.x + 550 + t.u.ext + t.u.r + t.d.r + 12;
   t.go(T);
   const x = t.u.x;
   const r = 1 / t.w.rate(t.u);
@@ -388,9 +403,9 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 }
 
 {
-  const t = mk(2, [[440 + B, 0]]);
+  const t = mk(2, [[515 + B, 0]]);
   t.shoot();
-  t.d.x = t.u.x + 475 + t.u.ext + t.u.r + t.d.r + 12;
+  t.d.x = t.u.x + 550 + t.u.ext + t.u.r + t.d.r + 12;
   t.hit();
   const x = t.u.x;
   t.go(.1, () => {
@@ -404,7 +419,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 }
 /* shooting from further out */
 {
-  const t = mk(2, [[440 + B, 0]]);
+  const t = mk(2, [[515 + B, 0]]);
   t.shoot();
   t.to(-140, 0);
   t.go(.55);
@@ -415,13 +430,13 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   t.go(1);
   ok(
     'he keeps shooting them from out there without driving in',
-    g > 560 && g <= 600.1 && t.shots().length > was && t.u.x === x,
+    g > 635 && g <= 700.1 && t.shots().length > was && t.u.x === x,
     g.toFixed(1)
   );
 }
 
 {
-  const t = mk(2, [[460 + B, 0]]);
+  const t = mk(2, [[535 + B, 0]]);
   t.shoot();
   let far = 0,
     stood = true;
@@ -429,19 +444,19 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
     t.to(-600, 0);
     t.go(.07);
     const x = t.u.x;
-    if (t.gap() > 599) break;
+    if (t.gap() > 699) break;
     if (!t.shoot()) break;
     stood = stood && x - t.u.x > -.01;
     far = Math.max(far, t.gap());
   }
-  ok('kiting: shoot, drive, shoot, never pulled back in', stood && far > 540, far.toFixed(0));
+  ok('kiting: shoot, drive, shoot, never pulled back in', stood && far > 615, far.toFixed(0));
 }
 
 {
-  const t = mk(2, [[440 + B, 0]]);
+  const t = mk(2, [[515 + B, 0]]);
   t.shoot();
   t.to(-600, 0);
-  while (t.gap() < 612) t.go(T);
+  while (t.gap() < 712) t.go(T);
   t.s({ k: 'stop' });
   t.go(T);
   const e = t.u.ext;
@@ -451,7 +466,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   t.go(1);
   ok(
     'a few units too far: driving that bit back does not use the reach up',
-    e === 125 && t.shots().length > c && t.gap() > 594 && t.u.ext > 118,
+    e === 150 && t.shots().length > c && t.gap() > 694 && t.u.ext > 143,
     g.toFixed(0),
     t.gap().toFixed(0),
     t.u.ext.toFixed(1)
@@ -459,7 +474,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 }
 
 {
-  const t = mk(2, [[440 + B, 0]]);
+  const t = mk(2, [[535 + B, 0]]);
   t.shoot();
   t.to(-160, 0);
   t.go(.6);
@@ -473,15 +488,15 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   t.go(.5);
   ok(
     'they walked out of it by themselves: following costs reach',
-    e === 125 && t.u.x > x && t.u.ext < e - 20,
+    e === 150 && t.u.x > x && t.u.ext < e - 20,
     t.u.ext.toFixed(0)
   );
 }
 /* the lock */
 {
   const t = mk(2, [
-    [440 + B, 0],
-    [0, 440 + B]
+    [515 + B, 0],
+    [0, 515 + B]
   ]);
   t.shoot();
   t.to(-100, 0);
@@ -490,16 +505,16 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   const [a, b] = t.ds;
   ok(
     'two just as far away: the reach is only for the one he shot',
-    e > 90 && t.w.rangeTo(t.u, a) > 565 && t.w.rangeTo(t.u, b) === 475
+    e > 90 && t.w.rangeTo(t.u, a) > 640 && t.w.rangeTo(t.u, b) === 550
   );
   t.d = b;
   t.shoot(b);
   ok('another target starts from nothing', t.u.lk === b && t.u.ext === 0);
-  ok('and the first is back to the usual', t.w.rangeTo(t.u, a) === 475);
+  ok('and the first is back to the usual', t.w.rangeTo(t.u, a) === 550);
 }
 
 {
-  const t = mk(2, [[440 + B, 0]]);
+  const t = mk(2, [[515 + B, 0]]);
   t.shoot();
   t.to(-160, 0);
   t.go(.6);
@@ -511,7 +526,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   t.go(.3);
   ok(
     'out of reach: the lock holds 0.75 s more, and that gives no reach',
-    on && r <= 602.02 && !t.u.lk && t.u.ext === 0,
+    on && r <= 702.02 && !t.u.lk && t.u.ext === 0,
     r
   );
   t.d.x -= 330;
@@ -520,7 +535,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 }
 
 {
-  const t = mk(2, [[440 + B, 0]]);
+  const t = mk(2, [[515 + B, 0]]);
   t.shoot();
   t.to(-160, 0);
   t.go(.6);
@@ -529,7 +544,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   t.go(.5);
   t.d.x -= 200;
   t.go(.5);
-  ok('back within the 0.75 s: the lock goes on with what he had', t.u.lk === t.d && t.u.ext === 125);
+  ok('back within the 0.75 s: the lock goes on with what he had', t.u.lk === t.d && t.u.ext === 150);
 }
 
 {
@@ -602,7 +617,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   t.shoot();
   t.to(-100, 0);
   t.go(.5);
-  ok('buildings are never hit from further out', t.w.rangeTo(t.u, b) === 475 && t.u.ext > 50);
+  ok('buildings are never hit from further out', t.w.rangeTo(t.u, b) === 550 && t.u.ext > 50);
   const K = M.MINION.melee;
   const m = t.w.unit({
     kind: 'minion',
@@ -660,14 +675,14 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   const L = t.shots().at(-1);
   ok(
     'lasers hold the lock too, and reach as far as ever',
-    L.mode === 'laser' && L.n === 850 && t.u.lk === t.d && t.u.ext === 125 && t.shots().length > c,
+    L.mode === 'laser' && L.n === 850 && t.u.lk === t.d && t.u.ext === 150 && t.shots().length > c,
     L.n
   );
   t.u.sen = .02;
   t.go(.1);
-  ok('nor does its end', t.u.ext === 125 && t.u.lk === t.d);
+  ok('nor does its end', t.u.ext === 150 && t.u.lk === t.d);
 
-  const v = mk(2, [[420 + B, 0]]);
+  const v = mk(2, [[495 + B, 0]]);
   v.shoot();
   v.to(-120, 0);
   v.go(.5);
@@ -686,14 +701,14 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 
 {
   const t = mk(2, [
-    [440 + B, 0],
-    [-600, 470]
+    [515 + B, 0],
+    [-680, 470]
   ]);
   t.shoot();
   t.to(-140, 0);
   t.go(.55);
   const x = t.u.x;
-  t.s({ k: 'amove', x: O.x - 600, y: O.y + 470 });
+  t.s({ k: 'amove', x: O.x - 680, y: O.y + 470 });
   const c = t.shots().length;
   t.go(1);
   ok(
@@ -704,8 +719,8 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 
 {
   const t = mk(2, [
-    [440 + B, 0],
-    [475 + B + 150, 120]
+    [515 + B, 0],
+    [550 + B + 150, 120]
   ]);
   t.s({ k: 'amove', x: t.ds[1].x, y: t.ds[1].y });
   const x = t.u.x;
@@ -717,7 +732,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 }
 
 {
-  const t = mk(2, [[440 + B, 0]]);
+  const t = mk(2, [[515 + B, 0]]);
   t.shoot();
   const x0 = t.u.x;
   let top = 0,
@@ -735,14 +750,14 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 
 {
   const t = mk(2, [
-    [440 + B, 0],
+    [515 + B, 0],
     [300, 200]
   ]);
   t.shoot();
   t.to(-200, 0);
   t.go(.4);
   const e = t.u.ext;
-  t.d.x = t.u.x + 475 + e + t.u.r + t.d.r + 20;
+  t.d.x = t.u.x + 550 + e + t.u.r + t.d.r + 20;
   t.s({ k: 'amove', x: t.d.x, y: t.d.y });
   t.go(.3);
   ok(
@@ -754,7 +769,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 /* off */
 {
   const run = mode => {
-    const t = mk(mode, [[440 + B, 0]]);
+    const t = mk(mode, [[515 + B, 0]]);
     t.shoot();
     t.to(-140, 0);
     t.go(.55);
@@ -765,8 +780,8 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 
   const t = run(1);
   ok(
-    'switched off: 475 for everyone, no lock, and he drives in as before',
-    t.w.rangeTo(t.u, t.d) === 475 && !t.u.lk && !t.u.ext && t.gap() < 480,
+    'switched off: 550 for everyone, no lock, and he drives in as before',
+    t.w.rangeTo(t.u, t.d) === 550 && !t.u.lk && !t.u.ext && t.gap() < 555,
     t.gap().toFixed(0)
   );
   const v = mk(2, [[300 + B, 0]]);
@@ -775,7 +790,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   v.go(.6);
   v.w.set('CHAMPS.gimbal.kit.pReach', 1);
   v.go(T);
-  ok('switching it off in the middle ends it', !v.u.lk && v.u.ext === 0 && v.w.rangeTo(v.u, v.d) === 475);
+  ok('switching it off in the middle ends it', !v.u.lk && v.u.ext === 0 && v.w.rangeTo(v.u, v.d) === 550);
 }
 
 {
@@ -792,14 +807,14 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
 /* the cone */
 {
   const deg = (a, r) => [Math.cos(a * RAD) * r, Math.sin(a * RAD) * r];
-  const t = mk(3, [[440 + B, 0], deg(18, 500), deg(80, 440 + B)]);
+  const t = mk(3, [[515 + B, 0], deg(18, 500), deg(80, 515 + B)]);
   t.shoot();
   t.to(-90, 0);
   t.go(.5);
   const R = t.ds.map(d => t.w.rangeTo(t.u, d));
   ok(
     'cone: also for the one beside the target, not for the one at the side',
-    R[0] > 555 && R[1] > 555 && R[2] === 475,
+    R[0] > 630 && R[1] > 630 && R[2] === 550,
     R.map(v => v.toFixed(0)).join(' ')
   );
   const e = t.u.ext;
@@ -831,7 +846,7 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   t.go(.2);
   ok(
     'cone: after a kill the reach waits for the next one',
-    t.u.ext === e && e > 80 && t.w.rangeTo(t.u, t.ds[1]) > 555,
+    t.u.ext === e && e > 80 && t.w.rangeTo(t.u, t.ds[1]) > 630,
     e.toFixed(0)
   );
   t.go(.8);
@@ -844,12 +859,12 @@ for (const [name, s] of [['a moment', .5], ['a long while', 2]]) {
   t.to(-125, 0);
   t.go(.6);
   const b = t.w.units.find(q => q.kind === 'building');
-  ok('cone: never for buildings', t.w.rangeTo(t.u, b) === 475);
+  ok('cone: never for buildings', t.w.rangeTo(t.u, b) === 550);
 }
 /* the same every time */
 {
   const run = () => {
-    const t = mk(2, [[440 + B, 0]]);
+    const t = mk(2, [[515 + B, 0]]);
     const o = [];
     t.shoot();
     for (let i = 0; i < 5; i++) {

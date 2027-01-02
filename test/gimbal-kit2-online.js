@@ -83,6 +83,28 @@ const { srv, player, server, started } = online();
     (b.me.y - a.me.y).toFixed(0)
   );
 
+  /* E, and W pressed while it still swings, with the mouse somewhere else. It goes where the mouse is as its laser starts, on both pages */
+  await go(px + 40, py + 290);
+  a.cmd({ k: 'e', ...at, ...a.w.hook(a.me).press(a.me, at) });
+  await wait(60);
+  a.cmd({ k: 'w', x: a.me.x, y: a.me.y - 400 });
+  const hold = setInterval(() => {
+    if (a.w.hook(a.me).follows(a.me)) a.cmd({ k: 'aim', x: a.me.x + 400, y: a.me.y + 20 });
+  }, 30);
+  await until(() => a.w.zones.some(z => z.k === 'gimbaltar'), 2000);
+  await until(() => cnt(B, 'S', 'show:gimbalw') > 0, 2000);
+  await wait(500);
+  clearInterval(hold);
+  const strip = P => {
+    const z = P.w.zones.find(z => z.k === 'gimbaltar');
+    const l = z && Math.hypot(z.x - z.fx, z.y - z.fy);
+    return z && { dx: (z.x - z.fx) / l, dy: (z.y - z.fy) / l, fx: z.fx, fy: z.fy };
+  };
+  const za = strip(a);
+  const zb = strip(b);
+  ok('a W pressed during E goes where the mouse is as it starts, on both pages', za && zb && za.dx > .99 && Math.abs(za.dx - zb.dx) < .01 && Math.abs(za.dy - zb.dy) < .02 && Math.hypot(za.fx - zb.fx, za.fy - zb.fy) < 20, za && za.dx.toFixed(3), zb && zb.dx.toFixed(3));
+  ok('and its tar caught them', cnt(B, 'S', 'show:gimbalcatch') === 1);
+
   await go(px + 380, py);
   a.cmd({ k: 'r', x: b.me.x, y: b.me.y });
   a.cmd({ k: 'attack', id: foe().id });

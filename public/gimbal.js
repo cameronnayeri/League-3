@@ -661,6 +661,14 @@ const ANIM = {
   exUp: 6,
   exRoom: 180,
   exHull: 1.1,
+  /* his range starts at his head, so he reaches out with it: the further away the target, the further out the muzzle, from outFrom of the way to the edge of his range on, all the way (I.head, a rule: pHead) from outTo on.
+     Beyond the edge he keeps it out while he drives in, up to outEnd, and has it back at outOff. outHz: how fast it goes out: it has to be there when the first shot leaves, a fifth of a second after the click. outBack: how fast it comes back */
+  outFrom: .5,
+  outTo: .92,
+  outEnd: 1.3,
+  outOff: 1.8,
+  outHz: 6,
+  outBack: 2.4,
   /* close range (stage 2B.2): inside closeFar the arm rises and looks down at the target, fully by closeNear. The barrel tips from closeMax to closeMin degrees below level,
      the muzzle hovers closeStand back along it from the torso (closeLow below the aim point), closeHz how fast it changes, closeR how much of it R keeps, R's long low arm comes in between rFar and rNear, by rIn more at the end, so the head does not cover somebody near, and under yawHold the aim keeps its last turn */
   /* W: he rises up over the street like something surveying it before a cut, then draws the laser. Muzzle out from his
@@ -1073,6 +1081,8 @@ function start(a, I) {
     exV: 0,
     rn: null,
     rnV: 0,
+    far: null,
+    farV: 0,
     rise: 0,
     riseV: 0,
     idle: {
@@ -1387,7 +1397,7 @@ function floatMuzzle(a, Pw, u, c, k, dt) {
   }
 }
 
-/* one picture. I: x, y, z where he is; face, the way the game turns him; tgt, the point he fights [x, y, z] or null; lit, emitters lit;
+/* one picture. I: x, y, z where he is; face, the way the game turns him; tgt, the point he fights [x, y, z] or null; head, how far from his middle the muzzle is when he shoots at the edge of his range, and edge, how far away somebody stands there; lit, emitters lit;
    act, an ability that uses the arm or null (see drawPose and swingPose); sen, R left; dt, seconds of game time since the last picture */
 function step(a, I, dt) {
   const A = ANIM;
@@ -1474,6 +1484,15 @@ function step(a, I, dt) {
     const far = rw * (1 - n);
     h = mix(h, LOW.h, far) - A.rIn * rw * n;
     v = mix(v, LOW.v + 10, far) + A.rIn * rw * n;
+  }
+  /* the further away, the further out. In R he already lies further forward than that */
+  {
+    const d = I.tgt && I.edge > 0 ? Math.hypot(I.tgt[0] - I.x, I.tgt[1] - I.y) / I.edge : 0;
+    const to = smooth(A.outFrom, A.outTo, d) * (1 - smooth(A.outEnd, A.outOff, d));
+    if (a.far == null) a.far = to;
+    [a.far, a.farV] = spr(a.far - to, a.farV || 0, to > a.far ? A.outHz : A.outBack, 1, dt);
+    a.far += to;
+    h = mix(h, Math.max(h, I.head || 0), cl(a.far, 0, 1));
   }
   longReach(a, I, h, dt);
   h += a.ex;

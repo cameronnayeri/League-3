@@ -27,12 +27,12 @@ All numbers are in the kit in `champs.js`, so they are sliders under Numbers.
   - **Wind-up:** `wind ÷ attack speed` with `wind = 0.15`, so 60 ms of the 400 ms at most speed. He can move as soon as it leaves.
 - **Passive, Emitters:**
   - Six emitters. Each attack that lands lights one, once per attack even when a laser goes through several.
-  - Attack speed is `(0.85 + 0.275 × emitters lit) × item bonuses`, stopping at 2.5. Levels add none for now.
+  - Attack speed is `0.65 × (1 + 3% for each level, plus items) + 0.115 × emitters lit`, stopping at 2.5 (numbers of 2027-01-02, see the last section).
   - Attacks take turns through the lit emitters. The first leaves from emitter 1.
-  - After 1.5 s without a landing, one goes dark every 0.3 s.
+  - After 2.5 s without a landing, one goes dark every 0.5 s.
 - **Q, Overload** (changed 2026-12-22: it uses nothing up any more):
   - No cast time. It resets the attack timer. The emitters stay lit and his attack speed stays.
-  - The next attack adds, for each emitter lit as it leaves, 12 to 28 by rank plus 10% of his damage, plus 1.5% of the target's missing health (`qExec`). It lights one more when it lands, like any attack.
+  - The next attack adds, for each emitter lit as it leaves, 14 to 34 by rank plus 10% of his damage, plus 1.5% of the target's missing health (`qExec`). It lights one more when it lands, like any attack.
   - With 0 emitters it is an ordinary bolt. It waits 6 s.
   - The choice: early, to reach full speed sooner, or late, for the most damage.
 - **W, Meltdown** and **E, Paddle**: see "W and E" below.
@@ -231,7 +231,7 @@ Measured (`test/gimbal-anim.js`): at 6 emitters (400 ms apart) the muzzle kicks 
 Electric shot and the full turn are gone. What older parts of this file say about them is history. All numbers are in the kit in `champs.js` and have sliders in the Workshop under Practise W and E.
 
 **W, Meltdown.**
-- 0.25 s wind up, then a laser runs 600 units straight away from him in 0.41 s. It starts 90 in front of him. Where it lies is fixed when the laser starts.
+- 0.12 s wind up, then a laser runs 600 units straight away from him in 0.25 s (0.25 and 0.41 until 2027-01-02). It starts 90 in front of him. Where it lies is fixed when the laser starts.
 - It goes through everyone. Each enemy is hit once, as the front passes them, across the whole 220 width. Damage is what Electric shot did.
 - What is melted turns to tar for 2 s after the laser is done: 30% slow, no damage. The slow lasts 0.25 s after leaving it, like every ground slow, so it also works over a slow line.
 - He drives all the while. A stun, a knock or his death stops the laser there, and what is melted stays. Houses do not stop it: it burns into the wall and comes out behind.
@@ -244,7 +244,7 @@ Electric shot and the full turn are gone. What older parts of this file say abou
 - `Cast.swing` is how far through the cone the head is. The hit and the drawing both use it. Each step is looked at in slices, with everyone's movement, so nobody is skipped.
 - While his arm is busy W, E and R wait and go off right after (`tied`). Q never waits.
 
-**E, then W.** Pressed during the swing or right after it, W winds up in 0.07 s instead of 0.25 s, so the laser gets them while they are still flying.
+**E, then W.** Pressed during the swing or right after it, W winds up in 0.07 s instead of 0.25 s, so the laser gets them while they are still flying. Since 2027-01-02 W is always quick, see the last section.
 
 **W, then E.** An enemy his E knocks into his own tar gets stuck in it: 70% slow for 0.8 s.
 - They stop where their own path crosses the middle of the strip's width. If the knock ends in the tar before that, right there. If they were in it already and are flying out, a little further on.
@@ -406,17 +406,17 @@ Warm ceramic metal, one head, the first hot metal laser for W, Hybrid for R. The
 
 ## Longer reach (2026-12-22, final pass, waiting for Omie's playtest)
 
-He shoots somebody, drives away from them, and his arm stays on them: up to 125 units more than his 475. Rules in his block in `champs.js` (`lockOn`, `hold`, `letGo`, `stretch`, `late`). Everything that asks whether he can hit somebody asks `rangeTo(u, t)` in `engine.js`: right click, attack and move, driving into range, bots, the ring, the arc and the arm. The arm only shows it, it never decides.
+He shoots somebody, drives away from them, and his arm stays on them: up to 150 units more than his 550 (125 and 475 until 2027-01-02, the measurements below are from then). Rules in his block in `champs.js` (`lockOn`, `hold`, `letGo`, `stretch`, `late`). Everything that asks whether he can hit somebody asks `rangeTo(u, t)` in `engine.js`: right click, attack and move, driving into range, bots, the ring, the arc and the arm. The arm only shows it, it never decides.
 
-**Numbers**, all sliders: `pReach` 1 off, 2 only the target (the default), 3 a cone (only to try in the Workshop). `pMax` 125, `pGain` 1 for each unit, `pGrace` 0.75 s, `pCone` 60 degrees, `pTurn` 90 degrees a second.
+**Numbers**, all sliders: `pReach` 1 off, 2 only the target (the default), 3 a cone (only to try in the Workshop). `pMax` 150, `pGain` 1 for each unit, `pGrace` 0.75 s, `pCone` 60 degrees, `pTurn` 90 degrees a second.
 
 **How it is earned**
 
-- A basic attack that leaves (also Q's, also a laser) locks him onto the one he aimed at. The first one needs the usual 475.
+- A basic attack that leaves (also Q's, also a laser) locks him onto the one he aimed at. The first one needs the usual 550.
 - Only his own driving counts, and only the part of it that makes the distance to them bigger. Up to 53 degrees off straight back all of that part counts (straight 1, 45 degrees 0.71), then it fades: 60 degrees 0.37, from 72 degrees nothing.
 - It counts for as long as the lock lives, also when they are a little out of reach.
 - Driving toward them takes it back, one for one. Closing a gap from out of reach costs half: at the full price the edge would run away as fast as he drives, for free one retreat would last a whole chase. The other half he owes, but never more than 25 units (`OWE`), and drives back first: enough that clicking in and out quickly gains little, too little to feel after a chase.
-- Driving back with the 125 already full is remembered (`lkO`), so driving that bit in again costs nothing.
+- Driving back with the 150 already full is remembered (`lkO`), so driving that bit in again costs nothing.
 - What they do never earns anything. Shooting them again keeps it and adds nothing.
 
 **An attack order when they are out of reach.** For the one he holds he drives in only as late as he has to, so that he is in reach when the next shot is ready (`late`). Before, he drove in at once, also while the shot still loaded, and lost the reach he had. He counts in how fast they run from him, and goes after somebody quick at once. With half of the 0.75 s gone he goes in whatever happens, or the lock would run out while he waits. For anybody else he drives in at once, as every champion does.
@@ -483,8 +483,83 @@ A precise industrial robot: short, dry, a punch and a little electricity. The ba
 
 The switch is the slider `kitNew`: 1 is today's kit, 2 the new one. Its numbers start with `n` and the key (`nqLen`, `neReach`, `nrAim`), all sliders. `test/gimbal-kit2.js` checks every rule, `test/gimbal-kit2-online.js` plays it over a slow line.
 
-- **Emitters belong to Q:** none before it is learned. .95 attacks a second, and .12 to .20 more for each one lit.
+- **Emitters belong to Q:** none before it is learned. The same .65 attacks a second as today's kit, and .095 to .135 more for each one lit.
 - **Q:** the next attack is a beam (`ray()`), 800 long and 50 wide. Who was clicked decides what the others take: all of it behind a champion or monster, 60% behind a minion. Champions nothing can touch do not count. Two or more champions on it take 50% more each. He drives on while it winds up, and a move order does not call it off (`rolls()`), so the line moves with him until it leaves.
 - **E:** one press. A quarter turn that ends at the mouse, from the side of the nearest champion (`sideOf()`). The page sends the end and the side along (`press()`), so the server swings the same way. `carry()` steers whoever is caught round onto the line, then out along it, up to where he can just still shoot them. If he Blinks or is thrown during the sweep, whoever he carries drops where they are.
-- **E and tar:** whoever E hit and who touches the tar within 1 s before or after is stuck (`sticky()`). It starts when they stop flying.
+- **E and tar:** whoever E hit and who touches the tar within 1.5 s before or after (`eThen`) is stuck (`sticky()`). It starts when they stop flying.
 - **R:** every sixth laser is wide. R again, or the end of the time, aims a last shot (`u.fin`) for .5 s. Which way it goes is fixed as the aim starts, he can drive meanwhile. R still turns it to the mouse up to .2 s after the time ran out. A stun as the time runs out loses it.
+
+## Range from the head, E then W, first real numbers (2027-01-02, waiting for Omie's playtest)
+
+**Range.** His range is two numbers now: how far his head reaches past his body (`pHead` 185) and how far it shoots from there (`pShot` 365). `reach()` adds them up to the range the rules use, 550, edge to edge like everyone's. So both sliders move the ring, and there is no third one for the whole.
+
+- **The arm shows it** (`outFrom` to `outBack` in `ANIM`): the further away the target, the further out the head, and at the edge the light leaves exactly 185 past his body. It gets there within the wind up of the first shot.
+- **Measured** at the edge, against somebody 58 wide, the same in eight directions, standing and driving:
+
+  | From the middle of | Before | Now |
+  | --- | --- | --- |
+  | him to them | 589 | 664 |
+  | him to his muzzle | 168 with nothing lit, 208 with six | 241 |
+  | his muzzle to them | 421 to 381 | 423 |
+  | his muzzle to them, arm stretched all the way | 333 to 381 | 391 to 423 |
+
+- Eon, Snorkel and Smokey shoot from 50 in front of their middle, so their shots fly 616, 591 and 541. To fly as far from his head as Snorkel's he would need a range of about 718. That is `pShot` 533, if it still feels short.
+
+**W between two shots.** Omie: W is way too slow, not worth stopping for. It takes 0.12 s to wind up and its laser 0.25 s now (`wWind`, `wSweep`), always, and he can shoot the moment the laser is done. Not earlier: the head is busy drawing it. What it costs, in time his later shots come later:
+
+| Attacks a second | Right after a shot, before | now | Worst moment, before | now |
+| --- | --- | --- | --- | --- |
+| 1 | 0 s | 0 s | 0.73 s, 0.73 of an attack | 0.45 s, 0.45 |
+| 1.5 | 0.12 s | 0 s | 0.72 s, 1.07 | 0.43 s, 0.65 |
+| 2 | 0.27 s | 0 s | 0.72 s, 1.43 | 0.43 s, 0.87 |
+
+The worst moment is while the next shot winds up: W calls that one off.
+
+**E, then W**, both kits.
+
+- **E slows whoever it hits** by 35% for 1.25 s (`eSlow`, `eSlowT`). That is the one change that lets W reach somebody who runs straight away while he stands still. Without it they are out of reach at 0.8 s. A longer W (750) would do it too, but makes every W stronger.
+- **Whoever E hit gets stuck** when they touch the tar within 1.5 s (`eThen`), once. A W pressed inside that time counts until its laser is through (`u.eLate`).
+- **Pressed while E is still going, W waits** and goes to where the mouse is as its laser starts (`follows()` and `follow()`, the page sends `aim` meanwhile). Before, it went to where the mouse was at the press, and in today's kit they had flown off by then.
+- **W while E is held** (today's kit): he swings now and W follows (`look.after`). Before, it called E off.
+- **Marks** in both kits show where E puts them: while it is aimed, while it swings, and for 0.7 s after it hit (`landings()`, `lx` and `ly` in `gimbalehit`).
+- **Measured**, he stands still, they run straight away, walk aside or stand, 0.1, 0.3, 0.5 and 0.8 s after the swing: W hits and sticks every time, in both kits. With basic boots (45 faster) and the new kit at 0.8 s only the tar gets them. At 1.2 s somebody who runs straight away is gone.
+- **Limit:** today's kit throws them aside, so a mouse that stays where they were misses. It has to go with them or to the mark.
+
+**Mana.** Q 40 to 52, W 45 to 57, E 50 to 62, R 80, out of 350 at level 1 and 1115 at level 18. Each of them once costs 38% of it at level 6 and 23% at level 18. Pressing everything whenever it is ready, he runs short after 36 s at level 6 and 50 s at level 18, which is long enough for a fight.
+
+**Numbers.** Measured at match speed against somebody who stands still, Q and W whenever they are ready.
+
+| Number | Before | Now | Why |
+| --- | --- | --- | --- |
+| Range | 475 | 550 | 185 to his head and 365 from there |
+| Arm stretches up to | 125 | 150 | grows with the range |
+| Attack damage | 58 | 50 | he attacks the most often of all |
+| Attacks a second, nothing lit | .85, new kit .95 | .65 | clearly weaker than others before he is going |
+| Attack speed per level | 0 | 3% | he grows like the other marksmen |
+| Per emitter, today's kit | .275 | .115 | a gentle ramp, 1.34 at level 1 instead of 2.5. Levels and items only speed up the .65: when they also sped up the emitters, two attack speed items took him to 2.5 and 40% past Eon |
+| Per emitter, new kit | .12 to .20 | .095 to .135 | the same top as today's kit at Q rank 3, more after |
+| Emitters stay lit, then one goes dark every | 1.5 s, .3 s | 2.5 s, .5 s | he attacks more slowly, so he would lose them between two fights. Both kits the same |
+| Q, each emitter, today's kit | 12 to 28 | 14 to 34 | his attacks gave some away |
+| Q, each emitter, new kit | 10 to 26 + 8% | 14 to 34 + 10% | the same as today's kit, without the missing health |
+| W | 60 to 200 + 50% | 70 to 230 + 60% | E, W and Q together have to be worth it |
+| E, today's kit | 70 to 230 + 60% of bonus damage | 90 to 250 + 60% of all | it did nothing extra without items |
+| E, new kit | 60 to 200 + 50%, 15 s | 90 to 250 + 60%, 16 s | the same hit as today's kit. Longer cooldown, it is the best part of him |
+| W wind up | .25 s | .12 s | worth pressing between two shots |
+| W laser | .41 s | .25 s | the same, and gets them before they walk out |
+| E slows | nothing | 35% for 1.25 s | W after it reaches them |
+| E then tar counts for | new kit 1 s | 1.5 s | room to press W after E |
+| New R, last shot for each charge | 5% | 8% | he gets fewer charges now that he attacks more slowly |
+
+| Damage a second over 40 s, starting with nothing lit | Level 6, no items | 18, no items | 6, two items | 18, two items |
+| --- | --- | --- | --- | --- |
+| Eon | 84 | 143 | 277 | 326 |
+| Snorkel | 98 | 153 | 291 | 342 |
+| Gimbal, today's kit | 91 | 139 | 317 | 400 |
+| Gimbal, new kit | 88 | 138 | 307 | 383 |
+
+- The two items are `critasms1` and `adcrit2` from the new shop, everybody pays mana. With `hpadas1` and `critasms1` he is at 249 to 295, Eon 210 and 274, Snorkel 233 and 285.
+- **Before he is going**, level 6, first 2 s: 236 and 231, Eon 290. First 5 s: 371 and 365, Eon 513.
+- **Attacks a second with those items:** 1.07 with nothing lit to 1.76 at level 6, 1.31 to 2.00 at level 18 (2.12 in the new kit). He still gets more out of items than the others.
+- **E, W and Q** at level 6 (ranks 3, 1, 1) on somebody with 1110 health: 31% with six lit (30% in the new kit), 35% with the attack that follows, 19% with nothing lit. A tank with two of the new armour items loses 7%.
+
+Tests: `test/gimbal-range.js` (where the light leaves, what W costs, E then W at each delay, marks, cards), `test/gimbal-reach.js`, `test/gimbal.js`, `test/gimbal-kit2.js`.

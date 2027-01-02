@@ -330,22 +330,22 @@ add('gimbal', {
   role: 'Marksman. Fast bolts that fire faster the more they land',
   hp: 620,
   hpG: 100,
-  ad: 58,
+  ad: 50,
   adG: 3,
   armor: 24,
   arG: 4.2,
   mr: 19,
   mrG: 2.1,
-  as: .85,
-  asG: 0,
+  as: .65,
+  asG: 3,
   ms: 330,
-  range: 475,
+  range: 550, // pHead + pShot below: how far his head reaches out, and how far it shoots. reach() adds them up, this is only what he starts with
   body: 56,
   regen: 3.5, mana: 350, manaG: 45, mreg: 1.6, mregG: .1,
   wind: .15,
   passive: [
     'Emitters',
-    'Every attack that lands on anything lights one of six emitters, and each one lit makes him attack faster. When he stops landing them they go dark one by one. His arm also stays on whoever he shot last: driving away from them stretches it, so he can keep shooting them from further out.'
+    'Every attack that lands on anything lights one of six emitters, and each one lit makes him attack faster. When he stops landing them they go dark one by one. His range starts at his head: he reaches out with it and shoots from there. His arm also stays on whoever he shot last: driving away from them stretches it, so he can keep shooting them from further out.'
   ],
   q: [
     'Overload',
@@ -357,7 +357,7 @@ add('gimbal', {
   ],
   e: [
     'Paddle',
-    'Hold to aim: where you point is the middle of the swing. Pull the mouse to one side to choose which way he swings, then let go. His head sweeps through the cone while he keeps driving, hits every enemy once and knocks them the way it swings. Knocked into his tar, they get stuck in the middle of it. S or Esc calls it off.'
+    'Hold to aim: where you point is the middle of the swing. Pull the mouse to one side to choose which way he swings, then let go. His head sweeps through the cone while he keeps driving, hits every enemy once and knocks them the way it swings. It slows them for a moment, and everyone E hit gets stuck when they touch his tar, also when he melts it afterwards. Press W while you aim and he swings at once, then cuts to where your mouse is as the swing ends. S or Esc calls it off.'
   ],
   r: [
     'Convergence',
@@ -374,7 +374,7 @@ add('gimbal', {
     return {
       passive: [
         'Telescoping joints',
-        'After he shoots somebody, driving away from them stretches his arm, so he can keep shooting them from further out. Driving toward them pulls it back in. Shooting somebody else starts over, and it ends when they stay out of reach for a moment.'
+        'His range starts at his head: he reaches out with it and shoots from there. After he shoots somebody, driving away from them stretches his arm, so he can keep shooting them from further out. Driving toward them pulls it back in. Shooting somebody else starts over, and it ends when they stay out of reach for a moment.'
       ],
       q: [
         'Overload',
@@ -383,7 +383,7 @@ add('gimbal', {
       w: d.w,
       e: [
         'Paddle',
-        'Sweeps his head through a quarter turn that ends where you point, while he keeps driving. It comes from the side of the nearest enemy champion. Everyone it catches is carried round onto the line you point at, then slides straight out along it. Enemies it hit who touch his tar get stuck. His next shot is ready as the sweep ends.'
+        'Sweeps his head through a quarter turn that ends where you point, while he keeps driving. It comes from the side of the nearest enemy champion. Everyone it catches is carried round onto the line you point at, then slides straight out along it. It slows them for a moment, and everyone E hit gets stuck when they touch his tar. Press W meanwhile and he cuts to where your mouse is as the sweep ends. His next shot is ready as the sweep ends.'
       ],
       r: [
         'Convergence',
@@ -391,10 +391,10 @@ add('gimbal', {
       ],
       cd: { e: by(5, i => Math.max(.5, K.neCd - K.neCdUp * i)) },
       rows: {
-        passive: [row('Arm stretches up to', K.pMax, ' units')],
+        passive: [row('Head reaches past his body by', K.pHead, ' units'), row('Head shoots', K.pShot, ' units'), row('Arm stretches up to', K.pMax, ' units')],
         q: [
           dmg('Each lit emitter', 'q', 5),
-          row('Attacks a second with none lit', K.nqAs, '/s'),
+          row('Attacks a second with none lit', d.as, '/s'),
           row('Attacks a second per emitter', by(5, i => +(K.nqPer + K.nqPerUp * i).toFixed(3)), '/s'),
           row('Emitters stay lit after the last hit', K.nqHold, ' s'),
           row('Behind a minion', K.nqMin, '%'),
@@ -403,7 +403,7 @@ add('gimbal', {
           row('Beam width', K.nqWide, ' units'),
           row('Waits for the next attack', K.qLast, ' s')
         ],
-        e: [dmg('Damage', 'e', 5), row('Reach', K.neReach, ' units'), row('Slides them out', K.neOut, ' units'), row('Stuck in tar, slow', K.eCatch, '%'), row('Stuck in tar for', K.eCatchT, ' s')],
+        e: [dmg('Damage', 'e', 5), row('Reach', K.neReach, ' units'), row('Slides them out', K.neOut, ' units'), row('Stuck in tar, slow', K.eCatch, '%'), row('Stuck in tar for', K.eCatchT, ' s'), row('Slows whoever it hits by', K.eSlow, '%'), row('Slows for', K.eSlowT, ' s'), row('Then tar sticks within', K.eThen, ' s')],
         r: [
           dmg('Last shot', 'r', 3),
           row('Last shot, each charge', K.nrPer, '% more'),
@@ -417,18 +417,19 @@ add('gimbal', {
       }
     };
   },
-  dmg: { q: ['Each lit emitter', [12, 16, 20, 24, 28], { ad: .1 }], w: ['Damage', [60, 95, 130, 165, 200], { ad: .5 }], e: ['Damage', [70, 110, 150, 190, 230], { plus: .6 }] },
-  kit: { pPer: ['Passive attacks a second per emitter', .275, '/s'], pWait: ['Passive stays lit after the last hit', 1.5, ' s'], pDrop: ['Passive then one goes dark every', .3, ' s'], pBolt: ['Passive bolt speed', 3000, ''],
-    pMax: ['Passive arm stretches up to', 125, ' units', [0, 250, 5]], pReach: ['Passive reach: 1 off, 2 target, 3 cone', 2, ' of 3'], pGain: ['Passive stretch for each unit driven away', 1, '', [0, 2, .05]], pGrace: ['Passive lock lasts without contact', .75, ' s', [.1, 3, .05]], pCone: ['Passive cone, only with reach 3', 60, ' degrees', [10, 180, 5]], pTurn: ['Passive cone turns, only with reach 3', 90, ' degrees a second', [0, 720, 10]],
+  dmg: { q: ['Each lit emitter', [14, 19, 24, 29, 34], { ad: .1 }], w: ['Damage', [70, 110, 150, 190, 230], { ad: .6 }], e: ['Damage', [90, 130, 170, 210, 250], { ad: .6 }] },
+  kit: { pHead: ['Passive head reaches past his body by', 185, ' units', [0, 300, 5]], pShot: ['Passive head shoots', 365, ' units', [100, 900, 5]], // his range is the two together
+    pPer: ['Passive attacks a second per emitter', .115, '/s', [0, .4, .005]], pWait: ['Passive stays lit after the last hit', 2.5, ' s'], pDrop: ['Passive then one goes dark every', .5, ' s'], pBolt: ['Passive bolt speed', 3000, ''],
+    pMax: ['Passive arm stretches up to', 150, ' units', [0, 250, 5]], pReach: ['Passive reach: 1 off, 2 target, 3 cone', 2, ' of 3'], pGain: ['Passive stretch for each unit driven away', 1, '', [0, 2, .05]], pGrace: ['Passive lock lasts without contact', .75, ' s', [.1, 3, .05]], pCone: ['Passive cone, only with reach 3', 60, ' degrees', [10, 180, 5]], pTurn: ['Passive cone turns, only with reach 3', 90, ' degrees a second', [0, 720, 10]],
     qExec: ['Q missing health per emitter', 1.5, '%'], qLast: ['Q waits for the next attack', 6, ' s'],
-    wWind: ['W wind up', .25, ' s', [.05, .4, .01]], wAfterE: ['W wind up right after E', .07, ' s', [.03, .4, .01]], wLen: ['W length', 600, ' units', [400, 900, 10]], wWide: ['W width', 220, ' units', [120, 350, 5]], wSweep: ['W laser takes', .41, ' s', [.1, .6, .01]], wLast: ['W tar lasts', 2, ' s', [1, 4, .1]], wSlow: ['W tar slow', 30, '%', [10, 60, 1]],
-    eWind: ['E wind up', .19, ' s', [.05, .3, .01]], eReach: ['E reach', 450, ' units', [260, 600, 5]], eArc: ['E swings through', 90, ' degrees', [15, 180, 1]], eTime: ['E swing takes', .15, ' s', [.05, .25, .01]], eKnock: ['E knock', 300, ' units', [100, 500, 10]], eOut: ['E knock leans outward', 0, ' degrees', [0, 45, 1]], eKnockV: ['E knock speed', 1300, '', [600, 2400, 50]], eCatch: ['E stuck in tar, slow', 70, '%', [40, 90, 1]], eCatchT: ['E stuck in tar for', .8, ' s', [.3, 1.5, .05]], eRec: ['E arm settles in', .29, ' s', [.05, .3, .01]], eDrag: ['E mouse pull to pick a side', 14, ' pixels', [4, 60, 1]],
+    wWind: ['W wind up', .12, ' s', [.05, .4, .01]], wLen: ['W length', 600, ' units', [400, 900, 10]], wWide: ['W width', 220, ' units', [120, 350, 5]], wSweep: ['W laser takes', .25, ' s', [.1, .6, .01]], wLast: ['W tar lasts', 2, ' s', [1, 4, .1]], wSlow: ['W tar slow', 30, '%', [10, 60, 1]],
+    eWind: ['E wind up', .19, ' s', [.05, .3, .01]], eReach: ['E reach', 450, ' units', [260, 600, 5]], eArc: ['E swings through', 90, ' degrees', [15, 180, 1]], eTime: ['E swing takes', .15, ' s', [.05, .25, .01]], eKnock: ['E knock', 300, ' units', [100, 500, 10]], eOut: ['E knock leans outward', 0, ' degrees', [0, 45, 1]], eKnockV: ['E knock speed', 1300, '', [600, 2400, 50]], eCatch: ['E stuck in tar, slow', 70, '%', [40, 90, 1]], eCatchT: ['E stuck in tar for', .8, ' s', [.3, 1.5, .05]], eSlow: ['E slows whoever it hits by', 35, '%', [0, 80, 1]], eSlowT: ['E slows for', 1.25, ' s', [.1, 3, .05]], eThen: ['E then tar sticks within', 1.5, ' s', [.2, 4, .1]], eRec: ['E arm settles in', .29, ' s', [.05, .3, .01]], eDrag: ['E mouse pull to pick a side', 14, ' pixels', [4, 60, 1]],
     /* the new kit, to try with kitNew 2. Everything that starts with n belongs to it, the letter after it is the key */
     kitNew: ['Kit: 1 today, 2 new', 1, ' of 2', [1, 2, 1]],
-    nqAs: ['New Q attacks a second with none lit', .95, '/s', [.5, 1.5, .01]], nqPer: ['New Q attacks a second per emitter', .12, '/s', [0, .4, .01]], nqPerUp: ['New Q more of that per rank', .02, '/s', [0, .1, .005]], nqHold: ['New Q emitters stay lit after the last hit', 2.5, ' s', [.5, 6, .1]], nqDrop: ['New Q then one goes dark every', .5, ' s', [.1, 2, .05]],
-    nqWind: ['New Q beam winds up for at least', .15, ' s', [0, .4, .01]], nqLen: ['New Q beam reaches', 800, ' units', [500, 1200, 10]], nqWide: ['New Q beam width', 50, ' units', [10, 200, 5]], nqDmg: ['New Q damage per emitter', 10, '', [0, 60, 1]], nqUp: ['New Q more of that per rank up', 4, '', [0, 20, 1]], nqAd: ['New Q your damage per emitter', 8, '%', [0, 30, 1]], nqMin: ['New Q share behind a minion', 60, '%', [0, 100, 5]], nqLine: ['New Q two or more champions take more', 50, '%', [0, 100, 5]], nqMore: ['New Q emitters for each further champion', 1, '', [0, 3, 1]],
-    neWind: ['New E wind up', .15, ' s', [.05, .4, .01]], neTime: ['New E sweep takes', .15, ' s', [.05, .4, .01]], neArc: ['New E sweeps through', 90, ' degrees', [30, 180, 5]], neReach: ['New E reach', 400, ' units', [250, 600, 5]], neDmg: ['New E damage', 60, '', [0, 300, 5]], neUp: ['New E more damage per rank up', 35, '', [0, 100, 5]], neAd: ['New E your damage', 50, '%', [0, 200, 5]], neOut: ['New E slides them out', 200, ' units', [0, 400, 10]], neOutV: ['New E slide speed', 1300, '', [400, 2400, 50]], neTar: ['New E and tar count together within', 1, ' s', [.2, 3, .1]], neCd: ['New E cooldown', 15, ' s', [1, 40, .5]], neCdUp: ['New E cooldown less per rank up', 1, ' s', [0, 4, .25]],
-    nrSix: ['New R one wide laser every', 6, ' lasers', [2, 12, 1]], nrGap: ['New R again only after', .5, ' s', [0, 2, .05]], nrAim: ['New R last shot aims for', .5, ' s', [.1, 1.5, .05]], nrLen: ['New R last shot reaches', 850, ' units', [400, 1500, 25]], nrWide: ['New R last shot width', 220, ' units', [40, 500, 10]], nrDmg: ['New R last shot damage', 100, '', [0, 600, 5]], nrUp: ['New R more of that per rank up', 75, '', [0, 300, 5]], nrAd: ['New R last shot your damage', 60, '%', [0, 200, 5]], nrPer: ['New R last shot more per charge', 5, '%', [0, 30, 1]], nrMax: ['New R last shot at most', 100, '% more', [0, 300, 10]],
+    nqPer: ['New Q attacks a second per emitter', .095, '/s', [0, .4, .005]], nqPerUp: ['New Q more of that per rank', .01, '/s', [0, .1, .005]], nqHold: ['New Q emitters stay lit after the last hit', 2.5, ' s', [.5, 6, .1]], nqDrop: ['New Q then one goes dark every', .5, ' s', [.1, 2, .05]],
+    nqWind: ['New Q beam winds up for at least', .15, ' s', [0, .4, .01]], nqLen: ['New Q beam reaches', 800, ' units', [500, 1200, 10]], nqWide: ['New Q beam width', 50, ' units', [10, 200, 5]], nqDmg: ['New Q damage per emitter', 14, '', [0, 60, 1]], nqUp: ['New Q more of that per rank up', 5, '', [0, 20, 1]], nqAd: ['New Q your damage per emitter', 10, '%', [0, 30, 1]], nqMin: ['New Q share behind a minion', 60, '%', [0, 100, 5]], nqLine: ['New Q two or more champions take more', 50, '%', [0, 100, 5]], nqMore: ['New Q emitters for each further champion', 1, '', [0, 3, 1]],
+    neWind: ['New E wind up', .15, ' s', [.05, .4, .01]], neTime: ['New E sweep takes', .15, ' s', [.05, .4, .01]], neArc: ['New E sweeps through', 90, ' degrees', [30, 180, 5]], neReach: ['New E reach', 400, ' units', [250, 600, 5]], neDmg: ['New E damage', 90, '', [0, 300, 5]], neUp: ['New E more damage per rank up', 40, '', [0, 100, 5]], neAd: ['New E your damage', 60, '%', [0, 200, 5]], neOut: ['New E slides them out', 200, ' units', [0, 400, 10]], neOutV: ['New E slide speed', 1300, '', [400, 2400, 50]], neCd: ['New E cooldown', 16, ' s', [1, 40, .5]], neCdUp: ['New E cooldown less per rank up', 1, ' s', [0, 4, .25]],
+    nrSix: ['New R one wide laser every', 6, ' lasers', [2, 12, 1]], nrGap: ['New R again only after', .5, ' s', [0, 2, .05]], nrAim: ['New R last shot aims for', .5, ' s', [.1, 1.5, .05]], nrLen: ['New R last shot reaches', 850, ' units', [400, 1500, 25]], nrWide: ['New R last shot width', 220, ' units', [40, 500, 10]], nrDmg: ['New R last shot damage', 100, '', [0, 600, 5]], nrUp: ['New R more of that per rank up', 75, '', [0, 300, 5]], nrAd: ['New R last shot your damage', 60, '%', [0, 200, 5]], nrPer: ['New R last shot more per charge', 8, '%', [0, 30, 1]], nrMax: ['New R last shot at most', 100, '% more', [0, 300, 10]],
     rTime: ['R lasts', 6, ' s', [2, 15, .5]], rLen: ['R beam reaches', 850, ' units', [400, 1500, 25]], rSide: ['R others on the line take', 70, '%', [0, 100, 5]], rLine: ['R beam width', 30, ' units', [10, 160, 5]], rBeam: ['R Q beam width', 40, ' units'], rBeamPer: ['R Q beam width per emitter', 14, ' units'] },
   make: ({ w, CL, k, dm, aim, cast, send, zone, hits, damage, slow, shove, show, move, dist, free }) => {
     const TAU = Math.PI * 2;
@@ -490,6 +491,13 @@ add('gimbal', {
        Where it lies is fixed when the laser starts. z.len is how much of it there is: less if he is stopped halfway */
     const NEAR = GIMBAL_NEAR; // the laser touches down this far in front of him
 
+    /* the spot he aims at is moved out past the end of the strip, so driving on during the wind up never turns it round */
+    function past(u, c) {
+      const a = aim(u, c);
+      const far = Math.max(a[2], k(u).wLen + NEAR);
+      return { x: u.x + a[0] * far, y: u.y + a[1] * far };
+    }
+
     function windW(u, K) {
       const W = u.wUp;
       if (!W) return;
@@ -549,7 +557,9 @@ add('gimbal', {
           show(u, 'gimbalwhit', { x: q.x, y: q.y, t: q });
         }
 
-        if (neo(u) && on > -q.r && on <= f + q.r && off < z.half + q.r) (u.tarT || (u.tarT = new Map())).set(q, w.t);
+        // today's E throws them: whoever still flies over tar is snare's business
+        const flies = !neo(u) && q.knock;
+        if (!flies && on > -q.r && on <= f + q.r && off < z.half + q.r) (u.tarT || (u.tarT = new Map())).set(q, w.t);
 
         // a quarter second, like every ground slow: shorter, and over a slow line it would be over before the page of
         // whoever is slowed hears of it
@@ -637,6 +647,7 @@ add('gimbal', {
       const K = k(u);
       const [on, off] = at(z, t);
       if (on < -t.r || on > z.len + t.r || off > z.half + t.r * .5) return;
+      if (u.eTag) u.eTag.delete(t); // once for each E
       slow(t, K.eCatch / 100, K.eCatchT);
       show(u, 'gimbalcatch', { x: t.x, y: t.y, dx: kn.dx, dy: kn.dy, t });
     }
@@ -685,37 +696,56 @@ add('gimbal', {
     /* the edge of his attack range, without what the arm stretches */
     const slide = (u, t, d) => Math.min(k(u).neOut, Math.max(0, u.range + u.r + t.r - d));
 
-    /* where the champions the sweep would catch would land, for the marks on his own page */
+    /* drives a body from x, y in small steps until a wall: where it gets to */
+    function slideTo(at, px, py) {
+      const n = Math.max(1, Math.ceil(Math.hypot(px - at[0], py - at[1]) / 20));
+      for (let i = 0, sx = (px - at[0]) / n, sy = (py - at[1]) / n; i < n; i++) {
+        if (!free(at[0] + sx, at[1] + sy)) return false;
+        at[0] += sx;
+        at[1] += sy;
+      }
+      return true;
+    }
+    /* today's E: straight the way the head hit them */
+    function landOld(u, t, kx, ky) {
+      const at = [t.x, t.y];
+      const K = k(u);
+      slideTo(at, t.x + kx * K.eKnock, t.y + ky * K.eKnock);
+      return at;
+    }
+    /* the new E: round onto the line at the angle to, then out along it. s: which way the head goes */
+    function landNew(u, t, to, s) {
+      const d = dist(u, t);
+      const left = turn(to - Math.atan2(t.y - u.y, t.x - u.x)) * s;
+      const at = [t.x, t.y];
+      const n = Math.max(1, Math.ceil(Math.abs(left) / .1));
+      for (let i = n - 1; i >= 0; i--) {
+        const g = to - (s * left * i) / n;
+        if (!slideTo(at, u.x + Math.cos(g) * d, u.y + Math.sin(g) * d)) return at;
+      }
+      const m = slide(u, t, d);
+      slideTo(at, at[0] + Math.cos(to) * m, at[1] + Math.sin(to) * m);
+      return at;
+    }
+
+    /* where the champions E would catch would land, for the marks on his own page. c: the mouse, or a and s, the angle and the side of a swing that is aimed or going */
     function landings(u, c) {
       const K = k(u);
-      const { a: to, s } = press(u, c);
+      const isNew = neo(u);
+      const P = Number.isFinite(c.a) ? c : isNew ? press(u, c) : { a: Math.atan2(c.y - u.y, c.x - u.x) };
+      const to = P.a;
+      const s = P.s || (isNew ? sideOf(u, to) : swingWay(u, to));
       const out = [];
       for (const t of w.champs) {
         if (t.team === u.team || t.dead || t.inv > 0 || !w.sees(u.team, t)) continue;
         const d = dist(u, t);
         const pad = d > t.r ? Math.asin(t.r / d) : Math.PI;
-        const left = turn(to - Math.atan2(t.y - u.y, t.x - u.x)) * s; // how far round to the line, along the sweep
-        if (d > K.neReach + t.r || left < -pad || left > 2 * half(K) + pad) continue;
-        let [x, y] = [t.x, t.y];
-        const go = (px, py) => {
-          const n = Math.max(1, Math.ceil(Math.hypot(px - x, py - y) / 20));
-          for (let i = 0, sx = (px - x) / n, sy = (py - y) / n; i < n; i++) {
-            if (!free(x + sx, y + sy)) return false;
-            x += sx;
-            y += sy;
-          }
-          return true;
-        };
-        const n = Math.max(1, Math.ceil(Math.abs(left) / .1));
-        let ok = true;
-        for (let i = n - 1; ok && i >= 0; i--) {
-          const g = to - (s * left * i) / n;
-          ok = go(u.x + Math.cos(g) * d, u.y + Math.sin(g) * d);
-        }
-        if (ok) {
-          const m = slide(u, t, d);
-          go(x + Math.cos(to) * m, y + Math.sin(to) * m);
-        }
+        const a = Math.atan2(t.y - u.y, t.x - u.x);
+        const left = turn(to - a) * s; // how far round to the line the new one ends at, along the sweep. Today's: to the middle of the cone
+        if (isNew ? d > K.neReach + t.r || left < -pad || left > 2 * half(K) + pad : d > K.eReach + t.r || Math.abs(left) > half(K) + pad) continue;
+        const o = (K.eOut * Math.PI) / 180;
+        const g = a + s * (Math.PI / 2 - o);
+        const [x, y] = isNew ? landNew(u, t, to, s) : landOld(u, t, Math.cos(g), Math.sin(g));
         out.push({ t, x, y });
       }
       return { to, s, out };
@@ -773,13 +803,15 @@ add('gimbal', {
       });
     }
 
-    /* E and his tar: whoever E hit and who touched the tar within neTar seconds of it, before or after, is stuck, once for each E. It starts when they stop flying */
+    /* E and his tar: whoever E hit and who touches the tar within eThen seconds after it is stuck, once for each E. It starts when they stop flying. In the new kit tar they touched so long before it counts
+       too (in today's that is snare above). A W pressed inside that time gets until its laser is through (eLate): it must not be for nothing because they were far away */
     function sticky(u, K) {
       if (CL || !u.eTag || !u.eTag.size) return;
       for (const [q, t] of u.eTag) {
         const c = u.tarT && u.tarT.get(q);
-        const on = c != null && Math.abs(c - t) <= K.neTar + 1e-6;
-        if (q.dead || q.gone || (!on && w.t > t + K.neTar + T)) {
+        const end = Math.max(t + K.eThen, u.eLate || 0);
+        const on = c != null && c >= t - (neo(u) ? K.eThen : 0) - 1e-6 && c <= end + 1e-6;
+        if (q.dead || q.gone || (!on && w.t > end + T)) {
           u.eTag.delete(q);
         } else if (on && !q.knock) {
           u.eTag.delete(q);
@@ -867,9 +899,14 @@ add('gimbal', {
           const ky = c * S.dir * Math.cos(out) + s * Math.sin(out);
 
           S.hit.add(q);
+          const [x0, y0] = [q.x, q.y];
           damage(u, q, isNew ? deals(u, 'e') : dm(u, 'e'), { spell: 1 });
-          if (!q.dead && isNew) {
+          if (!q.dead) {
             (u.eTag || (u.eTag = new Map())).set(q, w.t);
+            slow(q, K.eSlow / 100, K.eSlowT); // so a W after it still reaches somebody who runs straight away
+          }
+          const [lx, ly] = isNew ? landNew(u, q, S.a0 + S.dir * half(K), S.dir) : landOld(u, q, kx, ky);
+          if (!q.dead && isNew) {
             carry(u, S, q);
           } else if (!q.dead) {
             shove(q, kx, ky, K.eKnock, {
@@ -878,7 +915,7 @@ add('gimbal', {
               done: (t, kn) => stuck(u, t, kn)
             });
           }
-          show(u, 'gimbalehit', { x: q.x, y: q.y, dx: kx, dy: ky, t: q });
+          show(u, 'gimbalehit', { x: x0, y: y0, dx: kx, dy: ky, t: q, lx, ly });
           return;
         }
       });
@@ -1025,7 +1062,10 @@ add('gimbal', {
         return s > 0 && over / s + .05 < Math.min(u.atk, (u.lkG || 0) - k(u).pGrace / 2);
       },
       /* attack ordered with them a little out of reach: he only drives in when the next shot is nearly ready, not while it still loads. The gap closes at half his speed (closing costs half), less what they run. From somebody faster than that he never waits, and with half of the lock's time gone he goes in whatever happens, or it runs out while he waits */ rate: u =>
-        (neo(u) ? k(u).nqAs + (k(u).nqPer + k(u).nqPerUp * (Math.max(1, u.rank.q) - 1)) * (u.em || 0) : u.def.as + k(u).pPer * (u.em || 0)) * (u.asUp || 1),
+        // levels and items speed up what he has with nothing lit, like everyone's. What the emitters add comes on top, or two attack speed items would count double for him
+        u.def.as * (u.asUp || 1) + (neo(u) ? k(u).nqPer + k(u).nqPerUp * (Math.max(1, u.rank.q) - 1) : k(u).pPer) * (u.em || 0),
+      /* his range starts at his head: how far it reaches past his body, and how far it shoots from there. Still edge to edge, like everyone's */
+      reach: u => k(u).pHead + k(u).pShot,
       wide,
       stretch,
       held: u => u.lk,
@@ -1036,7 +1076,19 @@ add('gimbal', {
         (neo(u) && ((q === 'r' ? (u.fin ? !again(u) : again(u) > 0 && armed(u)) : q !== 'q' && armed(u)) || (!!u.wind && (q === 'e' || (q === 'w' && !!u.sbuf && u.sbuf.k === 'e'))))),
       /* the new kit's own: see where the engine asks for them */
       cds: (u, q) => (neo(u) && q === 'e' ? Math.max(.5, k(u).neCd - k(u).neCdUp * (Math.max(1, u.rank.e) - 1)) : null),
-      queue: (u, c) => (neo(u) && c.k === 'w' && u.sbuf && u.sbuf.k === 'e' ? { ...u.sbuf, then: c } : c),
+      queue: (u, c) => {
+        const q = c.k === 'w' ? { ...c, late: 1 } : c; // late: this W had to wait
+        return q.late && u.sbuf && u.sbuf.k === 'e' ? { ...u.sbuf, then: q } : q;
+      },
+      /* a W that had to wait for the arm goes to where the mouse is as its laser starts, not to where it was when the key was pressed: whoever E hit is flying by then. The page sends 'aim' while follows() says so */
+      follows: u => (u.sbuf ? u.sbuf.k === 'w' || !!u.sbuf.then : !!u.wUp && !!u.wUp.late),
+      follow(u, c) {
+        const at = { x: c.x, y: c.y };
+        const q = u.sbuf;
+        if (!q) Object.assign(u.wUp, past(u, c));
+        else if (q.k === 'w') u.sbuf = { ...q, ...at };
+        else if (q.then) u.sbuf = { ...q, then: { ...q.then, ...at } };
+      },
       windFor: (u, d) => (neo(u) && u.ovArm ? Math.max(d, k(u).nqWind + (u.late || 0)) : d),
       rolls: u => neo(u) && !!u.ovArm && !!u.wind,
       again: (u, q) => (q === 'r' ? again(u) : 0),
@@ -1058,7 +1110,7 @@ add('gimbal', {
       fatal(u) {
         quench(u);
         letGo(u);
-        Object.assign(u, { em: 0, emA: 0, ovArm: 0, ovN: 0, sen: 0, sweep: null, eUp: null, fin: null, due: null, reT: 0, rHit: null, rCh: 0, rN: 0, eTag: null, tarT: null });
+        Object.assign(u, { em: 0, emA: 0, ovArm: 0, ovN: 0, sen: 0, sweep: null, eUp: null, fin: null, due: null, reT: 0, rHit: null, rCh: 0, rN: 0, eTag: null, tarT: null, eLate: 0 });
         return false;
       },
       tick(u) {
@@ -1072,9 +1124,9 @@ add('gimbal', {
         windW(u, K);
         lase(u);
         swingE(u, K);
+        sticky(u, K);
         if (neo(u)) {
           lastShot(u, K);
-          sticky(u, K);
         } else if (u.fin || u.due) {
           u.fin = u.due = null; // the slider went back to today's kit meanwhile
         }
@@ -1166,14 +1218,12 @@ add('gimbal', {
         u.atk = 0;
         show(u, 'gimbalq', { n: u.ovN });
       },
-      /* the spot he aims at is moved out past the end of the strip, so driving on during the wind up never turns it round */
       w(u, c) {
         const K = k(u);
-        const a = aim(u, c);
-        const far = Math.max(a[2], K.wLen + NEAR);
-        const d = w.t - (u.eEnd ?? -9) < .2 ? Math.min(K.wWind, K.wAfterE) : K.wWind;
-        /* straight out of E's swing the arm is already moving: W follows at once */
-        u.wUp = { t: 0, d, x: u.x + a[0] * far, y: u.y + a[1] * far };
+        const d = K.wWind;
+        // pressed while E's hit still counts: then it counts until this laser is through, however far away they are
+        if (u.eTag && [...u.eTag.values()].some(t => w.t <= t + K.eThen)) u.eLate = w.t + d + K.wSweep + .1;
+        u.wUp = { t: 0, d, late: c.late, ...past(u, c) };
         u.atk = Math.max(u.atk, d + T);
         show(u, 'gimbalwc');
       },
@@ -1182,10 +1232,10 @@ add('gimbal', {
       e(u, c) {
         const K = k(u);
         const a = aim(u, c);
+        if (u.tarT) for (const [q, t] of u.tarT) if (w.t - t > 5) u.tarT.delete(q);
         if (neo(u)) {
           const to = Number.isFinite(c.a) ? c.a : Math.atan2(a[1], a[0]);
           const s = c.s === 1 || c.s === -1 ? c.s : sideOf(u, to);
-          if (u.tarT) for (const [q, t] of u.tarT) if (w.t - t > 5) u.tarT.delete(q);
           u.eUp = { t: 0, d: K.neWind, a0: wrap(to - s * half(K)), dir: s };
           u.atk = Math.max(u.atk, K.neWind + K.neTime + T);
           if (c.then) u.sbuf = c.then;
@@ -1196,6 +1246,7 @@ add('gimbal', {
         const dir = c.s === 1 || c.s === -1 ? c.s : swingWay(u, a0);
         u.eUp = { t: 0, d: K.eWind, a0, dir };
         u.atk = Math.max(u.atk, K.eWind + K.eTime + T);
+        if (c.then) u.sbuf = c.then;
         show(u, 'gimbaleup', { a0, dir, d: K.eWind });
       },
       /* no cast time and nothing he cannot do meanwhile: what you see him do is only looks */
@@ -1216,13 +1267,13 @@ add('gimbal', {
     };
   },
   quiet: ['eRec', 'eDrag', 'kitNew',
-    'nqAs', 'nqPer', 'nqPerUp', 'nqHold', 'nqDrop', 'nqWind', 'nqLen', 'nqWide', 'nqDmg', 'nqUp', 'nqAd', 'nqMin', 'nqLine', 'nqMore',
-    'neWind', 'neTime', 'neArc', 'neReach', 'neDmg', 'neUp', 'neAd', 'neOut', 'neOutV', 'neTar', 'neCd', 'neCdUp',
+    'nqPer', 'nqPerUp', 'nqHold', 'nqDrop', 'nqWind', 'nqLen', 'nqWide', 'nqDmg', 'nqUp', 'nqAd', 'nqMin', 'nqLine', 'nqMore',
+    'neWind', 'neTime', 'neArc', 'neReach', 'neDmg', 'neUp', 'neAd', 'neOut', 'neOutV', 'neCd', 'neCdUp',
     'nrSix', 'nrGap', 'nrAim', 'nrLen', 'nrWide', 'nrDmg', 'nrUp', 'nrAd', 'nrPer', 'nrMax',
     'pReach', 'pGain', 'pGrace', 'pCone', 'pTurn'],
   snd: {},
-  ai: { w: ['lead', 560, 2400, .15], q: ['at', 450, 0, 0, .5], e: ['at', 'eReach'], r: ['at', 475, 0, 0, .7] },
-  look: { stub: 'gimbal', near: GIMBAL_NEAR, /* the ability aimed by holding its key: see swing in game.js */ swing: 'e' }
+  ai: { w: ['lead', 560, 2400, .15], q: ['at', 525, 0, 0, .5], e: ['at', 'eReach'], r: ['at', 550, 0, 0, .7] },
+  look: { stub: 'gimbal', near: GIMBAL_NEAR, /* the ability aimed by holding its key: see swing in game.js */ swing: 'e', after: 'w' /* and the one that can be pressed meanwhile, to follow it */ }
 });
 
 /* ---------- Beebo, not finished: his basic attack, the bomb (Q) and the bat (W). dev: nobody can pick him, the Workshop is the only way to him. Omie's, in a file of his own ---------- */

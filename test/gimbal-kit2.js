@@ -88,22 +88,23 @@ const lost = d => 90000 - d.hp;
   t.go(.3);
   ok('and Q is one bolt', t.of('gimbalshot').at(-1).mode === 'bolt' && !t.of('gimbalpierce').length);
   const n = Object.keys(t.u.def.kit).filter(k => /^n[qer][A-Z]/.test(k));
-  ok('every new number has a slider and a label', n.length === 36 && n.every(k => M.TUNE.get(K + k) && /^New [QER] /.test(M.TUNE.get(K + k).name)), n.length);
+  ok('every new number has a slider and a label', n.length === 34 && n.every(k => M.TUNE.get(K + k) && /^New [QER] /.test(M.TUNE.get(K + k).name)), n.length);
 }
 
 /* ---------- the emitters are Q's ---------- */
+const BASE = .65 * 1.51; // attacks a second with nothing lit, at level 18
 {
   const t = set([[400, 0]], { rank: { q: 0 } });
   t.hit(t.d);
   t.go(4);
-  ok('no Q, no emitters', t.of('gimballand').length >= 3 && !t.u.em && near(t.w.rate(t.u), .95), t.u.em);
+  ok('no Q, no emitters', t.of('gimballand').length >= 3 && !t.u.em && near(t.w.rate(t.u), BASE), t.u.em);
 }
-for (const [r, top] of [[1, 1.67], [2, 1.79], [3, 1.91], [4, 2.03], [5, 2.15]]) {
+for (const [r, top] of [[1, 1.5515], [2, 1.6115], [3, 1.6715], [4, 1.7315], [5, 1.7915]]) {
   const t = set([[400, 0]], { rank: { q: r } });
   t.u.em = 6;
   const all = t.w.rate(t.u);
   t.u.em = 0;
-  ok(`rank ${r}: .95 to ${top} attacks a second`, near(all, top, 1e-6) && near(t.w.rate(t.u), .95, 1e-6), all);
+  ok(`rank ${r}: .98 to ${top} attacks a second`, near(all, top, 1e-4) && near(t.w.rate(t.u), BASE, 1e-6), all);
 }
 {
   const t = set();
@@ -122,10 +123,10 @@ for (const [r, top] of [[1, 1.67], [2, 1.79], [3, 1.91], [4, 2.03], [5, 2.15]]) 
 }
 
 /* ---------- Q's beam ---------- */
-for (const [r, one] of [[1, 10], [3, 18], [5, 26]]) {
+for (const [r, one] of [[1, 14], [3, 24], [5, 34]]) {
   const t = set([[400, 0]], { rank: { q: r } });
   const got = t.beam(t.d, 4)(t.d);
-  ok(`Q rank ${r}: the attack and four times ${one} + 8%`, near(got, t.u.ad + 4 * (one + .08 * t.u.ad)), got.toFixed(1));
+  ok(`Q rank ${r}: the attack and four times ${one} + 10%`, near(got, t.u.ad + 4 * (one + .1 * t.u.ad)), got.toFixed(1));
 }
 {
   const t = set();
@@ -143,7 +144,7 @@ for (const [r, one] of [[1, 10], [3, 18], [5, 26]]) {
 {
   const t = set([[400, 0], [700, 0], [860, 0]]);
   const h = t.beam(t.d, 2);
-  const full = t.u.ad + 2 * (26 + .08 * t.u.ad);
+  const full = t.u.ad + 2 * (34 + .1 * t.u.ad);
   const e = t.of('gimbalshot')[0];
   ok('through a champion everyone takes all of it, and 50% more when they line up', t.ds.every(d => near(h(d), full * 1.5)), t.ds.map(d => h(d).toFixed(0)).join(' '));
   ok('800 long, 50 wide', e.n === 800 && e.wide === 25);
@@ -152,14 +153,14 @@ for (const [r, one] of [[1, 10], [3, 18], [5, 26]]) {
 {
   const t = set([[400, 0], [880, 0]]);
   const h = t.beam(t.d, 2);
-  ok('nobody past 800 is hit, and one champion alone gets no more', h(t.ds[1]) === 0 && near(h(t.d), t.u.ad + 2 * (26 + .08 * t.u.ad)) && t.u.em === 3);
+  ok('nobody past 800 is hit, and one champion alone gets no more', h(t.ds[1]) === 0 && near(h(t.d), t.u.ad + 2 * (34 + .1 * t.u.ad)) && t.u.em === 3);
 }
 {
   const t = set([[600, 0], [700, 0]]);
   const m = t.minion([300, 0]);
   const m2 = t.minion([420, 0]);
   const h = t.beam(m, 2);
-  const full = t.u.ad + 2 * (26 + .08 * t.u.ad);
+  const full = t.u.ad + 2 * (34 + .1 * t.u.ad);
   ok('behind a minion everyone takes 60%, the minion all of it', near(h(m), full) && near(h(m2), full * .6), h(m), h(m2));
   ok('two champions behind it still take 50% more', near(h(t.d), full * .6 * 1.5) && near(h(t.ds[1]), full * .6 * 1.5));
   ok('one lit for the beam, one for the second champion', t.u.em === 4, t.u.em);
@@ -229,13 +230,13 @@ for (const [r, one] of [[1, 10], [3, 18], [5, 26]]) {
   const m = t.minion([300, 0]);
   Object.assign(m, { kind: 'monster', camp: { units: [m], calm: 0 }, hx: m.x, hy: m.y, ms: 0 });
   const h = t.beam(m, 2);
-  ok('behind a monster everyone takes all of it', near(h(m), t.u.ad + 2 * (26 + .08 * t.u.ad)) && near(h(t.d), h(m) * 1.5) && near(h(t.ds[1]), h(t.d)), h(m), h(t.d));
+  ok('behind a monster everyone takes all of it', near(h(m), t.u.ad + 2 * (34 + .1 * t.u.ad)) && near(h(t.d), h(m) * 1.5) && near(h(t.ds[1]), h(t.d)), h(m), h(t.d));
 }
 {
   const t = set([[400, 0], [600, 0]]);
   t.ds[1].inv = 9;
   const h = t.beam(t.d, 2);
-  ok('somebody nothing can touch does not make a line of two', near(h(t.d), t.u.ad + 2 * (26 + .08 * t.u.ad)) && !h(t.ds[1]) && t.u.em === 3, h(t.d), t.u.em);
+  ok('somebody nothing can touch does not make a line of two', near(h(t.d), t.u.ad + 2 * (34 + .1 * t.u.ad)) && !h(t.ds[1]) && t.u.em === 3, h(t.d), t.u.em);
   const o = set();
   o.d.inv = 9;
   o.beam(o.d, 2);
@@ -269,13 +270,13 @@ for (const [r, one] of [[1, 10], [3, 18], [5, 26]]) {
 }
 
 /* ---------- E ---------- */
-for (const [r, cd, n] of [[1, 15, 60], [3, 13, 130], [5, 11, 200]]) {
+for (const [r, cd, n] of [[1, 16, 90], [3, 14, 170], [5, 12, 250]]) {
   const t = set([[300, 40]], { rank: { e: r } });
   t.press(0);
   t.go(2 * TICK);
   const c = t.u.cd.e;
   t.go(.5);
-  ok(`E rank ${r}: ${n} + 50%, ${cd} s`, near(lost(t.d), n + .5 * t.u.ad) && near(c, cd, .05), lost(t.d), c.toFixed(2));
+  ok(`E rank ${r}: ${n} + 60%, ${cd} s`, near(lost(t.d), n + .6 * t.u.ad) && near(c, cd, .05), lost(t.d), c.toFixed(2));
 }
 for (const [n, at, a] of [['from the left', 80, 0], ['from the right', -80, 0], ['behind him', 100, 180], ['straight at them', 0, 0]]) {
   const t = set([[300, at]]);
@@ -301,9 +302,10 @@ for (const [n, at, a] of [['from the left', 80, 0], ['from the right', -80, 0], 
 }
 {
   const t = set([[440, 30]]);
+  t.w.set(K + 'neOut', 260);
   t.press(0);
   t.go(.8);
-  ok('never further than he can shoot', near(from(t, t.d), 475 + t.u.r + t.d.r, 3), from(t, t.d).toFixed(0));
+  ok('never further than he can shoot', near(from(t, t.d), 550 + t.u.r + t.d.r, 3), from(t, t.d).toFixed(0));
   const s = set([[400 + 66 + 6, 0]]);
   s.press(0);
   s.go(.6);
@@ -391,7 +393,7 @@ for (const [n, at, a] of [['from the left', 80, 0], ['from the right', -80, 0], 
   const wc = t.of('gimbalwc')[0];
   const w = t.of('gimbalw')[0];
   ok('a shot that winds up goes out first, then E, then the W pressed after it', held && s && up && wc && up.tk >= s.tk && up.tk - s.tk <= 2 && !t.ev.some(e => e.k === 'cancel'), s && s.tk, up && up.tk, wc && wc.tk);
-  ok('that W starts as the sweep ends, .07 s', wc.tk - up.tk >= 18 && wc.tk - up.tk <= 21 && w.tk - wc.tk <= 5, wc.tk - up.tk, w.tk - wc.tk);
+  ok('that W starts as the sweep ends, .12 s', wc.tk - up.tk >= 18 && wc.tk - up.tk <= 21 && w.tk - wc.tk <= 8, wc.tk - up.tk, w.tk - wc.tk);
 }
 {
   const t = set([[300, 60]]);
@@ -460,7 +462,7 @@ for (const [n, x, y] of [['Blink ahead', 400, 0], ['Blink back', -400, 0], ['Bli
   ok('E, then W: stuck as the laser gets there', near(most, .7) && t.of('gimbalcatch').length === 1);
 }
 {
-  /* tar that touches them so long after E, or before it */
+  /* E so long after the tar, or W pressed so long after E */
   const gap = (s, first) => {
     const t = set([[300, 0]]);
     let apart = 0;
@@ -479,16 +481,16 @@ for (const [n, x, y] of [['Blink ahead', 400, 0], ['Blink back', -400, 0], ['Bli
       t.press(0);
       t.until(() => t.u.eTag && t.u.eTag.size);
       const c = t.w.t;
-      t.go(s - .44);
+      t.go(s);
       t.s({ k: 'w', x: X + 400, y: Y });
       t.until(() => t.u.tarT && t.u.tarT.has(t.d));
       apart = t.w.t - c;
       t.go(.5);
     }
-    return near(apart, s, .06) ? t.of('gimbalcatch').length : 'was ' + apart.toFixed(2);
+    return first === 'e' || near(apart, s, .06) ? t.of('gimbalcatch').length : 'was ' + apart.toFixed(2);
   };
-  const g = [gap(.85, 'tar'), gap(1.15, 'tar'), gap(.85, 'e'), gap(1.15, 'e')];
-  ok('within 1 s, whichever came first', g.join() === '1,0,1,0', g.join());
+  const g = [gap(1.35, 'tar'), gap(1.65, 'tar'), gap(1.44, 'e'), gap(1.55, 'e')];
+  ok('E up to 1.5 s after the tar, or W pressed up to 1.5 s after E', g.join() === '1,0,1,0', g.join());
 }
 {
   const t = set([[420, 0]]);
@@ -520,7 +522,7 @@ for (const [n, x, y] of [['Blink ahead', 400, 0], ['Blink back', -400, 0], ['Bli
   ok('Q in R: everyone takes all of it, as wide as before', (() => {
     const h = t.beam(t.d, 6);
     const e = t.of('gimbalshot').at(-1);
-    return near(h(t.d), h(t.ds[1])) && near(h(t.d), (t.u.ad + 6 * (26 + .08 * t.u.ad)) * 1.5) && e.wide === 62 && e.n === 850;
+    return near(h(t.d), h(t.ds[1])) && near(h(t.d), (t.u.ad + 6 * (34 + .1 * t.u.ad)) * 1.5) && e.wide === 62 && e.n === 850;
   })());
 }
 {
@@ -559,9 +561,9 @@ const last = (ch, at = [[400, 0], [800, 0], [400, 90]], o = {}) => {
 };
 {
   const t = last(4);
-  const full = (250 + .6 * t.u.ad) * 1.2;
+  const full = (250 + .6 * t.u.ad) * 1.32;
   const e = t.of('gimballast')[0];
-  ok('R again: .5 s later, 250 + 60%, 5% more for each charge', near(t.tk - t.at, 29, 2) && near(lost(t.d), full) && near(lost(t.ds[1]), full) && !lost(t.ds[2]), t.tk - t.at, lost(t.d).toFixed(1), full.toFixed(1));
+  ok('R again: .5 s later, 250 + 60%, 8% more for each charge', near(t.tk - t.at, 29, 2) && near(lost(t.d), full) && near(lost(t.ds[1]), full) && !lost(t.ds[2]), t.tk - t.at, lost(t.d).toFixed(1), full.toFixed(1));
   ok('850 long, 220 wide, and R is over', e.n === 850 && e.wide === 110 && !t.u.sen && !t.u.fin && t.u.cd.r > 60);
   ok('at most twice as much', near(lost(last(50).d), (250 + .6 * t.u.ad) * 2));
 }
@@ -591,7 +593,7 @@ const last = (ch, at = [[400, 0], [800, 0], [400, 90]], o = {}) => {
   const none = !t.of('gimballast').length;
   t.until(() => t.of('gimballast').length, 1);
   const e = t.of('gimballast')[0];
-  ok('time runs out: .5 s later at the last champion he hit', ch === 3 && none && e && near(Math.atan2(e.dy, e.dx) / D, 50, 1) && near(lost(t.ds[1]), (250 + .6 * t.u.ad) * 1.15) && !lost(t.d));
+  ok('time runs out: .5 s later at the last champion he hit', ch === 3 && none && e && near(Math.atan2(e.dy, e.dx) / D, 50, 1) && near(lost(t.ds[1]), (250 + .6 * t.u.ad) * 1.24) && !lost(t.d));
   t.go(3);
   ok('once', t.of('gimballast').length === 1);
   const s = set();
@@ -722,7 +724,7 @@ const again = t => t.s({ k: 'r', x: X, y: Y - 400 });
   const said = Object.values(T).map(c => c.name + ' ' + c.text + ' ' + c.rows.map(r => r.n).join(' ')).join(' ');
   const val = (k, n, r) => Tips.value(t.u, T[k].rows.find(q => q.n === n), r);
   ok('new cards, in plain words', T.passive.name === 'Telescoping joints' && !/[\u2013\u2014]/.test(said) && T.w.text === t.u.def.w[1]);
-  ok('their numbers are the ones above', near(val('q', 'Each lit emitter', 3), 18 + .08 * t.u.ad) && near(val('e', 'Damage', 3), 130 + .5 * t.u.ad) && near(val('r', 'Last shot', 2), 175 + .6 * t.u.ad) && near(val('q', 'Attacks a second per emitter', 5), .2) && near(val('e', 'Cooldown', 1), 15));
+  ok('their numbers are the ones above', near(val('q', 'Each lit emitter', 3), 24 + .1 * t.u.ad) && near(val('e', 'Damage', 3), 170 + .6 * t.u.ad) && near(val('r', 'Last shot', 2), 175 + .6 * t.u.ad) && near(val('q', 'Attacks a second per emitter', 5), .135) && near(val('e', 'Cooldown', 1), 16));
   const o = set([[400, 0]], { old: 1 });
   ok("today's cards stay as they were", Tips.get(o.u, 'passive', o.w.cool).name === 'Emitters');
 }
