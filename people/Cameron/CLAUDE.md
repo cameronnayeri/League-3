@@ -129,6 +129,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
+Changing keys: Cameron tries it (Controls in the menu) and says if swapping a key that is taken feels right.
 Suggested ability to level: Cameron looks at the gold plus in the bar and says if an order is wrong. The orders are Claude's picks.
 Bot champions: Cameron tries picking them in the lobby.
 
@@ -355,6 +356,13 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Who a pointed ability would take comes from `target(u, k, c)` in the kit, the same function the ability itself uses, so the white circle never lies.
 - The keys and clicks are `castStart()`, `castGo()` and `aimed` in `game.js`. The server gets the same command as without Shift. A point to spend goes first: then Shift still levels up. Servo's E keeps its own aim, with a click instead of letting go.
 
+## Keys a player can change
+
+- `public/keys.js` has the list (`LIST`), explained at its top. Every job is named by its start key: `Keys.of(e)` gives that, so `k === 'q'` in `game.js` means the first ability, whatever key it is on.
+- A new key: one row in `LIST` and one line in the keydown listener. `test/keys.js` fails when the row is missing.
+- Never write a key in a text by hand: `Keys.name('p')` in a sentence, `<kbd data-k="p">` on a button. In an ability's words "press Q again" is changed by itself (`Keys.words()`).
+- Kept in `o.keys`, only what was changed. Esc, Enter, Shift, Ctrl and Alt stay as they are.
+
 ## The trinket on key 4
 
 - Everyone has it: a circle that shows a place to the team at once for 10 s, over walls and into smoke. `TRINKET` and `trinket()` in `engine.js`, sliders under Trinket in Numbers. The command, the cooldown (`u.cd.t`, `cdt` in `net.js`) and the button are all called `t`.
@@ -424,6 +432,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-02: Everything from main is in this branch: Clug's items built from parts, mana, magic damage, the target frame, Tarot's new kit and bots that shop. The HP bars show mana, Rook and Jerry's new kit cost mana. Music, chromas, style 5 and style 2 for Tarot and Teleport stay. Tarot's Chariot, Tower and Hanged Man have no style 2 drawing yet
+- 2027-01-02: Every key can be changed under Controls, side mouse buttons too, and the browser remembers it. A key that is taken swaps
 - 2027-01-02: With a point to spend, the bar shows which ability to level next: a gold frame and a wide gold plus. The others keep a small gray plus
 - 2027-01-02: The first minions come after 20 s instead of 5, with a count under the clock. Camps and gold over time start 15 s later too, and bots wait a few seconds in the fountain before they walk out
 - 2027-01-02: Pick which champion each bot plays: every bot has its own list on its row in the lobby, for both teams. Random to start, and random bots never double. The bot arena has its opponent there too
