@@ -61,6 +61,8 @@ const FX = {
     .map(([k, [small, big = 0, loop, px = 1.2, ways, fps]]) => [k, { small, big, px, far: 0, ...(ways ? { ways } : {}), ...(fps ? { fps } : {}), ...(loop ? { loop: { small: loop, big: loop } } : {}), use: ['kit', 'smokey'] }])),
   /* Jerry's R, the twister (jerryr.js). big is its far half with the column, small the near half. jrfoot and jrburn lie on the street */
   ...Object.fromEntries(Object.entries({ jroil: [33, 33, [8, 23]], jrfire: [33, 33, [8, 23]], jrfoot: [28, 0, [5, 20]], jrburn: [28, 0, [5, 20]] }).map(([k, [small, big, loop]]) => [k, { small, big, px: 1, fps: 20, far: 0, ways: [2], loop: { small: loop, big: loop }, use: ['kit', 'smokey', 'jerryr'] }])),
+  /* Jerry's W in his second kit, the geyser (jerryw.js) */
+  ...Object.fromEntries(Object.entries({ jwcrack: [14, 0, .95], jwspit: [12, 0, 1.5], jwlump: [7, 0, 1.2], jwpillar: [21, 22, 1], jwhole: [24, 0, .95, [3, 2]] }).map(([k, [small, big, px, show]]) => [k, { small, big, px, far: 0, ways: [2], ...(show ? { show } : {}), use: ['kit', 'smokey', 'jerryw'] }])),
   /* Boulder's dust: a heap his rock leaves behind (big: a wider one), dust thrown one way, dust all round (reach 100, the game makes it larger) */
   bolheap: { small: 16, big: 16, far: 0, ways: [2], use: ['kit', 'boulder'] }, bolburst: { small: 15, far: 0, use: ['kit', 'boulder'] }, bolball: { small: 16, big: 22, far: 0, px: 1.8, ways: [2], use: ['kit', 'boulder'] },
   /* Tarot's (tarot.js). Round a body or a circle: small is what lies in front, big what lies behind */
