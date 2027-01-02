@@ -1,4 +1,4 @@
-/* Houses that stand between you and the camera: six ways to keep you in sight, picked in the testing tools (Tab, Practice) or with J in a match. Only you see it.
+/* Houses that stand between you and the camera: six ways to keep you in sight, picked in the testing tools (Practice) or with J in a match. Only you see it.
    Which houses are in the way is worked out here, how that looks is a few lines in the shader of every house (HOUSE_VS and HOUSE_FS in gfx.js).
 
    city.js numbers its houses and says for each where it stands (q), how tall it is (top) and how tall it may be without hiding a street (low).
@@ -7,7 +7,7 @@
    Houses.covers(x, y)  is somebody standing there behind a house? For the shape behind houses */
 (root => {
 const MODES = {
-  fade: { how: 2, name: 'Houses fade', about: 'Like Stardew Valley: what hides you fades, a whole group of houses at once, and comes back when you are out' },
+  fade: { how: 2, name: 'Houses fade to a low block', about: 'What hides you goes down to a low solid block, a whole group of houses at once, so you still see where you cannot walk.' },
   today: { how: 0, name: 'Hole with hard edge', about: 'How it was: a round hole moves along with you, also when nothing hides you' },
   soft: { how: 1, name: 'Soft hole', about: 'Like Baldur\'s Gate 3: a hole with a soft, uneven edge that grows when a house hides you and closes after' },
   sink: { how: 3, name: 'House goes down', about: 'Like the cutaway walls in The Sims: the houses in front of you go down to knee height and rise again' },
@@ -22,8 +22,9 @@ const KNEE = 34; // how tall a house is once it went down
 const WIDE = 64; // the houses' numbers go to the graphics card as a picture this wide and high
 
 /* sliders, in Effects under Houses in front of you (fx/kit.js). near: houses start to go when you are this close to being hidden. wide: how far to both sides of you the street is cleared.
+   stump: how tall the solid rest of a faded house is, it shows where nobody can walk
    group: houses that touch fade together, in groups about this big, 0 one by one */
-const START = { near: 90, wide: 260, group: 520, shape: 10, line: 5, thick: 1.5, color: '#e6ecf5' }; // shape, line: what stays of a faded group, in %: one flat shape, and how much stronger the line round it is
+const START = { near: 90, wide: 260, group: 520, stump: 40, shape: 0, line: 0, thick: 1.5, color: '#e6ecf5' }; // shape, line: how much you see of where a faded group was, in %, 0 for nothing (it lay over the street behind and looked like ground): one flat shape, and how much stronger the line round it is
 const set = k => root.FX?.get('houses.' + k) ?? START[k];
 
 let key = 'fade';
@@ -126,15 +127,17 @@ function step(me, cam, dt) {
   const reach = wide + 900; // nothing further away can be in the way
   const inWay = h => spots.length > 0 && Math.abs(h.box[0] - me[0]) < reach && Math.abs(h.box[3] - me[1]) < reach && spots.some(([x, y]) => hides(h, x, y, 10));
   if (fades) for (const g of groups) g.k = toward(g.k, g.all.some(inWay) ? 1 : 0, dt);
+  const low = fades ? set('stump') : KNEE;
   list.forEach((h, i) => {
     h.k = fades ? h.of.k : mine ? toward(h.k, inWay(h) ? 1 : 0, dt) : 0;
     const k = ease(h.k), o = (i + 2) * 4;
     const was = data[o], gone = data[o + 1];
-    data[o] = how === 5 ? Math.min(1, h.low / h.top) : how === 3 ? 1 + (Math.min(1, KNEE / h.top) - 1) * k : 1; // how tall it is, 1 as built
-    data[o + 1] = how === 2 ? k : 0; // how far it has faded
+    data[o] = how === 5 ? Math.min(1, h.low / h.top) : mine ? 1 + (Math.min(1, low / h.top) - 1) * k : 1; // how tall it is, 1 as built
+    data[o + 1] = how === 2 ? k : 0; // how much of the faint shape shows
+    data[o + 2] = fades ? k : 0; // how far it is down, for the stripes
     if (data[o] !== was || data[o + 1] !== gone) news++;
   });
-  const ghost = fades && groups.some(g => g.k > 0) ? { shape: set('shape') / 100, line: set('line') / 100, thick: set('thick'), color: set('color') } : null;
+  const ghost = fades && set('shape') + set('line') > 0 && groups.some(g => g.k > 0) ? { shape: set('shape') / 100, line: set('line') / 100, thick: set('thick'), color: set('color') } : null;
   return { how, hole: how === 0 ? 1 : ease(open), data, wide: WIDE, news, ghost };
 }
 

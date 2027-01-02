@@ -138,11 +138,26 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
     tries[name] = (tries[name] || 0) + 1;
     if (tries[name] <= 3) setTimeout(() => delete store[k], RETRY);
   };
+  /* the move for Recall and Teleport (channel.js) is worked out once for each model, right after it loaded. Without the file everybody just stands there */
+  let poseFile = null;
+  const channels = () => (poseFile ||= fetch(at('moves/channel.json')).then(r => (r.ok ? r.json() : null)).catch(() => (poseFile = null)));
+  const channelled = (k, m, all) => {
+    try {
+      const c = all && PF.span('Channel move ' + k, () => window.Channel.make(R.three, window.Channel.inFile(m.nodes), m.clips, all[k], all));
+      if (!c) return;
+      m.clips.push(...c.clips);
+      m.channel = c.mark;
+    } catch (e) {
+      console.error('No channel move for ' + k, e); // he stands still then
+    }
+  };
   const asset = k => {
     if (!(k in AS)) {
       AS[k] = null;
+      const poses = channels();
       R.load(at('assets/' + k + '.glb')).then(
-        m => {
+        async m => {
+          channelled(k, m, await poses);
           AS[k] = m;
         },
         e => again(AS, k, e, k + '.glb')
@@ -912,6 +927,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     s.t = t;
   }
 
+  /* seconds until he is there, while he channels Recall or Teleport */
+  const channeling = u => (u.dead || u.stun > 0 ? null : u.recall > 0 ? u.recall : u.port ? Math.max(.01, u.port.t) : null);
   let HID = null; // who is invisible right now, from the engine
   let leaving = []; // enemies who just turned invisible: the last picture of them, fading out where it was
   const LEAVE = .2;
@@ -959,6 +976,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     const W = u.wind;
     const H = q.H;
+    const left = channeling(u); // Recall or Teleport
     if (W && (!q.was || (W !== q.wind && W.t < q.t - 1e-6))) {
       q.n++;
       q.d = W.t + Math.ceil((W.d - W.t) / TICK - 1e-6) * TICK;
@@ -980,7 +998,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         face: s.face,
         scale: k,
         move: !!u.moving && !(u.stun > 0),
-        stance: (LOOKS.stance && LOOKS.stance(u)) || o.stance,
+        stance: (left != null && !u.moving && M.channel && (left < M.channel.go ? M.channel.up : M.channel.stance)) || (LOOKS.stance && LOOKS.stance(u)) || o.stance,
         charge: LOOKS.charge ? LOOKS.charge(u) : null, // winding up: how far, 1 is all the way
         ball: !!(LOOKS.ball && LOOKS.ball(u)), // he has his ball
         sky: LOOKS.sky ? LOOKS.sky(u) : null, // it is up in the air and comes down for him
@@ -1410,6 +1428,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       }
       if (u.dead) s.act = null;
     }
+    const left = channeling(u);
+    if (left == null) s.channel = 0;
     /* a move that goes on as long as he is untouchable, with spectral arms flying out of him (fx/fists.js) */
     const loop = u.inv > 0 && !(u.statue > 0) && !env.tarot.isFool(u) && (Cast.LIST[u.key].look || {}).hold;
     if (loop && s.fresh !== 1 && !(s.act && s.act.clip === 'slam')) {
@@ -1422,6 +1442,17 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       const f = s.fists || (s.fists = {});
       Object.assign(f, { x, y, dx: u.fx, dy: u.fy });
       if (!env.off(u.key, 'fists')) env.fistsFly(f, dt);
+    } else if (left != null && !u.cast && !u.dash && m.channel) {
+      /* Recall and Teleport: he gets into it, goes round in it, and jumps up just before he is gone */
+      s.act = null;
+      s.rest = null;
+      s.still = 0;
+      const [clip, t] = window.Channel.at(m.channel, (s.channel = (s.channel || 0) + dt), left);
+      if (s.clip !== clip) {
+        blendTo(s, clip, t, clip === 'channelup' ? .1 : .2);
+        s.once = clip === 'channelup';
+      }
+      s.t = t;
     } else if (!s.act) {
       const run = (u.moving || s.v > 90) && !(u.stun > 0) && !u.knock;
       const ride = L.loop && L.loop(u);
@@ -2421,6 +2452,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
   /* everything above is ready: now the champions. The order matters, a later file may use an earlier one */
   share({
+    channeling,
     state,
     VX,
     pen,

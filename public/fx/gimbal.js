@@ -85,7 +85,7 @@
       const sa = s.sa || (s.sa = SA.make(u.id));
       const t = svTarget(u, sa);
       const every = env.RATE && env.RATE(u) > 0 ? 1 / env.RATE(u) : null;
-      act = svDraws(u, s, x, y) || svSwings(u, s);
+      act = svDraws(u, s, x, y) || svSwings(u, s) || svCalls(u, s, dt);
       /* R's last shot (new kit): the head turns to where it is aimed and stays there a moment after it left, whoever he was fighting */
       if (u.fin) s.finAt = { a: u.fin.a, t: env.NOW };
       const late = s.finAt ? env.NOW - s.finAt.t : 1;
@@ -294,6 +294,18 @@
       ...(c ? { cx: c.x, cy: c.y, ca: a - c.t } : null)
     });
   }
+  /* Recall and Teleport: he puts his arm up like an antenna and looks for the way home */
+  function svCalls(u, s, dt) {
+    const left = env.channeling(u);
+    if (left == null) {
+      s.call = null;
+      return null;
+    }
+    if (!s.call) s.call = { id: 'c' + (s.calls = (s.calls || 0) + 1), t: 0, face: s.face };
+    s.call.t += dt;
+    return { k: 'c', id: s.call.id, hz: 4.5, t: s.call.t, left, face: s.call.face };
+  }
+
   /* what he is doing with the arm, for GimbalAnim.step: c, where the laser meets the street. While it winds up that is
      where it will touch down */
   function svDraws(u, s, x, y) {

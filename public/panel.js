@@ -952,7 +952,7 @@ function drawn(gen, set, starts) {
       };
       tabs.append(b);
     }
-    const x = el('button', 'x', 'Tab');
+    const x = el('button', 'x', Keys.short('tab'));
     x.setAttribute('aria-label', 'Close the testing tools');
     x.onclick = () => toggle(false);
     top.append(x);
