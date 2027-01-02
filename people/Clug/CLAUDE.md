@@ -25,6 +25,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2027-01-02: An assist (hurt them in the last 10 s) gives a share of the experience for a champion kill too, from any distance, also if they died meanwhile. They count in the split like the killer: two 75% each, three 50% each
 - 2027-01-02: Experience is shared in a new way. Minions and champions: everybody alive within 1500 units, alone 100%, two 75% each, three 50% each (62% each before, and a champion taught only the killer). Whoever killed a champion always gets their share. Jungle monsters teach only whoever killed them, towers nobody. `teach()` in engine.js, sliders under Gold and levels, `test/sharexp.js` checks it
 - 2027-01-02: The coins from minions somebody else killed are put away for now. Instead a last hit pays the whole team close by: whoever got it is paid from anywhere, and so is every living ally within 1500 units of the minion. One or two get all of its gold each, three get 75% each. Nobody is paid for a minion no champion last hit. Slick's extra gold stays his. Sliders under Gold and levels. The coins come back with Coins from minions you miss under Gold catch (`rules.gold.coins` in engine.js), and the Caught count with them. `test/sharegold.js` checks it
 - 2027-01-02: The shared CLAUDE.md and the patch list are up to date about what bots buy and the fountain, for the pull request into main

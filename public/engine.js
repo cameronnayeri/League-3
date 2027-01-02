@@ -2219,9 +2219,9 @@ function World(mapSettings, opt = {}) {
   }
 
   /* experience for a minion or a champion: everybody alive on the other side within xpRange, last hit or not. Alone all of it, two and
-     three get a share each. by: whoever killed a champion is always one of them */
-  function teach(t, x, by) {
-    const near = w.champs.filter(c => c.team !== t.team && !c.dummy && (c === by || (!c.dead && dist(c, t) < rules.xpRange)));
+     three get a share each. by: whoever killed a champion or has an assist is always one of them, from anywhere and dead or alive */
+  function teach(t, x, by = []) {
+    const near = w.champs.filter(c => c.team !== t.team && !c.dummy && (by.includes(c) || (!c.dead && dist(c, t) < rules.xpRange)));
     const part = near.length > 2 ? rules.xpThree : near.length > 1 ? rules.xpTwo : 100;
     for (const c of near) learn(c, (x * part) / 100);
   }
@@ -2380,15 +2380,16 @@ function World(mapSettings, opt = {}) {
 
       t.up = 0;
       /* a kill, or an assist: hurt them in the last 10 s */
-      for (const q of w.champs) {
-        if (CL || q.dead || q.team === t.team || !(q === killer || (t.hurtBy && w.t - t.hurtBy.get(q) <= 10))) continue;
+      const had = CL ? [] : w.champs.filter(q => q.team !== t.team && (q === killer || (t.hurtBy && w.t - t.hurtBy.get(q) <= 10)));
+      for (const q of had) {
+        if (q.dead) continue;
         if (q.debt) q.debt.half = true;
         if (q.eff.vanish) q.hidT = q.eff.vanish.dur;
         if (q.eff.siege) q.siege = 1;
         insight(q);
       }
       t.hurtBy = null;
-      teach(t, 100 + 20 * t.level, killer);
+      teach(t, 100 + 20 * t.level, had);
       if (killer) {
         killer.score.kills++;
         w.team[killer.team].kills++;
