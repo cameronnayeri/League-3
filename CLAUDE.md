@@ -60,7 +60,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 | `public/online.js` | The player's side of the connection: moves your champion at once, then corrects it |
 | `public/game.js` | Controls, shop, menus and lobby. Marks on the street go through `pen()` in `gfx.js`, so people stand in front of them. Bars and numbers are a flat canvas on top |
 | `public/world.js` | Draws the match in 3D with `gfx.js` and `city.js`. Champions are `assets/<key>.glb`. An ability plays a move with `move(u, 'ult', .18)`, where the hit lands that many seconds later. Camps, the dummy and coins are simple shapes in here |
-| `public/panel.js` | The testing tools (Tab): Practice, Numbers, Map and Effects |
+| `public/panel.js` | The testing tools (O): Practice, Numbers, Map and Effects |
 | `public/page.html`, `public/ui.css` | The layout of the page, and the look of every menu |
 | `public/bath.js` | The bathhouse behind the home screen |
 | `public/fro.js`, `public/dangle.js` | Springy hair and the wobbling snorkel |
@@ -118,7 +118,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - The testing arena removes people who are away in the fountain for 45 seconds (`AFK` in `server.js`).
 - `public/ui.css` is the look of every menu, in the game and in the Workshop (`show.js`). Plain and utilitarian: flat white panels, no rounded corners, no decoration. Each color has one job, listed at the top of the file, and whatever is picked is black. `page.html` has only the layout now. The typeface is Overpass (OFL).
 - A new champion needs a picture for the menus, `public/assets/face/<key>.jpg`, 176 pixels square, cut from a screenshot of the home screen. A new item needs `public/assets/item/<key>.svg`.
-- Tab opens and closes the testing tools, and the browser remembers if they were open. O opens and closes the scores. An item's color in the shop comes from what it gives (`kindOf` in `game.js`).
+- O opens and closes the testing tools, and the browser remembers if they were open. Tab shows the scores while it is held, Z is the shop, A and X are attack move. Every key can be changed under Controls. An item's color in the shop comes from what it gives (`kindOf` in `game.js`).
 
 ## Champions, effects and sounds
 
@@ -321,7 +321,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 ## New from Cameron, January 2, second round
 
 - **Shop:** the window is `public/shop.js` now. Recommended comes from `plan`, a click picks an item, a right click or double click buys it. Every item has a `name`, League's own where it does much the same. These are placeholders, the keys and numbers are Clug's as before.
-- **Keys:** players can change every key under Controls. `public/keys.js` has the list. In `game.js` `k` is the start key of a job, whatever key it is on. Never write a key in a text by hand: `Keys.name('p')` in a sentence, `<kbd data-k="p">` on a button. A new key needs a row in `LIST`, or `npm test keys` fails.
+- **Keys:** players can change every key under Controls, and every job can have two. `public/keys.js` has the list. In `game.js` `k` is the letter of a job, whatever key it is on: the shop is `p` and starts on Z, the scores are `o` and start on Tab, the tools are `tab` and start on O. Never write a key in a text by hand: `Keys.name('p')` in a sentence, `<kbd data-k="p">` on a button. A new key needs a row in `LIST`, or `npm test keys` fails.
 - **Coins in a shared lane:** with a living teammate near, the coin of a minion nobody last hits goes only to whoever aimed a basic attack at it last, in full (`shareOut()` in `engine.js`, `test/coins.js`). Alone in a lane nothing changed. Gold catch under Numbers (`rules.gold.claim`) at 0 brings back a coin for each.
 - **Pings:** `public/pings.js`, rules in `ping()` in `engine.js`, only your own team is told.
 - **Recap after a match:** `public/recap.js`, counted in `u.score`. In a kit a heal has to name who gave it, or it does not count. Assists are on the scoreboard too.
