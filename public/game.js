@@ -532,7 +532,11 @@ const tab = t => {
 
 for (const b of $('tabs').children) b.onclick = () => tab(b.dataset.t);
 
+/* a line over the bar. It goes away by itself, so it does not stand in the way */
+let sayOff = 0;
 const say = (t, c) => {
+  clearTimeout(sayOff);
+  sayOff = setTimeout(() => ($('msg').textContent = ''), 6000);
   $('msg').textContent = t;
   $('msg').style.color = c ? `var(--${c})` : '';
 };
@@ -2249,8 +2253,8 @@ function bagLive() {
   });
 }
 
-/* every stat you have right now: [name, value, what it means]. They are always on show left of your face in the bottom bar (#mine),
-   and pointing there or at your face opens a card with what they mean. A new stat is a new line here and in
+/* every stat you have right now: [name, value, what it means]. Eight of them are always on show left of your face in the bottom bar
+   (#mine, which ones is in Target.STAT), and pointing there or at your face opens a card with all of them and what they mean. A new stat is a new line here and in
    stats() in net.js. The target frame shows the same for whoever you clicked */
 function sheet(s = Net.stats(w, me), def = me.def) {
   const f = v => String(+v.toFixed(1));
@@ -2278,12 +2282,7 @@ function sheet(s = Net.stats(w, me), def = me.def) {
 /* what comes back a second, at the right end of the health and mana bars, here and in the target frame */
 const aSec = v => v > 0 ? `+${+v.toFixed(1)}/s` : '';
 const sheetTip = () => ({ key: `Level ${me.level}`, name: me.def.name, text: me.def.role, rank: 1, rows: sheet().map(([n, v, more]) => ({ n, say: more ? `${v}. ${more}` : v })) });
-function mine() {
-  const box = $('mine');
-  const rows = sheet();
-  if (box.children.length !== rows.length) box.replaceChildren(...rows.map(([n]) => { const d = el('div'); d.append(el('span', '', n), el('b')); return d; }));
-  rows.forEach(([, v], i) => txt(box.children[i].lastChild, v));
-}
+const mine = () => Target.stats($('mine'), sheet(), txt);
 /* an ability card is headed by the key it is on now. t.key is the start key, or a word like Passive */
 const keyOf = t => (/^[QWERDF]$/.test(t.key) ? Keys.name(t.key.toLowerCase()) : t.key === 'Trinket, key 4' ? `Trinket, ${Keys.name('4')}` : t.key);
 

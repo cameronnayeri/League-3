@@ -457,6 +457,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-02: The match screen is much slimmer, after League: the bottom bar is a third smaller each way, abilities stand over health and mana, eight stats with pictures (all sixteen when you point at your face or theirs), messages are a small line that goes away by itself, and the small map, music, top bar and target frame are smaller too. Which stats show is `Target.STAT` in `target.js`
 - 2027-01-02: Only a test: the check of how bots shop no longer fails about 1 time in 4. The bots were fine, it gave them a hair too little time for their first look at the shop. It also checks now that bots use every item with an active they buy
 - 2027-01-02: Pings have their sounds, a quiet sonar blip for each of the five
 - 2027-01-02: Pings for your team: G, V or Alt and left click, on the street and on the small map, with a wheel while you hold it. Silent for now
