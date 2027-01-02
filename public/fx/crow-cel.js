@@ -1,10 +1,10 @@
 'use strict';
-/* Crow in style 2: her basic attack, her Q and the dust of her E. Everything flat is drawn (crow.js, crowq.js and crowroll.js in people/Cameron/drawn, which say what each sheet is and which clips it follows), this file plays it at the right place.
+/* Crow in style 2: her basic attack, her Q and the dust of her E. Everything flat is drawn (crowshots.js, crow.js, crowq.js and crowroll.js in people/Cameron/drawn, which say what each sheet is and which clips it follows), this file plays it at the right place.
    The show events of her Q and E that it draws are listed at the top of public/crow/q.js and e.js. Their sounds stay in fx/crow-q.js and crow-e.js.
    The empty shells are bodies in the room, made with the tools of stone.js: they tumble out of the gun, bounce, lie on the street for a moment and sink into it. How a style file works: restyle.js */
 (window.Restyle ||= {})['crow-cel'] = D => {
-const { env } = D, { spin, ONE } = env.stone, BLUE = '#3f8cff', HOT = '#ff5a1e', GOLD = '#ffb81f', WAY = 500 /* how long the drawing of the trail is */, FLASHES = ['crowfla', 'crowflb', 'crowflc'], HITS = ['crowhita', 'crowhitb'];
-/* the same drawings in three colors. Her own gun is yellow, reddish orange for the quick shots of her second Q. The gun made of light in her left hand is blue, and so is her first Q */
+const { env } = D, { spin, ONE } = env.stone, BLUE = '#3f8cff', HOT = '#ff5a1e', GOLD = '#ffb81f', WAY = 500 /* how long the drawing of the trail is */, FLASHES = ['crowfla', 'crowflb', 'crowflc'], HITS = ['crowhita', 'crowhitb', 'crowhitc' /* a small one, for minions */];
+/* three sets of drawings. Her own gun is yellow, reddish orange for the quick shots of her second Q. The gun made of light in her left hand is blue, and so is her first Q */
 const TINT = { blue: ['crow', BLUE], gold: ['crowy', GOLD], hot: ['crowp', HOT] }, as = (name, tint) => name.replace('crow', TINT[tint][0]), fired = new Map() /* champion: what her last bullet came out of, and when it was last seen */;
 env.drawnFor('crow', [...[...FLASHES, ...HITS, 'crowbolt', 'crowtrail'].flatMap(n => Object.keys(TINT).map(t => as(n, t))), 'crowsmoke', 'crowwisp', 'crowqbolt', 'crowqhit', 'crowqarc', 'crowqring', 'crowpush', 'crowskid', 'crowwhirl'], { style: 'cel' }); env.stone.ask();
 const show = (name, o) => env.drawn({ name, quick: 1, dx: 1, dy: 0, ...o }), rnd = (a, b) => a + Math.random() * (b - a), pos = t => (env.POS && env.POS(t)) || [t.x, t.y];
@@ -15,7 +15,9 @@ const gun = (u, k, dx, dy, two) => { const [x, y] = pos(u), s = env.ST.get(u.id)
 /* a tube along z: flat sides, a wider rim at its foot, a dark mouth */
 const LONG = 11, TUBE = (() => { const S = [], side = (r, z0, z1, n = 8) => { for (let i = 0; i < n; i++) { const a = i / n * 6.2832, b = (i + 1) / n * 6.2832, m = (a + b) / 2, c = [Math.cos(a) * r, Math.sin(a) * r], d = [Math.cos(b) * r, Math.sin(b) * r]; S.push({ P: [[...c, z0], [...d, z0], [...d, z1], [...c, z1]], n: [Math.cos(m), Math.sin(m), 0] }); } }, lid = (r, z, up, dark, n = 8) => S.push({ P: Array.from({ length: n }, (_, i) => [Math.cos(i / n * 6.2832) * r, Math.sin(i / n * 6.2832) * r, z]), n: [0, 0, up], cut: dark });
   side(4.9, -LONG, -LONG + 2.6); lid(4.9, -LONG, -1, 0); lid(4.9, -LONG + 2.6, 1, 0); side(3.9, -LONG + 2.6, LONG); lid(3.9, LONG, 1, 1); return S; })();
-let shells = [], later = [], n = 0, leg = 0, flights = [];
+let shells = [], later = [], leg = 0, flights = [];
+/* each color counts for itself, or with both guns out one of them would always show the same drawing */
+const count = {}, next = (what, of) => (count[what] = ((count[what] ?? -1) + 1) % of);
 const wait = (t, f) => later.push({ t, f });
 function eject(u, dx, dy) {
   const [x, y, z] = gun(u, 'breech', dx, dy), side = 1, back = rnd(40, 90), out = rnd(120, 170);
@@ -35,8 +37,10 @@ function roll(q, dt) {
 /* ---------- what both of her shots share ---------- */
 /* the gun goes off: flash, light, smoke that leans away from her, and the empty shell */
 function bang(u, [x, y, z], dx, dy, size, tint) {
-  const name = FLASHES[n++ % 3]; show(as(name, tint), { x, y, z, dx, dy, turn: 1, near: 50, size }); env.light({ x: x + dx * 30, y: y + dy * 30, z: 90, r: 330, color: TINT[tint][1], power: 1.3 });
-  wait(.06, () => show('crowsmoke', { x, y, z: z - 6, dx: dx < 0 ? -1 : 1, size: .8, near: 20 })); if (tint !== 'hot' /* a revolver keeps its shells */ && u && typeof u === 'object' && !Crow.six(u)) wait(.1, () => eject(u, dx, dy)); }
+  const k = next('flash' + tint, 3), name = FLASHES[k]; show(as(name, tint), { x, y, z, dx, dy, turn: 1, near: 50, size }); env.light({ x: x + dx * 30, y: y + dy * 30, z: 90, r: 330, color: TINT[tint][1], power: 1.3 });
+  /* the gun of light leaves wisps, and one of the yellow flashes has a cloud of its own */
+  if (tint !== 'blue' && !(tint === 'gold' && k === 1)) wait(.06, () => show('crowsmoke', { x, y, z: z - 6, dx: dx < 0 ? -1 : 1, size: .6, near: 20 }));
+  if (tint !== 'hot' /* a revolver keeps its shells */ && u && typeof u === 'object' && !Crow.six(u)) wait(.1, () => eject(u, dx, dy)); }
 /* what flies, from q.gun to q.end, wherever that is by now. long: how long its drawing is. It is never longer than its way */
 function flies(q, name, long, size = 1) { const [x, y, z] = q.gun; q.on = true; q.end = q.gun; show(name, { x, y, z, dx: q.dx, dy: q.dy, turn: 1, near: 30, stays: () => q.on, at: () => { if (env.NOW - q.last > .05) return false; const b = D.along(q.dx, q.dy), k = D.clamp(Math.hypot(q.end[0] - x, q.end[1] - y) / long, .25, 1); return { x: q.end[0], y: q.end[1], z: q.end[2], b: { u: b.u.map(v => v * k * size), v: b.v.map(v => v * size), dry: true } }; } }); }
 /* the shot itself flies on the street: lift it to a line from the gun to the chest of whoever it is for */
@@ -67,7 +71,7 @@ return {
   gone: { auto(q) { if (q.last6) env.crowLast.gone(q); else hangs(q, as('crowtrail', q.tint || 'gold')); } },
   basic: {
     loose() {}, // all of it starts with the bullet, which knows where it is going
-    hit(u, t, e) { if (env.crowLast && env.crowLast.takes(t)) return; const [x, y] = pos(t), [X, Y] = pos(u), l = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / l, dy = (y - Y) / l, r = Math.min(t.r || 40, 60) * .4, f = fired.get(u.id), tint = e && e.two ? 'blue' : f && env.NOW - f.t < .15 ? f.tint : u.crPT > 0 ? 'hot' : 'gold', name = HITS[n % 2]; show(as(name, tint), { x: x + dx * r, y: y + dy * r, z: t.kind === 'minion' ? 55 : 88, dx, dy, turn: 1, near: 130, size: (e && e.crit ? 1.3 : 1) * (t.kind === 'minion' ? .8 : 1) }); env.light({ x, y, z: 80, r: 260, color: TINT[tint][1], power: .8 }); }
+    hit(u, t, e) { if (env.crowLast && env.crowLast.takes(t)) return; const [x, y] = pos(t), [X, Y] = pos(u), l = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / l, dy = (y - Y) / l, r = Math.min(t.r || 40, 60) * .4, f = fired.get(u.id), tint = e && e.two ? 'blue' : f && env.NOW - f.t < .15 ? f.tint : u.crPT > 0 ? 'hot' : 'gold', small = t.kind === 'minion', name = HITS[small ? 2 : e && e.crit ? 1 : next('hit' + tint, 2)]; show(as(name, tint), { x: x + dx * r, y: y + dy * r, z: small ? 55 : 88, dx, dy, turn: 1, near: 130, size: (e && e.crit ? 1.25 : .9) * (small ? .9 : 1) }); env.light({ x, y, z: 80, r: 260, color: TINT[tint][1], power: .8 }); }
   },
   show: {
     crowq: stretch, crowqhop: stretch,

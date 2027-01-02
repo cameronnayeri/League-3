@@ -12,6 +12,7 @@ const fs = require('fs'), path = require('path'), { chromium } = require('playwr
 const here = f => path.join(__dirname, f), out = path.join(__dirname, '..', '..', '..', 'public'), sheets = path.join(out, 'fx', 'drawn-sheets.js');
 /* far: how far away the target stands on the test page. px: dots for each unit. flat: how much shorter a way up looks from the camera */
 const GORO = ['studio/angle', 'strike', 'fire', 'sand', 'studio/cres', 'studio/sweep', 'goro'];
+const GUNS = ['kit', 'studio/muzzle', 'studio/star', 'studio/comet', 'studio/pierce', 'studio/sparkhit', 'crowshots'];
 const FX = {
   crater: { small: 17, big: 26, far: 420 },
   strike: { small: 9, big: 17, far: 0, gen: 1, ways: [2] },
@@ -70,8 +71,11 @@ const FX = {
   bolheap: { small: 16, big: 16, far: 0, ways: [2], use: ['kit', 'boulder'] }, bolburst: { small: 15, far: 0, use: ['kit', 'boulder'] }, bolball: { small: 16, big: 22, far: 0, px: 1.8, ways: [2], use: ['kit', 'boulder'] },
   /* Tarot's (tarot.js). Round a body or a circle: small is what lies in front, big what lies behind */
   ...Object.fromEntries(Object.entries({ tarslabs: [14], tarslabm: [14], tarslabl: [14], tarstar: [12], tarmoon: [18], tarsun: [20], tarwrap: [24, 24], tarline: [10, 0, [0, 9]], tarsnap: [15], tartie: [18, 18], tarsign: [18, 14], tarcircle: [0, 31, [9, 20], .95], tarflame: [24, 24, [4, 15]], tarchase: [22, 22, [4, 15]], tarup: [17], tardown: [19, 0, , 1], tarhit: [7] }).map(([k, [small, big = 0, loop, px = 1.2]]) => [k, { small, big, px, far: 0, ways: [2], ...(loop ? { loop: { small: loop, big: loop } } : {}), use: ['kit', 'tarot'] }])),
-  /* Crow's basic attack (crow.js): three flashes that take turns, the bullet, what it leaves in the air, two hits, smoke. crowp...: the same for the pistol of her second Q, reddish orange. crowy...: for her own gun, yellow */
-  ...Object.fromEntries(Object.entries({ crowfla: [5], crowflb: [5], crowflc: [5], crowbolt: [4, [0, 3]], crowtrail: [9], crowhita: [12], crowhitb: [12], crowsmoke: [17], crowwisp: [14], crowpfla: [5], crowpflb: [5], crowpflc: [5], crowpbolt: [4, [0, 3]], crowptrail: [9], crowphita: [12], crowphitb: [12], crowyfla: [5], crowyflb: [5], crowyflc: [5], crowybolt: [4, [0, 3]], crowytrail: [9], crowyhita: [12], crowyhitb: [12] }).map(([k, [small, loop]]) => [k, { small, px: 1.4, far: 0, ways: [2], ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'crow'] }])),
+  /* Crow's shots (crowshots.js): three flashes that take turns, the bullet, what it leaves in the air, three hits. crowy...: her own gun, crowp...: the quick shots of her Q, crow...: the gun made of light. Smoke and shells are still in crow.js */
+  ...Object.fromEntries(['y', 'p', ''].flatMap(c => Object.entries({ fla: [c ? 9 : 11], flb: [c === 'y' ? 10 : c ? 9 : 11], flc: [c ? 7 : 11], bolt: [6, [0, 5]], trail: [c ? 8 : 11], hita: [c ? 10 : 11], hitb: [8], hitc: [8] }).map(([k, [small, loop]]) => [`crow${c}${k}`, { small, px: 1.3, far: 0, ways: [2], ...(loop ? { loop: { small: loop } } : {}), use: GUNS }]))),
+  /* the gun made of light comes and goes */
+  crowsform: { small: 12, px: 1.4, far: 0, ways: [2], use: GUNS }, crowsgone: { small: 11, px: 1.4, far: 0, ways: [2], use: GUNS },
+  ...Object.fromEntries(Object.entries({ crowsmoke: 17, crowwisp: 14 }).map(([k, small]) => [k, { small, px: 1.4, far: 0, ways: [2], use: ['kit', 'crow'] }])),
   /* her gun burns while Q is on (crowgun.js): flames on the barrel, big: a smaller clump further back, and one puff of its smoke, two kinds */
   crowpfire: { small: 22, big: 22, px: 2, far: 0, ways: [2], fps: 20, loop: { small: [3, 16], big: [3, 16] }, use: ['kit', 'smokey', 'crowgun'] }, crowpfume: { small: 22, big: 22, px: 1.3, far: 0, ways: [2], fps: 20, use: ['kit', 'smokey', 'crowgun'] },
   crowsfire: { small: 22, big: 22, px: 2, far: 0, ways: [2], fps: 20, loop: { small: [3, 16], big: [3, 16] }, use: ['kit', 'smokey', 'crowgun'] }, crowsfume: { small: 22, big: 22, px: 1.3, far: 0, ways: [2], fps: 20, use: ['kit', 'smokey', 'crowgun'] },

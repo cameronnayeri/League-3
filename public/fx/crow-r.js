@@ -46,7 +46,7 @@
   const BRASS = bulletOf(['#ffcf6b', '#c98a2e'], ['#e9a765', '#a8642f']), LAST = bulletOf(['#5aa0ff', '#2a62d8'], ['#eaf3ff', '#9cc4ff']);
 
   const P = env.paints, { spin } = env.stone, WAY = 500 /* how long the drawing of the way is */, FAR = 230 /* and the tail of the bullet */, LOAD = .56, WARN = .44;
-  env.drawnFor('crow', ['crowcurl', 'crowsnap', 'crowring', 'crowhold', 'crowboom', 'crowslug', 'crowlane', 'crowhoop', 'crowpierce', 'crowfell', 'crowarc', 'crowlive', 'crowclose', 'crowband']);
+  env.drawnFor('crow', ['crowcurl', 'crowsnap', 'crowring', 'crowhold', 'crowboom', 'crowslug', 'crowlane', 'crowhoop', 'crowpierce', 'crowfell', 'crowarc', 'crowlive', 'crowclose', 'crowband', 'crowsform', 'crowsgone']);
   const show = (name, o) => env.drawn({ name, quick: 1, dx: 1, dy: 0, ...o }), pos = u => (env.POS && env.POS(u)) || [u.x, u.y];
   const loaded = u => u.key === 'crow' && u.crL > 0 && !u.dead, next = u => loaded(u) && u.crN === 1 && !(u.crT > 0) && !(Crow.six(u) && u.crP > 0);
   /* her last quick shots before it, with the revolver: the clack is heard and the blue bullet over her head beats, but the ring is only for the special bullet itself */
@@ -57,13 +57,19 @@
   const middle = u => { const a = spot(u, 'breech'), b = spot(u, 'muzzle'); return a.map((v, i) => v + (b[i] - v) * .2); };
   const barrel = u => { const a = spot(u, 'breech'), b = spot(u, 'muzzle'), dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return l > 20 ? [dx / l, dy / l] : [u.fx, u.fy]; };
 
+  /* the gun made of light in her left hand: its middle, and the way it points. It is remembered for the moment it goes */
+  const lights = new Map(), second = u => { const s = env.ST.get(u.id), a = s && s.tips && s.tips.sixload2, b = s && s.tips && s.tips.six2, [x, y] = pos(u); if (!a || !b || Math.hypot(b[0] - x, b[1] - y) > 220) return null; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return { at: a.map((v, i) => v + (b[i] - v) * .45), way: l > 12 ? [dx / l, dy / l] : [u.fx, u.fy] }; };
+  /* strands of light weave it together, and at the end it goes out like a flame in one breath */
+  const comes = u => show('crowsform', { x: 0, y: 0, z: 0, turn: 1, near: 60, size: .85, at: () => { if (u.dead) return false; const q = second(u); return q && { x: q.at[0], y: q.at[1], z: q.at[2], b: TAIL(P.along(...q.way)) }; } });
+  const goes = u => { const q = lights.get(u.id); lights.delete(u.id); if (!q || u.dead || env.NOW - q.t > .5) return; const [x, y, z] = q.at; show('crowsgone', { x, y, z, dx: q.way[0] < 0 ? -1 : 1, near: 60, size: .85 }); env.light({ x, y, z, r: 260, color: BLUE, power: 1.2 }); };
+
   /* the round: a case of brass and a blue bullet in it, both along z, with flat sides */
   const ROUND = (() => { const N = 8, body = rows => { const S = []; for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < N; i++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832, m = (a + b) / 2, [z0, r0] = rows[j], [z1, r1] = rows[j + 1], l = Math.hypot(z1 - z0, r0 - r1) || 1; S.push({ P: [[Math.cos(a) * r0, Math.sin(a) * r0, z0], [Math.cos(b) * r0, Math.sin(b) * r0, z0], [Math.cos(b) * r1, Math.sin(b) * r1, z1], [Math.cos(a) * r1, Math.sin(a) * r1, z1]], n: [Math.cos(m) * (z1 - z0) / l, Math.sin(m) * (z1 - z0) / l, (r0 - r1) / l] }); } return S; };
     return [body([[-13, .2], [-13, 5], [-10.4, 5], [-10.4, 4.1], [4, 4.1], [6, 3.3]]), body([[5.6, 3.1], [9, 2.9], [12.5, 1.8], [15, .2]])]; })();
 
   let since = new Map(); // when her gun began to glow
   let rounds = [], later = [], holds = new Map(), aimed = new Map(), last = new Map();
-  env.wipe.push(() => { rounds = []; later = []; for (const m of [since, holds, aimed, last]) m.clear(); });
+  env.wipe.push(() => { rounds = []; later = []; for (const m of [since, holds, aimed, last, lights]) m.clear(); });
   const wait = (t, f) => later.push({ t: env.NOW + t, f });
 
   /* ---------- the special bullet on its way ---------- */
@@ -124,6 +130,7 @@
       const u = e.u;
       if (e.s === 'crowload6') load(u);
       /* the new R: both revolvers snap up ready, with the light of her breech (crowsnap) at each */
+      if (e.s === 'crowtwo') wait(.05, () => comes(u));
       if (e.s === 'crowtwo') for (const [n, t] of [['sixload', .2], ['sixload2', .27]]) wait(t, () => {
         if (u.dead) return;
         const s = env.ST.get(u.id), p = s && s.tips && s.tips[n], [x, y, z] = p || spot(u, 'breech');
@@ -149,6 +156,7 @@
       later = later.filter(q => now < q.t || (q.f(), false));
       rounds = rounds.filter(q => tumble(q, dt));
       for (const u of o.units) {
+        if (u.key === 'crow') { if (Crow.two(u) && !u.dead) { const q = second(u); if (q) lights.set(u.id, { ...q, t: now }); } else if (lights.has(u.id)) goes(u); }
         const s = u.key === 'crow' && Crow.two(u) && !u.dead && G.light > 0 && env.ST.get(u.id), tip = s && s.drawn && items.includes(s.drawn) && s.tips && s.tips.sixload2;
         if (tip) env.light({ x: tip[0], y: tip[1], z: tip[2], r: 170, color: G.deep, power: G.light * (.9 + .1 * Math.sin(now * 5)) });
         if (!loaded(u)) { since.delete(u.id); holds.delete(u.id); continue; }

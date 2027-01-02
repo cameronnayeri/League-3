@@ -32,4 +32,4 @@ function crowpfume(d, { big }, C = WARM) {
   /* the fire lights its belly while it is young */
   if (d < 6) L.push({ col: C.belly, f: both(f, (x, y) => -G.reduce((m, o) => Math.min(m, Math.hypot(x - o.X, y - o.Y - o.R * .35) - o.R * .95), 99)), see: .8 - d * .13 });
   return L; }
-const crowsfire = (d, o) => crowpfire(d, o, COLD), crowsfume = (d, o) => crowpfume(d, o, COLD);
+const crowsfire = (d, o) => crowpfire(d, o, COLD).map(l => l.glow ? { ...l, glow: '#1f6bff' } : l) /* or it would shine orange */, crowsfume = (d, o) => crowpfume(d, o, COLD);
