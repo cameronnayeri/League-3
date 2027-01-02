@@ -17,6 +17,11 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - The number goes up by itself. Never edit `public/patch/Cameron.json` by hand and never push with plain `git push`, or the number stays behind. If somebody else pushed first, the tool takes the next number, so there is nothing to merge.
 - Pushes with only notes, tests or tools get no number, because the game does not change.
 
+## The shop
+
+- `public/shop.js` is the whole shop window. Recommended comes from `plan` in `champs.js`, what bots buy. The tabs are the tiers of `SHELVES` in `items.js`. `gives()` and `perks()` in it also make the card over the item slots.
+- Item names are placeholders: League's own where an item does much the same, plain ones where nothing matches. Only `name` in `items.js` changed, the keys stay.
+
 ## Snorkel's mark and net
 
 - `snQ` (mark of the first Q) and `snE` (net) sit on the target: `{ by: her id, t: seconds left }`. The engine lets them run out, `net.js` sends them, `fx/soaked.js` draws them: the mark is water racing round the body (`marked()`), the second Q bursts it (`popped()`), the net is the yellow sight. The big attack is a lance of water (`lance()`, `broke()` when it hits), the third shot of R a torpedo with rings (`torpedo()`, `struck()` from `pr3hit`). The jets `ab` and `r` are only the light behind them. The water shapes come from `env.water` in `fx/nets.js`: any effect can draw with it at no extra cost. `spikes()` and `ring()` are on `env.water` too. Sliders: Snorkel: Q mark, Snorkel: big netted attack, Snorkel: R sniper shot. `test/snorkel.js` checks it and prints the combo damage by level.
@@ -129,6 +134,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
+Shop: Cameron tries the new shop (P) and says what should be different. The item names are placeholders.
 Changing keys: Cameron tries it (Controls in the menu) and says if swapping a key that is taken feels right.
 Suggested ability to level: Cameron looks at the gold plus in the bar and says if an order is wrong. The orders are Claude's picks.
 Bot champions: Cameron tries picking them in the lobby.
@@ -431,6 +437,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-02: The shop looks and works more like League: Recommended, Basic, Epic and Legendary tabs, a box to find an item, buttons for each stat, and the tree of parts on the right. A click picks an item, a right click or double click buys it. Every item has a name now, League's own where it does much the same. The item slots are bigger, and pointing at one shows all it does
 - 2027-01-02: Everything from main is in this branch: Clug's items built from parts, mana, magic damage, the target frame, Tarot's new kit and bots that shop. The HP bars show mana, Rook and Jerry's new kit cost mana. Music, chromas, style 5 and style 2 for Tarot and Teleport stay. Tarot's Chariot, Tower and Hanged Man have no style 2 drawing yet
 - 2027-01-02: A basic attack on a monster no longer shows you to the other team. Attacking the dragon, baron or a camp did, for a second each time, on the street and on the small map, from any distance. Attacking a champion, a tower or from smoke still does (`shows()` in `engine.js`, `test/hidden.js`)
 - 2027-01-02: Every key can be changed under Controls, side mouse buttons too, and the browser remembers it. A key that is taken swaps
