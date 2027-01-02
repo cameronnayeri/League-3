@@ -592,7 +592,7 @@ function loadMap(p, cache = {}) {
     .sort((a, b) => b.y - b.x - (a.y - a.x));
   const mine = { small: [0, 0], buff: [0, 0] };
   m.camps
-    .map(c => Object.assign(T(c), { type: c.type, r: c.r, orbit: c.orbit, g: c.g }))
+    .map(c => Object.assign(T(c), { type: c.type, r: c.r, orbit: c.orbit, g: c.g, who: c.who }))
     .sort(
       (a, b) =>
         Math.min(dist(a, M.spawn0), dist(a, M.spawn1)) - Math.min(dist(b, M.spawn0), dist(b, M.spawn1)) || a.x - b.x
