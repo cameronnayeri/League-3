@@ -20,7 +20,7 @@ const { STATES } = require('../public/target.js')({});
   ok('a slow with how strong it is and how long it lasts', has('slow') && has('slow').n === 40 && has('slow').t === 2);
   ok('stuns, fears, buffs and the rest', ['stun', 'ignite', 'fear', 'weak', 'baron'].every(has), c.fx.map(q => q.s).join());
   ok('the move speed is the one right now', c.st.ms < before, c.st.ms, before);
-  t.force = 2; t.forceT = 3; ok('their own stacks, like over the ability bar', Net.card(w, t).fx.some(q => q.a === 'passive' && q.n === 2));
+  u.force = 2; u.forceT = 3; ok('their own stacks, like over the ability bar', Net.card(w, u).fx.some(q => q.a === 'passive' && q.n === 2));
   const secret = JSON.stringify(Net.card(w, t)); ok('not their gold or cooldowns', !/gold|"cd"/.test(secret));
   const b = Net.card(w, w.units.find(q => q.type === 'tower')); ok('a tower has no items, score or move speed', !b.it && !b.sc && b.st.ms == null && b.st.ad > 0);
   w.nextWave = 0; for (let i = 0; i < 1200 && !w.units.some(q => q.kind === 'minion'); i++) w.tick(); const m = w.units.find(q => q.kind === 'minion'); ok('a minion too', m && Net.card(w, m).st.ms > 0 && Net.card(w, m).st.ad > 0);

@@ -663,6 +663,8 @@ function rockTimes() {
   rocky.seen = now;
   rocky.t = w.t;
 }
+/* Eon's loaded star has no recordings of its own yet: it leaves like his Q and lands like his mark */
+const EONS = { eonbig: 'eonq', eonbighit: 'eonpop', eonrhit: 'eonqhit' };
 const BEEB = { bbhit: 'bbcrack', bbhome: 'bbcrack', bbthru: 'bbcrack', bbbonk: 'bbcrack', bbswing: 'bbrush', bbtoss: 'bbrush', bbcall: 'bbrush', bbdive: 'bbrush', bbrip: 'bbrush', bbpull: 'bbrush', bbland: 'thump', bbslam: 'thump', bbgo: 'bbrush', bbrocket: 'bbcrack', bbboom: 'bboom', bbcatch: 'thump', bbwind: 'none', bbcut: 'none', bbmark: 'none', bbnew: 'none', bbtwo: 'bbtwo' };
 // Roamer's, Cameron's mixes from the sound board. Those that say none play from roamHeard or from fx/roamer.js
 const ROAM = { roamcall: 'none', roamcats: 'rq', roamcathit: 'none', roamshake: 'none', roamquake: 'rw', roamspot: 'none', roamspotoff: 'none', roamticket: 'rthrow', roamgo: 'rback', roamcome: 'none', roamlamp: 'rthrow', roamtake: 'rback', roamlost: 'rgone', roamchain: 'none', roambind: 'none' };
@@ -685,7 +687,7 @@ const drunkHeard = e => {
 const DRUNKUP = { q: 'dqup', e: 'deup', ult: 'drup' }; // her wind ups, by the move that starts
 let mewed = 0; // the last pitch of the mew in his attack, in half tones, so the next one is always clearly different
 const mew = () => (mewed = ((mewed + 7 + Math.random() * 6) % 10) - 5);
-const climb = u => (u.key === 'drunk' ? 1 : 1 + (u.force || 0) * .012); // Drunk's force is Tipsy, and that has its own hiccup
+const climb = u => (u.key === 'drunk' || u.key === 'eon' ? 1 : 1 + (u.force || 0) * .012); // Drunk's force is Tipsy, and that has its own hiccup
 const said = u => (Cast.LIST[u.key] || {}).snd || {}; // the sounds of someone from champs.js
 // stand in sounds until there are recordings
 const SUMMON = { ignite: 'ignite', heal: 'buff', barrier: 'counter', exhaust: 'dust', cleanse: 'hop', teleport: 'recall' };
@@ -944,7 +946,7 @@ function react(e) {
       if (e.u.key === 'drunk' && DRUNKUP[e.s]) S(DRUNKUP[e.s], e.u);
       if (e.u.key === 'boulder' && BOULDUP[e.s]) S(BOULDUP[e.s], e.u);
       return;
-    /* your own hits are louder than everyone else's, and Eon's shots climb a little in pitch with his star power */
+    /* your own hits are louder than everyone else's, and some climb a little in pitch with their stacks */
     case 'loose':
       if (W3 && e.u.key === 'crow') W3.crowKit.basic('loose', e, mine, S);
       else S(said(e.u).loose, e.u, climb(e.u), mine ? 1 : .55);
@@ -1011,6 +1013,7 @@ function react(e) {
             (e.u.key === 'ike' && IKE[e.s]) ||
             (e.u.key === 'clobber' && clobSound(e)) ||
             (e.u.key === 'snorkel' && snorkSound(e)) ||
+            (e.u.key === 'eon' && EONS[e.s]) ||
             (e.u.key === 'beebo' && BEEB[e.s]) ||
             (e.u.key === 'drunk' && drunkSound(e)) ||
             (e.u.key === 'roamer' && ROAM[e.s]) ||
@@ -3965,7 +3968,7 @@ function feet(u, x, y, t) {
     pen.st('#a877ff', 4, [6, 5]);
   }
   /* feared: a purple ring, with scared() over their head. Charmed is the heart of fx/charmed.js */
-  if (u.marks) {
+  if (u.marks && !(W3 && W3.off('eon', 'mark'))) {
     pen.circ(x, y, r + 34, 30);
     pen.st('#9be8ff', 4);
     for (let i = 0; i < 3; i++) {

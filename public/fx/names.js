@@ -105,7 +105,10 @@ rows('crow', 'E', [['Rook roll', 'Dust where she pushes off, thin arcs over her 
     ['Bow release flash', 'The flash at the bow when a normal arrow leaves.', p => p.send({ k: 'loose', u: p.u }), { foe, far: 450, lasts: 1, zoom: .5 }],
     ['Eon arrow', 'The glowing arrow of his basic attack and its trail.', shot, { foe, far: 540, lasts: 1.6 }],
     ['Eon arrow hit', 'The splash of light where the arrow lands.', p => p.send({ k: 'struck', u: p.u, t: p.foe }), { foe, far: 330, lasts: 1, zoom: .6 }]]);
-  E('Passive', [['Star power', 'Attack speed from landing abilities.', 'It has no effect of its own. His bow flash and the light it gathers only get a little bigger with it.']]);
+  const load = u => { u.force = 1; u.forceT = 4; };
+  E('Passive', [
+    ['Star loaded', 'A star burns on his bow after he lands an ability.', p => p.hold(2, () => load(p.u)), { foe, far: 450, lasts: 2.2, zoom: .5 }],
+    ['Loaded attack', 'The next basic attack fires the star, in gold.', p => { load(p.u); p.hit(); p.at(.55, p.stop); }, { foe, far: 540, lasts: 1.6 }]]);
   E('Q', [
     ['Star shot flash', 'The wide flash at the bow when Star shot leaves.', p => { p.move('q', .1); p.at(.1, () => p.show('eonq')); }, { foe, far: 450, lasts: 1, zoom: .5 }],
     ['Star shot', 'The long glowing bolt with strands of light.', p => p.cast('q'), { foe, far: 900, lasts: 1.6 }],
@@ -113,8 +116,8 @@ rows('crow', 'E', [['Rook roll', 'Dust where she pushes off, thin arcs over her 
   E('W', [
     ['Falling star', 'The slow glowing orb with a star in it, and its trail.', p => p.cast('w'), { foe, far: 900, lasts: 1.8 }],
     ['Falling star hit', 'The flash where the orb lands.', p => p.show('eonwhit', { v: 'spark', ...on(p.foe) }), { foe, far: 330, lasts: 1, zoom: .6 }],
-    ['Star mark', 'The blue ring with three circling dots under a marked enemy.', p => p.hold(2.4, () => { p.foe.marks = { by: null, left: 1 }; }), { foe, far: 330, lasts: 2.8, zoom: .7 }],
-    ['Star mark pop', 'The blue ring that bursts out when he hits a marked enemy.', p => p.show('eonpop', { v: 'ring', ...on(p.foe), r: 130, tint: '#9be8ff' }), { foe, far: 330, lasts: 1, zoom: .7 }]]);
+    ['Star mark', 'Three broken pieces of the star circle a marked enemy.', p => p.hold(2.4, () => { p.foe.marks = { by: null, left: 1 }; }), { foe, far: 330, lasts: 2.8, zoom: .7 }],
+    ['Star mark pop', 'The pieces slam together and light goes up when he hits a marked enemy.', p => p.show('eonpop', { v: 'ring', ...on(p.foe), r: 130, tint: '#9be8ff' }), { foe, far: 330, lasts: 1, zoom: .7 }]]);
   E('E', [['Starstep', 'Sparks where he leaves and where he arrives when he jumps.', p => p.cast('e'), { foe, far: 600, lasts: 1.6 }]]);
   E('R', [['Bow of light', 'The wide bow shaped wave that crosses the whole map.', p => p.cast('r'), { foe, far: 700, lasts: 2.4 }]]); }
 

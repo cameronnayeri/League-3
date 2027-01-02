@@ -1831,6 +1831,7 @@ function World(mapSettings, opt = {}) {
       crit = 1;
       raw *= (rules.crit + (src.eff.sharp ? src.eff.sharp.by : 0)) / 100;
     }
+    if (o.more) raw += o.more; // comes on top in the same hit, and never crits (Eon's star)
     let d = (raw * 100) / (100 + (o.pure ? 0 : stops(src, t, isMagic(src, o))));
     if (src && src.kind === 'champ' && src.power && o.spell) {
       d *= (((src.power * rules.spell) / 100) * (src.def.spx || 100)) / 100;
@@ -3879,7 +3880,7 @@ function World(mapSettings, opt = {}) {
       f: t,
       v: u.def.shot,
       land(q) {
-        damage(u, q, d, { basic: 1 });
+        damage(u, q, d, { basic: 1, more: shot.more });
         if (H.landed) told(u, 'a', () => H.landed(u, q, d, shot));
         emit('struck', { u, t: q });
         if (u.buffs.ember && q.kind !== 'building') {

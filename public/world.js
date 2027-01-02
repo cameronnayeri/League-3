@@ -1221,7 +1221,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const scale = (u.sz || 1) * (u.hit < .1 ? 1.05 : 1);
     /* drawing the bow, letting go, and the push back from it */
     const ranged = Cast.LIST[u.key] && u.def && u.def.shot;
-    if (u.wind && ranged && styled(u.key) && !u.prop) {
+    if (u.wind && ranged && styled(u.key) && !u.prop && !env.off(u.key, 'gather')) {
       FX.gather(
         [x + u.fx * 44, y + u.fy * 44, 112 + z],
         clamp(u.wind.t / u.wind.d, 0, 1),
@@ -1278,6 +1278,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
                 ? { handR: null, foreR: null } // his right fist, for the charge of his E in fx/clobber-cel.js
               : m.kind === 'asset' && u.key === 'ike'
                 ? { handR: null } // his free hand, for the heart in fx/ike-cel.js
+              : m.kind === 'asset' && u.key === 'eon'
+                ? { bow: null } // where his attacks leave and his star sits, for fx/eon-cel.js
               : m.kind === 'asset' && u.key === 'crow'
                 ? { muzzle: null, breech: null, barrel: null, six: null, sixload: null, perch: null } // where her repeater fires, and her pistol, where the shells fly out (fx/crow-cel.js) and where her bird sits (fx/crow-bird.js)
               : m.kind === 'asset' && L.shot === 'booze'
@@ -2610,6 +2612,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     },
     styles: env.styleTest, // the style test in the Workshop
     paintTools: env.paintTools, // what the library of themes draws with, see fx/themes.js
+    off: env.off,
     restyled: env.restyled, // every ability in another style, see fx/restyle.js
     off: env.off,
     styleSwitch: env.styleSwitch,
