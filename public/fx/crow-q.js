@@ -60,15 +60,14 @@
   const burning = (u, items, dt, left = '' /* '2': the revolver in her left hand */) => {
     const s = env.ST.get(u.id), her = s && !u.dead && s.drawn && items.includes(s.drawn) ? s.drawn : null, tip = her && s.tips && s.tips[left ? 'six2' : Crow.six(u) ? 'six' : 'barrel'], id = u.id + left;
     let g = guns.get(id);
-    /* the gun made of light burns a little as long as she has it (revolver in blue flame, D.Gray-man), and fully in Q */
-    const low = left && Crow.two(u) && !(u.crP > 0);
-    if (!tip || !(u.crPT > 0 || low)) { if (g) guns.delete(id), g.over = 1; return; }
+    /* the gun made of light burns in Q only, like the other one (Cameron) */
+    if (!tip || !(u.crPT > 0)) { if (g) guns.delete(id), g.over = 1; return; }
     if (!g) guns.set(id, g = { at: tip.slice(), lean: [0, 0], due: 0, n: 0, lit: 0 });
     /* how fast the gun moves, smoothed: the flames lean the other way */
     for (const i of [0, 1]) { const v = clamp((tip[i] - g.at[i]) / Math.max(dt, .004), -420, 420); g.lean[i] += (-v / 420 * .8 - g.lean[i]) * Math.min(1, dt * 9); }
     g.at = tip.slice();
     g.seen = env.NOW;
-    const hot = u.crP > 0 || low, size = F('cg.size') * (low ? .62 : 1);
+    const hot = u.crP > 0, size = F('cg.size');
     /* from the muzzle back along the barrel */
     const load = Crow.six(u) && s.tips['sixload' + left], back = load ? [0, 1, 2].map(i => (load[i] - tip[i]) * .62) : [-u.fx * 15, -u.fy * 15, 0];
     if (hot) g.fire = tip.slice(), g.back = back; // going out they stay where they were, or they swing over her when she spins the gun
@@ -80,10 +79,10 @@
       flame(1, 1); flame(0, .12);
     }
     if (!hot) g.lit = 0;
-    if (hot && size > 0) env.light({ x: tip[0], y: tip[1], z: tip[2], r: 190, color: left ? '#3f8cff' : '#ff6a1e', power: F('cg.light') * (low ? .5 : 1) * (.85 + .15 * Math.sin(env.NOW * 31) * Math.sin(env.NOW * 17)) });
+    if (hot && size > 0) env.light({ x: tip[0], y: tip[1], z: tip[2], r: 190, color: left ? '#3f8cff' : '#ff6a1e', power: F('cg.light') * (.85 + .15 * Math.sin(env.NOW * 31) * Math.sin(env.NOW * 17)) });
     const smoke = F('cg.smoke');
     g.due -= dt;
-    if (smoke > 0 && g.due <= 0 && !low) { g.due = FUME; const big = g.n++ % 2; env.drawn({ name: left ? 'crowsfume' : 'crowpfume', big, quick: 1, x: tip[0] + back[0] * .4 + rnd(-6, 6), y: tip[1] + back[1] * .4, z: tip[2] + (hot ? 16 * size : 2), dx: 1, dy: 0, near: 10, size: smoke * (hot ? 1 : .8) * rnd(.95, 1.4) }); }
+    if (smoke > 0 && g.due <= 0) { g.due = FUME; const big = g.n++ % 2; env.drawn({ name: left ? 'crowsfume' : 'crowpfume', big, quick: 1, x: tip[0] + back[0] * .4 + rnd(-6, 6), y: tip[1] + back[1] * .4, z: tip[2] + (hot ? 16 * size : 2), dx: 1, dy: 0, near: 10, size: smoke * (hot ? 1 : .8) * rnd(.95, 1.4) }); }
   };
 
   const drawnElse = () => env.styleSwitch && env.styleSwitch.mode() !== 'now';

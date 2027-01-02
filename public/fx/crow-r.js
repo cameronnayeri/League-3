@@ -59,9 +59,9 @@
 
   /* the gun made of light in her left hand: its middle, and the way it points. It is remembered for the moment it goes */
   const lights = new Map(), second = u => { const s = env.ST.get(u.id), a = s && s.tips && s.tips.sixload2, b = s && s.tips && s.tips.six2, [x, y] = pos(u); if (!a || !b || Math.hypot(b[0] - x, b[1] - y) > 220) return null; const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy); return { at: a.map((v, i) => v + (b[i] - v) * .45), way: l > 12 ? [dx / l, dy / l] : [u.fx, u.fy] }; };
-  /* strands of light weave it together, and at the end it goes out like a flame in one breath */
+  /* strands of light weave it together, and at the end it comes apart into them again */
   const comes = u => show('crowsform', { x: 0, y: 0, z: 0, turn: 1, near: 60, size: .85, at: () => { if (u.dead) return false; const q = second(u); return q && { x: q.at[0], y: q.at[1], z: q.at[2], b: TAIL(P.along(...q.way)) }; } });
-  const goes = u => { const q = lights.get(u.id); lights.delete(u.id); if (!q || u.dead || env.NOW - q.t > .5) return; const [x, y, z] = q.at; show('crowsgone', { x, y, z, dx: q.way[0] < 0 ? -1 : 1, near: 60, size: .85 }); env.light({ x, y, z, r: 260, color: BLUE, power: 1.2 }); };
+  const goes = u => { const q = lights.get(u.id); lights.delete(u.id); if (!q || u.dead || env.NOW - q.t > .5) return; const [x, y, z] = q.at; show('crowsgone', { x, y, z, dx: q.way[0], dy: q.way[1], turn: 1, near: 60, size: .85 }); env.light({ x, y, z, r: 260, color: BLUE, power: 1.2 }); };
 
   /* the round: a case of brass and a blue bullet in it, both along z, with flat sides */
   const ROUND = (() => { const N = 8, body = rows => { const S = []; for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < N; i++) { const a = i / N * 6.2832, b = (i + 1) / N * 6.2832, m = (a + b) / 2, [z0, r0] = rows[j], [z1, r1] = rows[j + 1], l = Math.hypot(z1 - z0, r0 - r1) || 1; S.push({ P: [[Math.cos(a) * r0, Math.sin(a) * r0, z0], [Math.cos(b) * r0, Math.sin(b) * r0, z0], [Math.cos(b) * r1, Math.sin(b) * r1, z1], [Math.cos(a) * r1, Math.sin(a) * r1, z1]], n: [Math.cos(m) * (z1 - z0) / l, Math.sin(m) * (z1 - z0) / l, (r0 - r1) / l] }); } return S; };

@@ -1,16 +1,17 @@
 /* Rook's shots, drawn again on January 2, 2027 after Cameron found the first ones too thin. They are made with the generators of the particle studio (kit.js, studio/muzzle.js, star.js, comet.js, pierce.js, sparkhit.js),
    because that look is what Cameron wants. Numbers as on the second page of gun clips.
-     crowyfla, flb, flc    her own gun goes off: a torn flash that shoots on as bars (1, and 14, Devil May Cry), one that leaves a small cloud (2), a star that breaks (3)
-     crowybolt             the bullet: thick and round in front (23, Blue Archive), with a tail that tears into orange and dark scraps (5)
-     crowytrail            splinters along the way it took (24, Fate/strange Fake) and one pale ribbon that curled round it (14)
-     crowyhita             the hit: it stands flat against them, then long blades come out behind (6)
-     crowyhitb             the same moment as a burst of long blades. It opens from the middle and the blades bend as they leave (29, Solo Leveling, and 33, Sword Art Online II)
-     crowyhitc             a small lopsided fan of sparks, for minions (7, and 31, Fate/strange Fake, and 34, Sword Art Online II)
-     crowp...              the same for the quick shots of her Q, hotter, and the flash is shorter and fatter (36, Devil May Cry)
-     crow...               the gun made of light. Its flash falls apart into wisps (8, and 40, D.Gray-man), the shot is a white drop with strands blown back off it (11, and 57, Bleach),
+     crowpfla, flb, flc    the quick shots of her Q, the strong look: two torn flashes that shoot on as bars (1, and 14 and 36, Devil May Cry), a star that breaks (3)
+     crowpbolt             the bullet: thick and round in front (23, Blue Archive), with a tail that tears into orange and dark scraps (5)
+     crowptrail            splinters along the way it took (24, Fate/strange Fake) and one pale ribbon that curled round it (14)
+     crowphita             the hit: it stands flat against them, then long blades come out behind (6)
+     crowphitb             the same moment as a burst of long blades. It opens from the middle and the blades bend as they leave (29, Solo Leveling, and 33, Sword Art Online II)
+     crowphitc             a small lopsided fan of sparks, for minions (7, and 31, Fate/strange Fake, and 34, Sword Art Online II)
+     crow...               the gun made of light while Q is on. Its flash falls apart into wisps (8, and 40, D.Gray-man), the shot is a white drop with strands blown back off it (11, and 57, Bleach),
                            the strands stay in the air as pieces of ribbon (10), and the hit is a needle out of their back (13) or a storm of curved shards (56, Bleach)
+     crowy..., crowb...    her basic attack without Q, yellow and blue: fl, bolt, trail, hit. The plain versions of the same clips, because the strong ones were too much for every shot:
+                           one tongue (1), a drop with one tail (23), a line that breaks into dashes (24) and a few straight lines out of their back (6 and 13)
      crowsform             that gun comes: strands weave in from all sides and close on it (42, Guilty Crown, and 41, Soul Eater)
-     crowsgone             and goes: the light leans over, tears off and is gone (52, Solo Leveling)
+     crowsgone             and goes: the same backwards, it comes apart into its strands
    Everything points to the right, the game turns it. The muzzle, the tip of the bullet and the spot that is hit are at 0, 0 */
 const SHOT = {}, preset = (key, name) => GENS[key].presets.find(p => p.name === name).set;
 const gunFx = (id, key, name, set) => SHOT[id] ||= Studio.make(key, { ...preset(key, name), ...set, angle: 0 });
@@ -102,19 +103,33 @@ function crowsform(d) {
   if (e >= 0 && e < 8) { const long = [-20, 24, 52, 58][e] ?? 60, h = [9, 13, 12, 9.5, 7, 5, 3.4, 2][e], bar = ink([[long + (e > 1 && e < 5 ? 26 - e * 3 : 0), 1, .03], [long * .4, h, .02], [-34, h * .9, .04], [-52, -h * 1.6, .05], [-30, -h * .7, .02], [long * .3, -h * .55, .03]]), b = e > 2 ? round(4 + e * 3, -h - 13 + e * 2, 15 + e * 1.6, { seed: 4, nicks: 2 }) : null, f = b ? cut(bar, b) : bar; L.push({ col: GHOST.mid, f, glow: GHOST.glowCol }); if (e < 5) L.push({ col: GHOST.light, f: (x, y) => f(x - 1, y - 1) + 2.4, glow: GHOST.glowCol }); }
   return L;
 }
-/* one flame on the gun: it stands up, leans over to the back, tears off and is gone. The tongue is one thick curve, a small one beside it goes first */
-function crowsgone(d) {
-  const k = d / 10, lean = .95 * k ** .8, rise = 74 * k ** 1.5, tall = [46, 74, 88, 92, 90, 84, 74, 60, 46, 30, 16][d] || 8, fat = [13, 19, 20, 18.5, 16.5, 14, 11.5, 9, 6.5, 4.2, 2.4][d] || 1, L = [];
-  const tongue = (x0, t, w, a0, sd) => along(20, u => { const a = a0 + lean * u * 1.3 + .22 * Math.sin(u * 6 - d * .9 + sd), r = t * u; return [x0 - Math.sin(a) * r - rise * .5, rise + Math.cos(a) * r, w * (u < .25 ? mix(d > 4 ? .15 : .9, 1, u / .25) : ((1 - u) / .75) ** .85) * (1 + .18 * Math.sin(u * 9 - d * 1.4 + sd))]; });
-  const big = tongue(8, tall, fat, .05, 0), small = tongue(-22, tall * .55, fat * .55 * (1 - k), .2, 2), bed = d < 4 ? [[-46, -2, 3], [-20, 1, 11 - d * 2.4], [10, 1, 13 - d * 2.6], [46, -1, 7 - d * 2]] : null;
-  const body = (m, less) => melt([line(thin(big, m, less)), ...(d < 6 ? [line(thin(small, m, less))] : []), ...(bed ? [line(thin(bed, m, less))] : [])], 9);
-  L.push({ col: GHOST.dark, f: shift(body(1.2, 0), 2.5, -1), glow: GHOST.glowCol2 }); if (d < 9) L.push({ col: GHOST.mid, f: body(1, 0), glow: GHOST.glowCol }); if (d < 7) L.push({ col: GHOST.light, f: shift(body(.56, d * .25), 1, -3), glow: GHOST.glowCol });
-  const S = [[-34, 40, -5, 4.4, 2], [-10, 84, -7, 3.6, 3], [22, 46, -2, 3, 1]].map(([x, y, v, r, t]) => { const e = d - t; return e < 0 || e > 6 ? () => FAR : line(leaf(x + v * e, y + 8 * e, x + v * e - 7, y + 8 * e + 14, r * (1 - e / 7))); }); L.push({ col: GHOST.mid, f: any(S), glow: GHOST.glowCol });
-  return L;
-}
+/* and the same backwards: the bar of light comes apart into its strands. No flame, because she only burns in Q */
+const crowsgone = d => crowsform(9 - d);
 
-const Sun = shots('y', SUN), Hot = shots('p', FIRE);
-const crowyfla = Sun.bars, crowyflb = Sun.cloud, crowyflc = Sun.star, crowybolt = Sun.bolt, crowyhita = Sun.hita, crowyhitb = burst(SUN), crowyhitc = Sun.hitc, crowytrail = splinters({ ...SUN, pale: '#fff1cf' });
+/* ---------- her basic attack: one small simple shape for each part, so it stays quiet when she shoots all day (Cameron, January 2) ---------- */
+/* hit: straight lines out of their back and nothing else. [side, lean, where its foot is, how long, half as wide, when it sets out, when it is gone]. One leads, the others are shorter and all differ */
+const LINES = [[2, .02, 6, 112, 5.6, 0, 6], [-13, -.13, 14, 72, 4, 0, 5], [15, .17, 2, 58, 3.4, 1, 6], [-24, -.3, 4, 34, 2.6, 1, 5], [27, .36, 12, 26, 2.2, 0, 3]];
+const calm = C => {
+  const lines = (d, k) => any(LINES.map(([y, a, x, l, w, t0, end]) => { const e = (d - t0) / (end - t0); if (e < 0 || e >= 1) return () => FAR; const c = Math.cos(a), n = Math.sin(a), out = 1 - (1 - Math.min(1, e * 1.5 + .55)) ** 2, r0 = x + l * .95 * e ** 1.3, r1 = x + l * out * (1 + .12 * e); return line(leaf(c * r0, y + n * r0, c * r1, y + n * r1, w * (1 - e * .6) * k, { at: .3, foot: .25 })); }));
+  const hit = d => { const L = [{ col: C.dark, f: shift(lines(d, 1.3), -1, -1.6), glow: C.glowCol2 }, { col: C.mid, f: lines(d, .95), glow: C.glowCol }];
+    /* the bullet stands flat against them for two drawings */
+    if (d < 2) { const flat = k => ink([[6 * k, 2, .02], [-3, [22, 27][d] * k, .05], [-7 * k, 0, .02], [-2, [-19, -24][d] * k, .05]]); L.push({ col: C.mid, f: flat([1, .7][d]), glow: C.glowCol }, { col: C.light, f: flat([.62, .36][d]), glow: C.glowCol }); }
+    if (d < 4) L.push({ col: C.light, f: lines(d, .42), glow: C.glowCol }); return L; };
+  /* one tongue out of the muzzle with a short spike on each side, gone in five drawings. It is eaten from the gun on */
+  const fla = d => { const from = [0, 0, 16, 40, 62][d], to = [44, 74, 84, 92, 98][d], w = [11, 12, 8, 4.6, 2.4][d], side = [16, 27, 31, 0, 0][d];
+    const f = k => any([line(leaf(from, 0, from + (to - from) * (k < .7 ? .8 : 1), 1.5, w * k, { at: .36, foot: .3 })), ...(side ? [line(leaf(from * .6 + 3, 2, side, side * .62, w * .34 * k)), line(leaf(from * .6 + 5, -2, side * .8, -side * .5, w * .28 * k))] : [])]);
+    const L = [{ col: C.dark, f: shift(f(1.25), -1.5, -1.5), glow: C.glowCol2 }, { col: C.mid, f: f(1), glow: C.glowCol }]; if (d < 3) L.push({ col: C.light, f: f(.55), glow: C.glowCol }); return L; };
+  /* the bullet: one drop with one thin tail */
+  const bolt = d => { const t = d / 4 * TAU, drop = k => ink([[3, 0, -.05], [-8, 7.5 * k, -.04], [-44, 4 * k, .02], [-112 * (k > 1 ? 1 : k), 2 * Math.sin(t), 0], [-44, -4 * k, .02], [-8, -7.5 * k, -.04]]);
+    return [{ col: C.dark, f: shift(drop(1.3), -3, -1), glow: C.glowCol2 }, { col: C.mid, f: drop(1), glow: C.glowCol }, { col: C.light, f: shift(drop(.55), -1, .4), glow: C.glowCol }]; };
+  /* one thin line that breaks into a few dashes. More is left toward the far end */
+  const DASH = [[-240, 120, 3], [-110, 74, 4], [-24, 128, 5], [116, 52, 5], [178, 66, 6]];
+  const trail = d => { const f = (k, m) => any(DASH.map(([x, l, end]) => { const e = d / end; return e >= 1 ? () => FAR : line(leaf(x + l * .8 * e, 0, x + l, 0, (2.6 + x / 240 * .9) * (1 - e * .6) * k, { at: .6, foot: .2 })); }).concat(d < 1 ? [line(along(30, u => [(u - .5) * WAY, 0, (1 + 1.6 * u) * k * Math.min(1, u * 8, (1 - u) * 8)]))] : []));
+    return [{ col: C.dark, f: shift(f(1.35), 0, -.8), glow: C.glowCol2 }, { col: C.mid, f: f(.9), glow: C.glowCol }]; };
+  return { hit, fla, bolt, trail };
+};
+const SunLow = calm(SUN), GhostLow = calm(GHOST), Hot = shots('p', FIRE);
+const crowyfl = SunLow.fla, crowybolt = SunLow.bolt, crowytrail = SunLow.trail, crowyhit = SunLow.hit, crowbfl = GhostLow.fla, crowbbolt = GhostLow.bolt, crowbtrail = GhostLow.trail, crowbhit = GhostLow.hit;
 /* close and rough: shorter, much wider, and the bars come out of both sides */
 const crowpfla = d => put(gunFx('pa', 'muzzle', 'Speed bars', { ...FIRE, long: 150, wide: 78, hand: 46, spikes: 6, spike: 130, spread: 60, pull: 12, grow: 2, eat: 3, last: 5, seed: 9, scraps: 7, scrapSize: 140 }), d + 1);
 const crowpflb = d => put(gunFx('pb', 'muzzle', 'Speed bars', { ...FIRE, long: 165, wide: 66, hand: 40, spikes: 5, spike: 140, spread: 70, pull: 13, grow: 2, eat: 3, last: 5, seed: 14, scraps: 7, scrapSize: 140 }), d + 1);

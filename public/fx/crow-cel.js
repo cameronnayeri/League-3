@@ -4,9 +4,9 @@
    The empty shells are bodies in the room, made with the tools of stone.js: they tumble out of the gun, bounce, lie on the street for a moment and sink into it. How a style file works: restyle.js */
 (window.Restyle ||= {})['crow-cel'] = D => {
 const { env } = D, { spin, ONE } = env.stone, BLUE = '#3f8cff', HOT = '#ff5a1e', GOLD = '#ffb81f', WAY = 500 /* how long the drawing of the trail is */, FLASHES = ['crowfla', 'crowflb', 'crowflc'], HITS = ['crowhita', 'crowhitb', 'crowhitc' /* a small one, for minions */];
-/* three sets of drawings. Her own gun is yellow, reddish orange for the quick shots of her second Q. The gun made of light in her left hand is blue, and so is her first Q */
-const TINT = { blue: ['crow', BLUE], gold: ['crowy', GOLD], hot: ['crowp', HOT] }, as = (name, tint) => name.replace('crow', TINT[tint][0]), fired = new Map() /* champion: what her last bullet came out of, and when it was last seen */;
-env.drawnFor('crow', [...[...FLASHES, ...HITS, 'crowbolt', 'crowtrail'].flatMap(n => Object.keys(TINT).map(t => as(n, t))), 'crowsmoke', 'crowwisp', 'crowqbolt', 'crowqhit', 'crowqarc', 'crowqring', 'crowpush', 'crowskid', 'crowwhirl'], { style: 'cel' }); env.stone.ask();
+/* two strong sets of drawings for Q: reddish orange for the quick shots, blue for her first Q and for the gun made of light in her left hand. Without Q her basic attack is plain and small, yellow and pale blue (CALM) */
+const TINT = { blue: ['crow', BLUE], hot: ['crowp', HOT], gold: ['crowy', GOLD], ghost: ['crowb', BLUE] }, CALM = { gold: 1, ghost: 1 }, as = (name, tint) => name.replace('crow', TINT[tint][0]), fired = new Map() /* champion: what her last bullet came out of, and when it was last seen */;
+env.drawnFor('crow', [...[...FLASHES, ...HITS, 'crowbolt', 'crowtrail'].flatMap(n => ['blue', 'hot'].map(t => as(n, t))), ...['crowfl', 'crowbolt', 'crowtrail', 'crowhit'].flatMap(n => Object.keys(CALM).map(t => as(n, t))), 'crowsmoke', 'crowwisp', 'crowqbolt', 'crowqhit', 'crowqarc', 'crowqring', 'crowpush', 'crowskid', 'crowwhirl'], { style: 'cel' }); env.stone.ask();
 const show = (name, o) => env.drawn({ name, quick: 1, dx: 1, dy: 0, ...o }), rnd = (a, b) => a + Math.random() * (b - a), pos = t => (env.POS && env.POS(t)) || [t.x, t.y];
 /* a spot on her gun, as it was in the last picture. Without one (she is not on the screen yet) about where it would be */
 const gun = (u, k, dx, dy, two) => { const [x, y] = pos(u), s = env.ST.get(u.id), p = s && s.tips && s.tips[Crow.six(u) ? { muzzle: 'six', barrel: 'six', breech: 'sixload' }[k] + (two ? '2' : '') : k]; return p && Math.hypot(p[0] - x, p[1] - y) < 220 ? p.slice() : k === 'muzzle' ? [x + dx * 105, y + dy * 105, 105] : [x + dx * 30 - dy * 8, y + dy * 30 + dx * 8, 105]; };
@@ -37,9 +37,9 @@ function roll(q, dt) {
 /* ---------- what both of her shots share ---------- */
 /* the gun goes off: flash, light, smoke that leans away from her, and the empty shell */
 function bang(u, [x, y, z], dx, dy, size, tint) {
-  const k = next('flash' + tint, 3), name = FLASHES[k]; show(as(name, tint), { x, y, z, dx, dy, turn: 1, near: 50, size }); env.light({ x: x + dx * 30, y: y + dy * 30, z: 90, r: 330, color: TINT[tint][1], power: 1.3 });
-  /* the gun of light leaves wisps, and one of the yellow flashes has a cloud of its own */
-  if (tint !== 'blue' && !(tint === 'gold' && k === 1)) wait(.06, () => show('crowsmoke', { x, y, z: z - 6, dx: dx < 0 ? -1 : 1, size: .6, near: 20 }));
+  const calm = CALM[tint], name = calm ? 'crowfl' : FLASHES[next('flash' + tint, 3)]; show(as(name, tint), { x, y, z, dx, dy, turn: 1, near: 50, size }); env.light({ x: x + dx * 30, y: y + dy * 30, z: 90, r: calm ? 200 : 330, color: TINT[tint][1], power: calm ? .6 : 1.3 });
+  /* the gun of light leaves wisps, and a plain shot has no smoke */
+  if (tint === 'hot') wait(.06, () => show('crowsmoke', { x, y, z: z - 6, dx: dx < 0 ? -1 : 1, size: .6, near: 20 }));
   if (tint !== 'hot' /* a revolver keeps its shells */ && u && typeof u === 'object' && !Crow.six(u)) wait(.1, () => eject(u, dx, dy)); }
 /* what flies, from q.gun to q.end, wherever that is by now. long: how long its drawing is. It is never longer than its way */
 function flies(q, name, long, size = 1) { const [x, y, z] = q.gun; q.on = true; q.end = q.gun; show(name, { x, y, z, dx: q.dx, dy: q.dy, turn: 1, near: 30, stays: () => q.on, at: () => { if (env.NOW - q.last > .05) return false; const b = D.along(q.dx, q.dy), k = D.clamp(Math.hypot(q.end[0] - x, q.end[1] - y) / long, .25, 1); return { x: q.end[0], y: q.end[1], z: q.end[2], b: { u: b.u.map(v => v * k * size), v: b.v.map(v => v * size), dry: true } }; } }); }
@@ -64,14 +64,14 @@ return {
       const u = s.by;
       if (!q.gun) {
         const small = u && u.crPT > 0; // the pistol of her second Q: the same drawings, smaller
-        q.gun = u && typeof u === 'object' ? gun(u, small ? 'barrel' : 'muzzle', q.dx, q.dy, s.two /* out of her left hand, the new R */) : [q.x, q.y, 100]; q.long = far(q, s); q.tint = s.two ? 'blue' : small ? 'hot' : 'gold';
-        bang(u, q.gun, q.dx, q.dy, (small ? .6 : .82) * (s.two ? .85 : 1), q.tint); flies(q, as('crowbolt', q.tint), small ? 150 : 230, small ? .8 : 1); }
-      goOn(q, s); if (u && !s.two) fired.set(u.id, { tint: q.tint, t: env.NOW }); }
+        q.gun = u && typeof u === 'object' ? gun(u, small ? 'barrel' : 'muzzle', q.dx, q.dy, s.two /* out of her left hand, the new R */) : [q.x, q.y, 100]; q.long = far(q, s); q.tint = s.two ? small ? 'blue' : 'ghost' : small ? 'hot' : 'gold';
+        bang(u, q.gun, q.dx, q.dy, (small ? .74 : 1) * (s.two ? .9 : 1), q.tint); flies(q, as('crowbolt', q.tint), small ? 170 : 140, small ? .9 : 1); }
+      goOn(q, s); if (u) fired.set(u.id + (s.two ? '2' : ''), { tint: q.tint, t: env.NOW }); }
   },
   gone: { auto(q) { if (q.last6) env.crowLast.gone(q); else hangs(q, as('crowtrail', q.tint || 'gold')); } },
   basic: {
     loose() {}, // all of it starts with the bullet, which knows where it is going
-    hit(u, t, e) { if (env.crowLast && env.crowLast.takes(t)) return; const [x, y] = pos(t), [X, Y] = pos(u), l = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / l, dy = (y - Y) / l, r = Math.min(t.r || 40, 60) * .4, f = fired.get(u.id), tint = e && e.two ? 'blue' : f && env.NOW - f.t < .15 ? f.tint : u.crPT > 0 ? 'hot' : 'gold', small = t.kind === 'minion', name = HITS[small ? 2 : e && e.crit ? 1 : next('hit' + tint, 2)]; show(as(name, tint), { x: x + dx * r, y: y + dy * r, z: small ? 55 : 88, dx, dy, turn: 1, near: 130, size: (e && e.crit ? 1.25 : .9) * (small ? .9 : 1) }); env.light({ x, y, z: 80, r: 260, color: TINT[tint][1], power: .8 }); }
+    hit(u, t, e) { if (env.crowLast && env.crowLast.takes(t)) return; const [x, y] = pos(t), [X, Y] = pos(u), l = Math.hypot(x - X, y - Y) || 1, dx = (x - X) / l, dy = (y - Y) / l, r = Math.min(t.r || 40, 60) * .4, two = e && e.two, f = fired.get(u.id + (two ? '2' : '')), q = u.crPT > 0, tint = f && env.NOW - f.t < .15 ? f.tint : two ? q ? 'blue' : 'ghost' : q ? 'hot' : 'gold', calm = CALM[tint], small = t.kind === 'minion', name = calm ? 'crowhit' : HITS[small ? 2 : e && e.crit ? 1 : next('hit' + tint, 2)]; show(as(name, tint), { x: x + dx * r, y: y + dy * r, z: small ? 55 : 88, dx, dy, turn: 1, near: 130, size: (e && e.crit ? calm ? 1.35 : 1.25 : calm ? 1 : .9) * (small ? calm ? .75 : .9 : 1) }); env.light({ x, y, z: 80, r: calm ? 170 : 260, color: TINT[tint][1], power: calm ? .4 : .8 }); }
   },
   show: {
     crowq: stretch, crowqhop: stretch,
