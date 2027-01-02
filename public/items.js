@@ -173,7 +173,7 @@ const ITEMS = {
   ms1: { name: 'Tier 2 MS', ...T2, ms: 65, surefoot: { by: 25 } },
   /* ---------- to start with: tier 1, stats worth 150% of the price ---------- */
   adhpls: { name: 'Tier 1 AD HP LS', ...T1, ad: 8, hp: 80, steal: 2 },
-  aphpreg: { name: 'Tier 1 AP HP Mana regen', ...T1, ap: 16, hp: 80, breg: 17 },
+  aphpreg: { name: 'Tier 1 AP HP Mana regen', ...T1, ap: 16, hp: 75, breg: 20 },
   hpreg: { name: 'Tier 1 HP Regen', ...T1, hp: 112, hreg: 100 } };
 /* how the shop lays them out: [name, rows], up to four items a row. Once items are built from others a row is tier 1 to tier 4, and the tiers stand
    over them. While it is empty the shop says that there are no items yet */
