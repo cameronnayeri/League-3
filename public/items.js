@@ -1,6 +1,6 @@
 /* Every item in the shop: numbers, what it is built from, and the wording of what it does. Loaded before engine.js, which runs the rules.
    To retune, change numbers here (or live, under Items tier 1 to 4 in Numbers). To add an item, add a line, a picture assets/item/<key>.svg and a place in SHELVES.
-   Bots buy from plan: ['key', 'key'] in a champion's block in champs.js, in that order. Without one they buy nothing.
+   Bots buy what plan in a champion's block in champs.js says, in that order, and the parts on the way. Without one they buy nothing.
 
      tier   1 to 4. Without one it stands outside the tiers
      cost   the full price: 400 in tier 1, 1200 in tier 2, 3000 in tier 3. Whoever owns parts of it pays that much less, and it takes their slots

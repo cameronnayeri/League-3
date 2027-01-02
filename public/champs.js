@@ -19,6 +19,8 @@
              swingWay(u, a) which way a swing around direction a goes if the player did not pick a side, 1 or -1
              tied(u, key) true while another of their abilities must wait, though they can still walk: it goes off right after
              fire(u, t) a basic attack that hits at once and does everything itself (the engine has already said 'swing') | reach(u) attack range right now
+     plan    what a bot buys: six items from items.js, in this order. It buys their parts on the way. ['msar', 'msmrten'] is one of the two: the first
+             against a team that deals mostly physical damage, the second against mostly magic. An active in here needs a line in PRESS in engine.js
      ai2     for the second kind of an ability or a kit (vKind 2, see Snorkel): what differs from ai
      ai      how a bot uses it: [how to aim ('ally': at the most hurt friend in range), range (or the name of a kit number), shot speed, wind up, chance, when,
              for 'ally': use it on an enemy this close when no friend needs it]
@@ -107,6 +109,7 @@ add('clobber', { name: 'Clobber', role: 'Fighter. The longer the combo, the hard
         for (const o of live) if (o !== t && dist(o, t) > 90) { const e = dist(o, t), s = 1500 * T; tug(o, (t.x - o.x) / e * s, (t.y - o.y) / e * s); }
         while (n < num && q.t >= gone + n * K.rTime / num) { n++; for (const o of live) if (!o.dead) { hurts(u, o, dm(u, 'r') * big / num); show(u, 'flurry', { v: 'punch', x: o.x + (Math.random() - .5) * 70, y: o.y + (Math.random() - .5) * 70 }); } up(u, 1); }
         if (!down && q.t >= gone + K.rTime) { down = true; move(u, 'slam', .3); } }; } }; },
+  plan: ['hpad2', ['msar', 'msmrten'], 'hpad1', 'hpadas1', ['adar2', 'admrten1'], 'hpadhaste1'],
   snd: { wind: 'cwind', swing: 'chit' }, ai: { r: ['at', 800], q: ['at', 330], e: ['at', 430, 0, 0, .4], w: ['at', 420, 0, 0, .5, 'hurt'] },
   look: { attack: ['swing2', 'swing1'], hold: 'barrage' } }); /* swing1 and swing2 are timed for basic attacks already: quick wind up, hit at .2 s, so no snap */
 
@@ -122,6 +125,7 @@ add('eon', { name: 'Eon', role: 'Ranged. Long shots and a blink', hp: 600, hpG: 
     w(u, c) { const K = k(u); move(u, 'attack2', .25); cast(u, aim(u, c), .25, () => { show(u, 'eonw'); beam(u, 'orb', aim(u, c), { v: K.wFast, w: K.wWide, len: K.wLen, big: 1, boss: 1, hit(t) { up(u); mark(u, t, K.wTime, 1); show(u, 'eonwhit', { v: 'spark', x: t.x, y: t.y }); } }); }); },
     e(u, c) { const K = k(u); show(u, 'eone'); move(u, 'blink', .25); cast(u, aim(u, c), .25, () => { const a = aim(u, c), m = Math.min(K.eLen, a[2]), x = u.x, y = u.y; put(u, x + a[0] * m, y + a[1] * m); show(u, 'eonblink', { v: 'blink', x2: x, y2: y }); }); },
     r(u, c) { const K = k(u), a = aim(u, c); show(u, 'eonrc'); move(u, 'ult', 1); cast(u, a, 1, () => { show(u, 'eonr'); beam(u, 'wave', a, { v: K.rFast, w: K.rWide, len: 20000, seen: new Set(), hit(t) { up(u); pop(u, t); damage(u, t, dm(u, t.kind === 'champ' ? 'r' : 'r2'), { spell: 1 }); } }); }); u.cast.big = 1; } }; },
+  plan: ['adcritl1', 'msas', 'adcrit2', 'adcritpen1', 'critasms2', 'adls2'],
   snd: { wind: 'eondraw', loose: 'eonaa', hit: 'eonhit' }, ai: { r: ['lead', 2000, 2000, 1, 1, 'low'], w: ['lead', 1000, 1700, .25, .5], q: ['lead', 1100, 2000, .25], e: ['away', 220] },
   look: { attack: ['attack', 'attack2'], fx: 1 } });
 
@@ -182,6 +186,7 @@ add('smokey', { name: 'Smokey', role: 'Mage. Pours oil, then lights it', magic: 
       zone(u, 'spill', u.x, u.y, K.rSize, T1 + K.rFire + K.rBurn, { fx: Math.atan2(a[1], a[0]), fy: K.rFire, half: T1, every: .1, run(z, all) { if (z.t < T1 && (u.dead || !(u.stT > 0))) { z.done = 1; return; }
         if (!z.said && z.t >= T1) { z.said = 1; show(u, 'breath', { v: 'none', x: z.x, y: z.y }); }
         for (const t of all()) { const d = dist(t, z) || 1, m = Math.max(0, d - t.r * .5) / d, q = spill(z, z.x + (t.x - z.x) * m, z.y + (t.y - z.y) * m); if (q.lit >= 0) { const n = seen.get(t) || 0; if (z.t >= n) { seen.set(t, z.t + .5); hurts(u, t, dm(u, n ? 'r2' : 'r'), 'r'); } } else if (q.wet >= 0) slow(t, K.rSlow / 100, .25); } } }); } }; },
+  plan: ['hpmanaap1', 'msmp', 'hpap2', 'hpap1', ['apar1', 'apmrten1'], 'ap1'],
   snd: { loose: 'ash', hit: 'ashhit' }, ai: { r: ['at', 330], w: ['lead', 600, 900, .3, .7], q: ['lead', 800, 1700, .22], e: ['away', 260] },
   look: { attack: ['attack', 'attack3', 'attack2'], rest: ['smoke', 'sway'], spin: 'ult', shot: 'ash' } });
 
@@ -249,6 +254,7 @@ add('snorkel', { name: 'Snorkel', role: 'Ranged. Pool kid with two water guns', 
         let wet = null; cone(u, u.x, u.y, a[0], a[1], len, deg, t => { if (!wet || (t.kind === 'champ' && wet.kind !== 'champ')) wet = t; const far = clamp((Math.max(0, dist(t, u) - t.r) - 120) / Math.max(1, len - 120), 0, 1); if (by) slow(t, by, 1.5); damage(u, t, dm(u, 'r') * (1 - (1 - K.rFar / 100) * far) + soak(u, t, a[0], a[1], 1), { spell: 1 }); });
         if (wet) show(u, 'prhit', { v: 'none', t: wet, x: wet.x, y: wet.y }); /* one splash for everyone it hit */ }); return; }
       show(u, 'pr3c'); move(u, 'ult', .55); cast(u, a, .55, () => { rest(u, K.rRest); show(u, 'pr3'); beam(u, 'snipe', a, { v: 4200, w: 50, len: K.r3Len, big: 1, hit(t) { const miss = [.2, .25, .3][Math.max(1, u.rank.r) - 1] * (t.max - t.hp); show(u, 'pr3hit', { v: 'squirt', p: 'r', x: t.x, y: t.y, dx: a[0], dy: a[1] }); damage(u, t, dm(u, 'r3') + (t.kind === 'champ' ? miss : Math.min(400, miss)) + soak(u, t, a[0], a[1]), { spell: 1 }); } }); }); u.cast.big = 1; } }; },
+  plan: ['adl2', 'mshaste', 'adlhaste1', 'adcritl1', 'adpen1', ['adar2', 'admr1']],
   snd: { loose: 'sa', hit: 'sh' }, ai: { r: ['lead', 1150, 4200, .3, .9, 'low'], w: ['at', 420, 0, 0, .6], e: ['lead', 600, 1240, .12, .6], q: ['lead', 900, 1700, .2] }, ai2: { w: ['lead', 800, 1200, .2, .6] },
   look: { attack: ['attack'], rest: ['twirl', 'flair'], shot: 'water' } });
 
@@ -294,6 +300,7 @@ add('nue', { name: 'Goro', role: 'Fighter. Lunges in and bites', hp: 640, hpG: 1
     /* a crouch where he stands, then up into the sky where nothing can touch him, a moment at the top, and down as a bolt. The circle on the street shows where */
     r(u, c) { const K = k(u), a = aim(u, c), p = at(u, c, K.rLen); u.fx = a[0]; u.fy = a[1]; move(u, 'skyfall', K.rWind + K.rFall); show(u, 'charge', { v: 'none' }); zone(u, null, p.x, p.y, K.rWide, K.rWind + K.rFall, {});
       cast(u, a, K.rWind, () => { u.inv = K.rFall; show(u, 'rise', { v: 'none' }); jump(u, () => p, K.rFall, K.rHigh, () => { u.inv = 0; rest(u, K.rRest); show(u, 'thunder', { v: 'blast', x: u.x, y: u.y, r: K.rWide, tint: '#9fd8ff' }); hits(u, u.x, u.y, K.rWide, t => { damage(u, t, dm(u, 'r'), { spell: 1 }); stun(t, K.rStun); }); }, SKY); }); u.cast.big = 1; } }; },
+  plan: ['hpadhaste1', ['msar', 'msmrten'], 'hpad1', 'hpad2', ['adar2', 'admrten1'], 'adls2'],
   snd: { wind: 'nswing', swing: 'nattack' }, ai: { q: ['at', 320, 0, .15, .7], e: ['at', 420, 0, .22], w: ['at', 280], r: ['at', 700, 0, .9, 1, 'low'] },
   look: { attack: ['attack', 'attack2'], tail: 1 /* its end can light up and leaves a trail, see E in fx/goro-cel.js */ } });
 
@@ -799,6 +806,7 @@ add('servo', {
   },
   quiet: ['eRec', 'eDrag', 'pReach', 'pGain', 'pGrace', 'pCone', 'pTurn'],
   snd: {},
+  plan: ['critasms1', 'msas', 'adcrit2', 'adcritpen1', 'adls2', 'adcrit1'],
   ai: { w: ['lead', 560, 2400, .15], q: ['at', 450, 0, 0, .5], e: ['at', 'eReach'], r: ['at', 475, 0, 0, .7] },
   look: { stub: 'servo', near: SERVO_NEAR, /* the ability aimed by holding its key: see swing in game.js */ swing: 'e' }
 });
@@ -934,6 +942,7 @@ add('ike', { name: 'Ike', role: 'Assassin. Sizes you up, then cashes in', hp: 61
         let room = -1, sx = bx, sy = by; for (const g of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.14]) { const dx = bx * Math.cos(g) - by * Math.sin(g), dy = bx * Math.sin(g) + by * Math.cos(g), m = march({ x: t.x, y: t.y }, dx, dy, gap); if (m > room + 1) { room = m; sx = dx; sy = dy; } if (room >= gap - 1) break; }
         put(u, t.x + sx * room, t.y + sy * room); show(u, 'ikeblink', { v: 'none', x: u.x, y: u.y, x2: x, y2: y, d: K.rHit * .6 }); move(u, 'q_stab', K.rHit);
         cast(u, [-sx, -sy], K.rHit, () => { rest(u, K.rRest); if (t.dead || t.gone || t.inv > 0 || !w.champs.includes(t)) return; const d = dist(u, t) || 1; u.fx = (t.x - u.x) / d; u.fy = (t.y - u.y) / d; rip(u, t); }); } }; },
+  plan: ['adl1', 'mshaste', 'adlhaste1', 'adl2', 'adpen1', ['adar2', 'admr1']],
   snd: {}, ai: { q: ['at', 520, 0, .3, .7], e: ['at', 350], r: ['at', 450, 0, 0, .8, 'low'] }, ai2: { q: ['at', 320, 0, 0, .9], w: ['at', 520, 0, .3, .7], e: ['at', 'eFar', 0, 0, .9] },
   look: { attack: ['stab', 'stab2'], follow: .3, /* the stab's follow through takes at most .3 s, then he is back in his stance */ armed: u => u.ikK > 0 ? ['katana1', 'katana2'] : null, loop: u => u.ikQ > 0 ? 'sneak' : null, /* creeping while Q charges */ hide: u => u.ikK > 0 ? ['katanaS', 'knife'] : ['katana'], /* the katana is in its sheath on his right hip (katanaS) until E, then in his left hand (katana) instead of the switchblade */ run: 'swagger', calm: { from: 'idle', k: .75, re: /^(shoulder|arm|fore|hand)[LR]$/, pin: 'hips' } } });
 
@@ -1001,6 +1010,7 @@ add('roamer', { name: 'Roamer', role: 'Mage. A traveller with ghosts in his suit
       r(u, c) { const K = k(u), t = prey(u, c); if (typeof t === 'string') { show(u, 'no', { say: t }); return false; } const a = aim(u, t); move(u, 'attack', K.rWait);
         cast(u, a, K.rWait, () => { rest(u, K.rRest); if (t.dead) return; cd(u, 'r'); show(u, 'roamchain', { v: 'none', t, x: t.x, y: t.y, d: K.rFly + K.rStun }); if (CL) return;
           after(K.rFly, () => { if (t.dead || t.inv > 0 || !w.champs.includes(t)) return; stun(t, K.rStun); show(u, 'roambind', { v: 'none', t, x: t.x, y: t.y }); damage(u, t, dm(u, 'r'), { spell: 1 }); }); }); } }; },
+  plan: ['aphastemana1', 'mshaste', 'apmp1', ['apar1', 'apmrten1'], 'ap1', 'apmpen1'],
   snd: { loose: 'ratk', over: 'rmew', hit: 'rhit', hitOver: 'rhmew' }, ai: { r: ['at', 480], w: ['at', 300, 0, 0, .8], q: ['lead', 600, 1200, .4, .8], e: ['away', 450, 0, 0, .5, 'hurt'] }, ai2: { w: ['lead', 560, 99999, .5, .8], e: ['ally', 'eFar', 0, 0, .8, 'hurt'] },
   look: { run: 'walk', goo: {} /* basic attacks are the ghost magic of fx/hex.js, from the bone handtip. What is in here differs from its sliders, like { size: 1.2 } */ } });
 
@@ -1075,6 +1085,7 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', m
         cast(u, a, K.eWait, () => { rest(u, K.eRest); show(u, 'drunke', { v: 'box', dx: a[0], dy: a[1], r: K.eLen, wide: K.eWide, tint: '#e8a33a' }); if (CL) return; u.booted = []; u.eS = K.eAgain;
           line(u, u.x, u.y, a[0], a[1], K.eLen, K.eWide, t => { show(u, 'drunkkicked', { v: 'none', sly: 1, t, x: t.x, y: t.y, dx: a[0], dy: a[1] }); damage(u, t, dm(u, 'e'), { spell: 1 }); if (t.dead || t.kind === 'building') return; u.booted.push(t); shove(t, a[0], a[1], K.ePush, { v: K.eFast, ease: 1, hold: K.eHold, done: () => stun(t, K.eStun) }); }); if (!u.booted.length) over(u); }); },
       r(u, c) { const K = k(u); move(u, 'ult', K.rWait); cast(u, [u.fx, u.fy], K.rWait, () => { rest(u, K.rRest); show(u, 'drunkr', { v: 'ring', r: K.rSize, tint: '#e8a33a', kind: K.rKind }); if (K.rKind === 2) spike(u); else tie(u); }); } }; },
+  plan: ['aphsp1', 'mshaste', 'aphsp5', 'aphsp2', ['arhastemana1', 'mrhastemana1'], 'aphsp4'],
   snd: { loose: 'da', hit: 'dh' }, ai: { r: ['at', 400, 0, 0, .7], q: ['ally', 'qLen', 425, .2, .8, 'hurt', 500], w: ['ally', 'wRange', 0, 0, .5, 0, 550], e: ['at', 440, 0, 0, .7] },
   look: { attack: ['attack', 'attack2'], shot: 'booze', run: 'walk', rest: ['idle2'], pace: 'dr.pace' /* a slider in public/fx/drunk.js */ } });
 /* ---------- 10. Boulder. Clug's, in a file of his own ---------- */
