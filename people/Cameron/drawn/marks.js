@@ -17,6 +17,7 @@ const blade = ([x0, y0, x1, y1, w, at = .55, curl = 0], long = 1) => line(leaf(x
 const PACK = [[-8.7, .955, 25, .015], [-5, 1, 27, -.02], [-1.2, .9, 30, .02], [2.7, .985, 27, -.015], [6, .87, 25, .02], [8.8, .965, 24, -.012]];
 const CLAWS = [[-7.6, .3, .62], [-6.4, .36, .7], [-1.8, .22, .46], [-.6, .26, .55], [.6, .3, .5], [4.6, .44, .8], [5.7, .5, .9], [-3, .66, .93], [-4.1, .7, .88], [8, .62, .84]];
 function markcats(d) {
+  d *= 25 / 60; // 60 drawings a second, like the cats
   const R = 650, way = Math.min(1, (d + 1.5) * .04 / .55), head = R * (1 - (1 - way) ** 1.45), fade = clamp((d - 14) / 13), L = [];
   const p = (a, r) => [r * Math.cos(a * RAD), r * Math.sin(a * RAD)];
   /* the shadow: one long tongue for each cat, grown together behind */

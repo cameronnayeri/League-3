@@ -2,7 +2,7 @@
 /* Roamer's R in style 2: chains made of light, in the violet of his Q and E, out of dark cracks in the street (Cameron after the first round: more glow, less cartoony, not so big, closer to the clips). After seven clips Cameron picked on December 24:
      Fate/stay night, Chains of Heaven (a thin line of light shows the way, then the heavy links are there, one chain after the other), Kushina's chains in Naruto (a blade in front),
      Nanoha A's (they burst out of one spot, a big bend that jerks straight, then the body hangs between them) , Magia Record (flat pointed arms spread along the street) and Saint Seiya (a link cracks before it breaks).
-   Drawn while the game runs, new 25 times a second, from the time alone. Rules, damage and timing are in champs.js, sounds in roamer.js.
+   Drawn while the game runs, new in every picture of the game, from the time alone. Rules, damage and timing are in champs.js, sounds in roamer.js.
      RoamerChains(D).start(e)   e: the event roamchain. It ends by itself, when the time is over or when the target gets free
    BIG says how thick each chain is (the length of one link, in units). The first one comes out of his suitcase, the others out of the street */
 window.RoamerChains = D => {
@@ -13,7 +13,7 @@ window.RoamerChains = D => {
   /* the bands round the body: how high, how far they lean, how large a link is, and the chain that brings them */
   const LOOPS = [[.64, .1, 30, 0], [.5, -.16, 28, 1], [.37, .2, 28, 2]];
   const spot = (C, b, x, y) => C.map((v, i) => v + b.u[i] * x + b.v[i] * y);
-  const place = u => env.POS ? env.POS(u) : [u.x, u.y], step = t => Math.floor(t * 25 + 1e-6) / 25, leafy = f => Math.max(0, Math.sin(Math.PI * f)) ** .7;
+  const place = u => env.POS ? env.POS(u) : [u.x, u.y], leafy = f => Math.max(0, Math.sin(Math.PI * f)) ** .7;
 
   /* ---------- one link, seen from the front (a ring) or from its edge (a bar), 1 long ---------- */
   const RING = (() => { const P = [], n = 7; for (const s of [1, -1]) for (let i = 0; i <= n; i++) { const a = s > 0 ? -Math.PI / 2 + i / n * Math.PI : Math.PI / 2 + i / n * Math.PI; P.push([s * .23 + Math.cos(a) * .19, Math.sin(a) * .19, Math.cos(a), Math.sin(a)]); } P.push(P[0], P[1]); return P; })(), THICK = .09;
@@ -49,7 +49,7 @@ window.RoamerChains = D => {
     /* a hole too high up or down the screen would be too far away on the street */
     for (const c of L) if (c.hole) { const l = Math.hypot(...c.hole); if (l > 235) c.hole = c.hole.map(v => v * 235 / l); }
     env.burstCase && env.burstCase(U, .3);
-    D.play({ x: tx, y: ty }, all + .7, (q, t0) => { const K = D.kit(); if (!K) return; const [x, y] = place(T), t = step(t0), left = all - t, warn = (all - fly) * .42; q.bits ||= []; q.seed = seed;
+    D.play({ x: tx, y: ty }, all + .7, (q, t) => { const K = D.kit(); if (!K) return; const [x, y] = place(T), left = all - t, warn = (all - fly) * .42; q.bits ||= []; q.seed = seed;
       if (over < 0) { q.at = [x, y]; if (T.stun > 0) held = true; if (T.dead || t >= all || (held || t > fly + .5) && !(T.stun > 0)) over = t; }
       const [cx, cy] = q.at, gone = over < 0 ? 0 : clamp((t - over) / .3, 0, 1), to = d => [cx, cy - UP[2] * d, UP[1] * d] /* the same spot on the screen, but d nearer to the player: in front of the body, or behind it */, C = to(0), Cf = to(110), Cb = to(-45), flat = p => [p[0] - cx, (p[1] - cy) * UP[1] + p[2] * UP[2]];
       web(K, cx, cy, L, t, gone);
