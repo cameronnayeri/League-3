@@ -35,9 +35,7 @@ const { srv, player, server, started } = online();
   clearInterval(see);
   ok('the other page sees two shots for each attack, and which is the second', one.size > 1 && Math.abs(one.size - two.size) <= 1, one.size, two.size);
   ok('her page and the server agree on the shots left', Math.abs(a.me.crN - her().crN) <= 1, a.me.crN, her().crN);
-  if (!a.me.rank.e) { A.L.send({ k: 'rank', a: 'e' }); await wait(300); }
-  const left = a.me.crD; a.cmd({ k: 'e', x: a.me.x, y: Y + 300 }); await wait(600);
-  ok('E starts its time over on both pages, once', a.me.rank.e > 0 && a.me.crD > left + 1 && Math.abs(her().crD - a.me.crD) < .5 && cnt(A, 'crowtwomore') === 1 && cnt(B, 'crowtwomore') === 1, left, a.me.crD, her().crD, cnt(A, 'crowtwomore'), cnt(B, 'crowtwomore'));
+  ok('both pages know how many second shots are left', (a.me.rank.r > 2 ? a.me.crDS === -1 && her().crDS === -1 : a.me.crDS > 0 && a.me.crDS < 10 && Math.abs(a.me.crDS - her().crDS) <= 1), a.me.crDS, her().crDS);
   await until(() => cnt(A, 'crowtwoaway') && cnt(B, 'crowtwoaway'), 16000); // an attack she is in when the time is up still gets its second shot
   await wait(300);
   ok('it is put away once on both pages', !(a.me.crD > 0) && !(her().crD > 0) && cnt(A, 'crowtwoaway') === 1 && cnt(B, 'crowtwoaway') === 1, cnt(A, 'crowtwoaway'), cnt(B, 'crowtwoaway'));

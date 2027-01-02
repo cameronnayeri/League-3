@@ -49,11 +49,11 @@
   /* Flames sit on the barrel and lean back as she walks, smoke stays behind in the air. After the last shot the fire goes out and the gun only smokes until it is away.
      Drawn by people/Cameron/drawn/crowgun.js, the same in every style */
   env.fx("Rook's burning gun", [
-    ['cg.size', 'Size of the flames (0 is off)', 1.25, 0, 3, .05, ' x'],
-    ['cg.smoke', 'Smoke (0 is off)', 1.35, 0, 3, .05, ' x'],
+    ['cg.size', 'Size of the flames (0 is off)', 1, 0, 3, .05, ' x'],
+    ['cg.smoke', 'Smoke (0 is off)', 1.1, 0, 3, .05, ' x'],
     ['cg.light', 'Light from the flames', .7, 0, 3, .05, ' x']
   ]);
-  env.drawnFor('crow', ['crowpfire', 'crowpfume']);
+  env.drawnFor('crow', ['crowpfire', 'crowpfume', 'crowsfire', 'crowsfume']);
   const F = window.FX.get, D = env.paints, FUME = .1 /* seconds from puff to puff */;
   let guns = new Map();
   env.wipe.push(() => guns.clear());
@@ -73,14 +73,14 @@
     if (hot && !g.lit && size > 0) {
       g.lit = 1;
       const stays = () => !g.over && g.lit === 1 && env.NOW - g.seen < .1;
-      const flame = (big, k) => env.drawn({ name: 'crowpfire', big, x: tip[0], y: tip[1], z: tip[2], dx: 1, dy: 0, near: 24, stays, at: () => env.NOW - g.seen > .3 ? false : { x: g.fire[0] + g.back[0] * k, y: g.fire[1] + g.back[1] * k, z: g.fire[2] + g.back[2] * k, size: F('cg.size') || .01, b: { u: D.STAND.u, v: D.STAND.v.map((v, i) => v + (g.lean[i] || 0)), dry: true } } });
+      const flame = (big, k) => env.drawn({ name: left ? 'crowsfire' : 'crowpfire', big, x: tip[0], y: tip[1], z: tip[2], dx: 1, dy: 0, near: 24, stays, at: () => env.NOW - g.seen > .3 ? false : { x: g.fire[0] + g.back[0] * k, y: g.fire[1] + g.back[1] * k, z: g.fire[2] + g.back[2] * k, size: F('cg.size') || .01, b: { u: D.STAND.u, v: D.STAND.v.map((v, i) => v + (g.lean[i] || 0)), dry: true } } });
       flame(1, 1); flame(0, .12);
     }
     if (!hot) g.lit = 0;
-    if (hot && size > 0) env.light({ x: tip[0], y: tip[1], z: tip[2], r: 190, color: '#ff6a1e', power: F('cg.light') * (.85 + .15 * Math.sin(env.NOW * 31) * Math.sin(env.NOW * 17)) });
+    if (hot && size > 0) env.light({ x: tip[0], y: tip[1], z: tip[2], r: 190, color: left ? '#3f8cff' : '#ff6a1e', power: F('cg.light') * (.85 + .15 * Math.sin(env.NOW * 31) * Math.sin(env.NOW * 17)) });
     const smoke = F('cg.smoke');
     g.due -= dt;
-    if (smoke > 0 && g.due <= 0) { g.due = FUME; const big = g.n++ % 2; env.drawn({ name: 'crowpfume', big, quick: 1, x: tip[0] + back[0] * .4 + rnd(-6, 6), y: tip[1] + back[1] * .4, z: tip[2] + (hot ? 16 * size : 2), dx: 1, dy: 0, near: 10, size: smoke * (hot ? 1 : .8) * rnd(.95, 1.4) }); }
+    if (smoke > 0 && g.due <= 0) { g.due = FUME; const big = g.n++ % 2; env.drawn({ name: left ? 'crowsfume' : 'crowpfume', big, quick: 1, x: tip[0] + back[0] * .4 + rnd(-6, 6), y: tip[1] + back[1] * .4, z: tip[2] + (hot ? 16 * size : 2), dx: 1, dy: 0, near: 10, size: smoke * (hot ? 1 : .8) * rnd(.95, 1.4) }); }
   };
 
   const drawnElse = () => env.styleSwitch && env.styleSwitch.mode() !== 'now';

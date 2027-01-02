@@ -77,6 +77,11 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `quality()` and `pace()` in `public/world.js`. Auto draws at the size of the screen, 5 million pixels at most, steps down while it runs slow and climbs back. Sharp draws up to 8.3 million pixels, twice the screen at most. Fast is 70%.
 - Champion pictures from 512 pixels wide are smoothed up close (`opened()` in `public/gfx.js`), smaller ones keep clear pixels unless their look says `smooth`.
 
+## Sound sliders
+
+- `vols` in `public/sound.js` is how loud each kind is, `KIND` beside it says which sounds are which. Whatever is not in there counts as a champion's, so a new minion, coin, ping or menu sound needs its name in `KIND`. Saved as `vols`.
+- The sliders are `SOUNDS` in `game.js`. Letting go of one plays a sound of that kind. `all` goes over everything, the music too. `npm test sound` checks them.
+
 ## Music
 
 - `public/music.js` is all of it: the tracks (`SONGS`), the loop without a gap, and the player above the list of looks. Saved as `song`, `songOn`, `songVol`, `songStay`. The volume is also in Settings.
@@ -135,6 +140,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
+Sound sliders: Cameron tries them (Settings, Sound) and says if a sound is under the wrong slider.
 Rook's two revolvers: Cameron plays her R and says if the double shot is fast and strong enough, and how the second gun looks in her hand. It uses sounds and effects she already had.
 Shop: Cameron tries the new shop (P) and says what should be different. The item names are placeholders.
 Recap after a match: Cameron looks at it after the next finished match and says what is missing.
@@ -340,7 +346,8 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Her second Q (`qKind` 2) is in `public/crow/q.js` too. `u.crP` is pistol shots left, `u.crPT` how long it stays in her hand. `gun.pistol(u)` says it is out: nothing of the repeater runs then, except a reload that had begun. An ability in two kinds gives `card2`, `cd2` and `only` in its rules file. `cap(u)` in a kit lifts the most attacks a second (2.5). The pistol is made in `pistol()` in `build.py`, nobody has placed it in `/hold` yet.
 - **Her R in two kinds** (`rKind`): she starts with 2, Two of a kind, a second revolver for 8, 10 or 12 s. Last bullet (1) is the switch Rook's R under Practice. `u.crD` is the time left (sent), `u.crB` the second shot still to come, `gun.two(u)` asks for it, `gun.six(u)` is true too, also with the repeater. The second shot is `second(u, t, d)` in `engine.js`, for any champion: one more basic attack shot with its own crit and everything that happens on a hit. Its events `loose` and `struck` and the shot itself have `two: 1`, and it leaves from the spot `six2` on `revolver2` (`SPOTS` in `gfx.js`, `holds.js`). The roll in the middle of a roll only exists with Last bullet, so `ways` in `e.js` gives the words for the other one. Tests of the old R set `rKind` to 1, the new one has `crow-two` and `crow-two-online`.
 - Her second revolver is a spirit gun: `spirit: 1` on an item in `holds.js` turns it into see-through blue light, for any champion (`public/spirit.js`, its top explains it). It has no ink line. Sliders: Rook's spirit gun in Effects. In the Workshop library: Spirit gun.
-- E starts her R over (`gun.again()` in `r.js`, event `crowtwomore`): `rAgain` times for each R, without a limit at R's last rank. `u.crDN` counts. E's button lights up while it would.
+- Each R gives `rShots` (10) second shots, counted in `u.crDS` (sent, -1 is no limit, which is R's last rank), however often she reloads. The gun goes when they are used up or the time is over. E no longer starts R over.
+- Her shots come in three colors (`TINT` in `crow-cel.js`): her own gun yellow (`crowy...` sheets), its quick shots in Q reddish orange (`crowp...`), the gun made of light always blue. Its fire and smoke in Q are `crowsfire` and `crowsfume` (`COLD` in `crowgun.js`).
 - Its moves start with `two` in `moves.json` (`twoshot` fires right, then left). A champion's `follow` in `look` can be a function. `gunL` and `gunR` in a key (`[left, up, how much]`, `tools/blender/moves.py`) say where each barrel points whatever the arm does, so both always point straight ahead. They read which way the gun lies in the hand from `guns` in `tune.json`: measure it again if a gun's place in `holds.js` changes.
 - Its moves are in `people/Cameron/crow/moves.json`: `draw`, `pistol` to `pistol3` taking turns, `pistolend` (the last shot), `holster`, `pistolidle`, `pistolwalk`. A move there with `over` (`pistolwalk`) is another move with arms of its own, made by `arms()` in `build.py`. For any champion, in `look`: `upper: ['draw']` lists moves that lie over whatever the legs do, so they can run meanwhile, `gait: u => [standing, running]` gives other moves for both. `spin` in `holds.js` turns an item round a finger. `crowpaway` is sent every time the pistol goes away, also after the last shot.
 - **The Rook without a repeater:** what she starts with since 2027-01-01, for bots too. It has rules of its own and is kept as her chroma number (`weapon: 1` in `chromas.js` makes the picker say Weapon and skips the color masks): even is the revolver, odd the repeater, so each player picks and both can be in one match. `Crow.six(u)` asks for it, `Crow.size(u)` is how many shots her gun holds (`pSix`, 5). Q fills the gun, and its quick shots are the ones in it. With R loaded the special bullet stays for after Q and then leaves when the next quick shot would have: `gun.warn()` gives the warning while she still fires quick shots (`Crow.soon`), and `flip` in her look lets the gun spin run on into the wind up. The ring waits for the special bullet itself (`next` in `fx/crow-r.js`). It is `crowclose` and `crowband`, the repeater keeps the one with lightning. Her moves are `gun...` (one hand) and `hip...` (Q, at the waist) in `moves.json`. The gun is `held/revolver.glb`: `python3 people/Cameron/crow/revolver.py <model.glb>` swaps it. The other `test/crow...` files give her the repeater. `test/crow-revolver.js` checks her.
@@ -466,6 +473,9 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-02: Porter's Q, W, E, R and basic attack are as smooth as the rest of the game. They were only drawn anew 25 times a second, his cat's legs 11 times
+- 2027-01-02: The fire and smoke on Rook's guns in Q are a fifth smaller
+- 2027-01-02: Rook's shots are yellow, and blue from the gun made of light, which also burns blue in Q. Each R gives her 10 second shots, however often she reloads, and no limit at R's highest rank, until the time is up. E no longer starts R over
+- 2027-01-02: Settings has a Sound part with a slider for each kind: everything, music, champions, minions and towers, coins, pings, menus and alerts. They start where your one sound slider was
 - 2027-01-02: Rook's second revolver is made of blue light: see-through with bright edges, bands of light running along it, a soft glow and a little light on the street
 - 2027-01-02: Rook attacks 20% faster while she has both revolvers out (R attack speed with two revolvers, in Numbers)
 - 2027-01-02: Rook's E starts the time of her two revolvers over, once for each R, and as often as she likes at R's highest rank. With both guns out, both barrels point straight ahead, standing, walking and shooting

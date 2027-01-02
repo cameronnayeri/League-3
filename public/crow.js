@@ -45,7 +45,7 @@
    These are on u on every page, also for the effects. Her own page works them out at once and the server corrects it. Nothing to add in net.js:
      u.crN shots left   u.crT seconds left of a reload   u.crL 1 while the special bullet is in   u.crC seconds until the crow is back, 0: on her hat
      u.crE free for E   u.crR free for R                 any number that is not negative, like the seconds left to roll again
-     u.crD seconds left with two revolvers (the second kind of R)
+     u.crD seconds left with two revolvers (the second kind of R), u.crDS second shots left, -1 is no limit
      u.crP pistol shots left   u.crPT seconds the pistol stays in her hand, also a moment after its last shot
    Show events (A.show(u, 'crow...')) and zones (A.zone) are sent by themselves too. Their names start with crow and the letter: crowqhit.
    Show events from here: crowload { d } a reload starts, crowloaded it is done, crowcock { d } skip, crowoff and crowback the crow leaves and returns. */

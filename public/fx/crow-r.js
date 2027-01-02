@@ -124,7 +124,7 @@
       const u = e.u;
       if (e.s === 'crowload6') load(u);
       /* the new R: both revolvers snap up ready, with the light of her breech (crowsnap) at each */
-      if (e.s === 'crowtwo' || e.s === 'crowtwomore') for (const [n, t] of e.s === 'crowtwo' ? [['sixload', .2], ['sixload2', .27]] : [['sixload', .5], ['sixload2', .57]] /* E started it over: once the roll is done */) wait(t, () => {
+      if (e.s === 'crowtwo') for (const [n, t] of [['sixload', .2], ['sixload2', .27]]) wait(t, () => {
         if (u.dead) return;
         const s = env.ST.get(u.id), p = s && s.tips && s.tips[n], [x, y, z] = p || spot(u, 'breech');
         show('crowsnap', { x, y, z: z + 4, dx: u.fx, dy: u.fy, turn: 1, near: 60, size: .8 }); env.light({ x, y, z: 100, r: 280, color: BLUE, power: 1.5 });

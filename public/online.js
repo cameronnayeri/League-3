@@ -461,7 +461,7 @@ function Match(go, settings, send) {
       u.taN = a[c.taN] || 0;
     }
     u.chroma = a[c.chr] || 0;
-    if (u.key === 'crow') for (const k of ['crN', 'crT', 'crL', 'crE', 'crR', 'crP', 'crPT', 'crD']) u[k] = a[c[k]] || 0; // her gun: her own page keeps it, this puts it right
+    if (u.key === 'crow') for (const k of ['crN', 'crT', 'crL', 'crE', 'crR', 'crP', 'crPT', 'crD', 'crDS']) u[k] = a[c[k]] || 0; // her gun: her own page keeps it, this puts it right
     for (const k of ['rush', 'zip', 'aura']) {
       if (a[c[k]] > 0) {
         u.buffs[k] = a[c[k]];
