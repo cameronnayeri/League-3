@@ -315,7 +315,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
 /* his ball while it is out, on every screen. Set by the page: see world.js */
 const outOf = u => (Fungo.out ? Fungo.out(u) : null);
 const add = put => put('beebo', {
-  name: 'Fungo', dev: 1, role: 'Fighter. A small guy with a big bat', hp: 640, hpG: 108, ad: 64, adG: 3.4, armor: 32, arG: 4.5, as: .75, asG: 3, ms: 335, range: 74, body: 58, regen: 4.5, wind: .18,
+  name: 'Fungo', dev: 1, role: 'Fighter. A small guy with a big bat', hp: 640, hpG: 108, ad: 64, adG: 3.4, armor: 32, arG: 4.5, mr: 26, mrG: 2.2, as: .75, asG: 3, ms: 340, range: 74, body: 58, regen: 4.5, wind: .18,
   passive: ['Two hits', 'His ball and his bat on the same champion within 4 s, in either order: bonus damage, he runs faster for a moment, and a new ball comes 1.5 s sooner. Not on the same champion again for 5 s.'],
   q: ['Toss and call', 'Tosses the ball up in front of him. Nobody hits it and it drops back into his mitt. With the ball out, it flies back to him, wherever he goes, and hits every enemy in its way.'],
   w: ['Swing', 'Hold to wind up, let go to swing. On people a tap slows, a wound up swing pushes back, and into a wall it stuns. On the ball it is a line to the cursor, further the longer he wound up: it hits every enemy in its way and lies where it stops. Swing at a ball that is coming back to him for a home run: further, harder, and it blows up at the end. Then a new ball takes a few seconds.'],
@@ -345,7 +345,7 @@ const add = put => put('beebo', {
     eLen: ['Dive, how far at most', 330, ' units', [120, 600, 10]], eFast: ['Dive, speed', 1450, '', [400, 3000, 25]], eCatch: ['Dive, he catches the ball within', 130, ' units', [50, 300, 5]], eHelp: ['Dive, finds the ball\'s spot when the cursor is within', 150, ' units', [0, 400, 10]], eLie: ['Dive, lying there he still catches it for', .45, ' s', [0, .8, .01]], eBack: ['Diving catch gives this much of the cooldown back', 70, '%', [0, 100, 5]], eZip: ['Diving catch, he runs faster by', 30, '%', [0, 100, 5]], eZipT: ['And that for', 1.2, ' s', [0, 4, .1]],
     rRing: ['Ult, reaches', 360, ' units', [120, 600, 10]], rDrop: ['Ult, the ball is down in', .15, ' s', [.05, 1, .05]], rWait: ['Ult, it holds its breath for', .45, ' s', [0, 2, .05]], rHigh: ['Ult, the ball hangs this high', 80, ' units', [24, 250, 5]], rOut: ['Ult, they land this far past the ball', 110, ' units', [0, 600, 10]], rYank: ['Ult, the throw takes', .4, ' s', [.1, 1, .05]], rStun: ['Ult, stun after it', .5, ' s', [0, 2, .05]]
   },
-  make: rules, snd: { swing: 'bbcrack' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: {},
+  make: rules, snd: { swing: 'bbcrack' }, ai: {},
   /* he is moved by human.js. ball: he has it, so it lies in his mitt. back: where it is, for the hand that pulls. charge: how far he is wound up. sky: it comes down for him, he looks up and holds the mitt out for it */
   look: { human: 'beebo', ball: u => !outOf(u) && !((u.cd && u.cd.q) > u.def.kit.cCd + .05), /* after a home run his mitt is empty until the new ball is there */ back: u => { const z = outOf(u); return z ? [z.x, z.y] : null; }, charge: u => (u.bbC ? u.bbC.t / u.def.kit.wCharge : null),
     sky: u => { const z = outOf(u); if (!z || z.on || z.hold > 0 || u.bbC || !(z.how === 'shot' && z.up > 25 && z.vz < 200)) return null; const g = falls(z, u.def.kit); return { x: z.x, y: z.y, h: z.h, left: (z.vz + Math.sqrt(z.vz * z.vz + 2 * g * Math.max(0, z.h - z.s))) / g }; },

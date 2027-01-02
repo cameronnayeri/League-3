@@ -9,7 +9,7 @@ const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, 
 /* ---------- numbers to tune ---------- */
 const RULES = {
   startGold: 500, trickle: 2, firstWave: 5, waveEvery: 30, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, charmSlow: 50, ventEvery: 12, ventUp: 5, recall: 6, sight: 500, chase: 750,
-  settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, bounty: 300, crit: 175, tenMax: 60, assist: 10, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
+  settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, cost: 100, mregen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, bounty: 300, crit: 200, tenMax: 60, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
   gold: { dist: 25, extra: 50, spread: 60, lead: 30, fly: 1, gap: .74, size: 80, keep: 50, near: 1.5, join: .4 } }; // gold: the catch mechanic. lead: how much of the way you run meanwhile is added
 const MINION = {
   melee: { hp: 480, ad: 12, range: 60, as: 1.1, r: 40, ms: 325, gold: 21, xp: 60, grow: 20 }, caster: { hp: 300, ad: 23, range: 500, as: .667, r: 36, ms: 325, gold: 14, xp: 30, grow: 12, shot: 900 },
@@ -76,9 +76,9 @@ for (const [k, n] of [['melee', 'Melee'], ['caster', 'Caster'], ['cannon', 'Cann
   tune(B + '.gold', 'Minions', n + ' gold', 0, 300, 1);
   tune(B + '.xp', 'Minions', n + ' experience', 0, 500, 1);
 }
-tune('rules.startGold', 'Gold and levels', 'Starting gold', 0, 5000, 50); tune('rules.trickle', 'Gold and levels', 'Gold a second', 0, 50, .5); tune('rules.move', 'All champions', 'Move speed of everyone', 20, 300, 1, '%'); tune('rules.crit', 'All champions', 'Crit damage', 100, 500, 5, '%'); tune('rules.tenMax', 'All champions', 'Most tenacity', 0, 95, 5, '%'); tune('rules.assist', 'All champions', 'Assist counts for', 0, 60, 1, ' s'); tune('rules.bounty', 'Gold and levels', 'Gold for a kill', 0, 1500, 10); tune('rules.xp', 'Gold and levels', 'Experience', 0, 1000, 10, '%'); tune('rules.xpRange', 'Gold and levels', 'Experience range', 300, 4000, 50, ' units');
+tune('rules.startGold', 'Gold and levels', 'Starting gold', 0, 5000, 50); tune('rules.trickle', 'Gold and levels', 'Gold a second', 0, 50, .5); tune('rules.move', 'All champions', 'Move speed of everyone', 20, 300, 1, '%'); tune('rules.crit', 'All champions', 'Crit damage', 100, 500, 5, '%'); tune('rules.tenMax', 'All champions', 'Most tenacity', 0, 95, 5, '%'); tune('rules.bounty', 'Gold and levels', 'Gold for a kill', 0, 1500, 10); tune('rules.xp', 'Gold and levels', 'Experience', 0, 1000, 10, '%'); tune('rules.xpRange', 'Gold and levels', 'Experience range', 300, 4000, 50, ' units');
 tune('rules.gold.dist', 'Gold catch', 'Lands this far away', 0, 800, 5, ' units'); tune('rules.gold.extra', 'Gold catch', 'Plus up to', 0, 600, 5, ' units'); tune('rules.gold.lead', 'Gold catch', 'Further ahead when you run', 0, 100, 5, '%'); tune('rules.gold.spread', 'Gold catch', 'Spread ahead of you', 0, 180, 5, ' degrees'); tune('rules.gold.fly', 'Gold catch', 'Time in the air', .2, 5, .05, ' s'); tune('rules.gold.size', 'Gold catch', 'Circle size', 30, 400, 5, ' units'); tune('rules.gold.keep', 'Gold catch', 'Kept without a catch', 0, 100, 5, '%'); tune('rules.gold.gap', 'Gold catch', 'Gap between landings', 0, 2, .02, ' s'); tune('rules.gold.near', 'Gold catch', 'Coin range, times your attack range', .5, 6, .1, ' x'); tune('rules.gold.join', 'Gold catch', 'Joins a coin still flying this long (0 is never)', 0, 2, .05, ' s');
-tune('rules.settle', 'All champions', 'Wait to attack after a spell', 0, 1, .01, ' s'); tune('rules.hurt', 'All champions', 'Body size that shots can hit', 20, 200, 5, '%'); tune('rules.ghost', 'All champions', 'Walk through units (1 is on)', 0, 1, 1); tune('rules.charmSlow', 'All champions', 'Charm slows by', 0, 100, 5, '%'); tune('rules.auto', 'All champions', 'Auto attack when standing still (1 is on)', 0, 1, 1); tune('rules.spell', 'All champions', 'Ability damage', 0, 500, 5, '%'); tune('rules.cool', 'All champions', 'Cooldowns', 0, 300, 5, '%'); tune('rules.regen', 'All champions', 'Healing over time', 0, 2000, 10, '%'); tune('rules.calm', 'All champions', 'Fountain and training healing waits after damage', 0, 15, .5, ' s'); tune('rules.respawn', 'All champions', 'Respawn time', 0, 60, 1, ' s'); tune('rules.respawnLv', 'All champions', 'Respawn added per level', 0, 10, .1, ' s'); tune('rules.recall', 'All champions', 'Recall time', .5, 20, .5, ' s'); tune('SIGHTS.champ', 'All champions', 'Champion sight', 200, 4000, 50, ' units'); tune('SIGHTS.minion', 'All champions', 'Minion sight', 200, 3000, 50, ' units');
+tune('rules.settle', 'All champions', 'Wait to attack after a spell', 0, 1, .01, ' s'); tune('rules.hurt', 'All champions', 'Body size that shots can hit', 20, 200, 5, '%'); tune('rules.ghost', 'All champions', 'Walk through units (1 is on)', 0, 1, 1); tune('rules.charmSlow', 'All champions', 'Charm slows by', 0, 100, 5, '%'); tune('rules.auto', 'All champions', 'Auto attack when standing still (1 is on)', 0, 1, 1); tune('rules.spell', 'All champions', 'Ability damage', 0, 500, 5, '%'); tune('rules.cool', 'All champions', 'Cooldowns', 0, 300, 5, '%'); tune('rules.regen', 'All champions', 'Healing over time', 0, 2000, 10, '%'); tune('rules.cost', 'All champions', 'Mana costs (0 is free)', 0, 300, 5, '%'); tune('rules.mregen', 'All champions', 'Mana over time', 0, 2000, 10, '%'); tune('rules.calm', 'All champions', 'Fountain and training healing waits after damage', 0, 15, .5, ' s'); tune('rules.respawn', 'All champions', 'Respawn time', 0, 60, 1, ' s'); tune('rules.respawnLv', 'All champions', 'Respawn added per level', 0, 10, .1, ' s'); tune('rules.recall', 'All champions', 'Recall time', .5, 20, .5, ' s'); tune('SIGHTS.champ', 'All champions', 'Champion sight', 200, 4000, 50, ' units'); tune('SIGHTS.minion', 'All champions', 'Minion sight', 200, 3000, 50, ' units');
 { const G = 'Summoner spells', T = (id, n, a, b, st, u) => tune(id, G, n, a, b, st, u), S = (k, f, n, a, b, st, u) => T(`SPELLS.${k}.${f}`, n, a, b, st, u);
   T('BLINK.len', 'Blink distance', 50, 2000, 10, ' units'); T('BLINK.cd', 'Blink cooldown', 1, 600, 1, ' s'); T('RUSH.up', 'Rush speed', 0, 3, .05, ' x'); T('RUSH.dur', 'Rush lasts', 1, 30, .5, ' s'); T('RUSH.cd', 'Rush cooldown', 1, 600, 1, ' s');
   S('ignite', 'dmg', 'Ignite damage at level 1', 0, 1000, 5); S('ignite', 'dmgLv', 'Ignite damage added per level', 0, 200, 1); S('ignite', 'dur', 'Ignite lasts', .5, 20, .5, ' s'); S('ignite', 'cut', 'Ignite cuts healing by', 0, 100, 5, '%'); S('ignite', 'range', 'Ignite range', 100, 2000, 10, ' units'); S('ignite', 'cd', 'Ignite cooldown', 1, 600, 1, ' s');
@@ -93,6 +93,8 @@ for (const [k, c] of Object.entries(CHAMPS)) {
   const T = (p, n, a, b, s, u) => tune(B + '.' + p, c.name, n, a, b, s, u);
   if (c.dev) T('wind', 'Wind up, times the time between attacks', .1, .4, .005, '');
   c.spx = 100;
+  // what only items give, as a start value, so it can be tried with a slider
+  c.ap = c.fpen = c.fmpen = c.mpen = c.hsp = 0;
   c.cdx = { q: 100, w: 100, e: 100, r: 100 };
   T('hp', 'Health', 50, 5000, 10);
   T('hpG', 'Health per level', 0, 600, 1);
@@ -100,12 +102,30 @@ for (const [k, c] of Object.entries(CHAMPS)) {
   T('adG', 'Damage per level', 0, 50, .05);
   T('armor', 'Armor', 0, 400, 1);
   T('arG', 'Armor per level', 0, 30, .1);
+  T('mr', 'Magic resist', 0, 400, 1);
+  T('mrG', 'Magic resist per level', 0, 30, .1);
+  T('ap', 'Ability power', 0, 1000, 5);
+  T('fpen', 'Flat armor pen', 0, 200, 1);
+  T('fmpen', 'Flat magic pen', 0, 200, 1);
+  T('mpen', 'Magic pen', 0, 100, 1, '%');
+  T('hsp', 'Heal and shield power', 0, 200, 1, '%');
   T('as', 'Attacks a second', .1, 4, .005);
   T('asG', 'Attack speed per level', 0, 30, .1, '%');
   T('ms', 'Move speed', 100, 900, 5);
   T('range', 'Attack range', c.dev ? 40 : 80, 2000, 5, ' units');
   T('regen', 'Healing over time', 0, 200, .5);
   T('spx', 'Ability damage', 0, 500, 5, '%');
+  if (!c.cost) Object.assign(c, { mana: 0, manaG: 0, mreg: 0, mregG: 0, cost: { q: [0, 0], w: [0, 0], e: [0, 0], r: [0, 0] } }); // nobody made their abilities yet
+  else {
+    T('mana', 'Mana', 0, 3000, 10);
+    T('manaG', 'Mana per level', 0, 300, 1);
+    T('mreg', 'Mana a second', 0, 50, .1);
+    T('mregG', 'Mana a second per level', 0, 5, .01);
+    for (const a of ['q', 'w', 'e', 'r']) {
+      T(`cost.${a}.0`, `${a.toUpperCase()} mana cost`, 0, 500, 1);
+      T(`cost.${a}.1`, `${a.toUpperCase()} mana cost added per rank`, 0, 100, 1);
+    }
+  }
   for (const a of ['q', 'w', 'e', 'r']) {
     if (c.cd[a][0] || (c.cd2 && c.cd2[a][0])) T('cdx.' + a, `${a.toUpperCase()} cooldown`, 0, 300, 5, '%');
   }
@@ -1032,6 +1052,11 @@ function World(mapSettings, opt = {}) {
         w.lit(team, u.x, u.y)));
   /* revealed, see reveal() in a kit: their team sees them anywhere, but never somebody invisible */
   w.sees = (team, u) => seenAnyway(team, u) || (u.revT > 0 && !w.hid(u));
+  /* when the enemies of a team can use their ult, for a team with somebody whose kit has seesUlts (Tarot's passive), dead or alive. By id:
+     whole seconds left, 0 when it is ready, -1 when it is not learned yet. Null for everybody else, who must never be told */
+  w.ults = team => w.champs.some(c => c.team === team && !c.dummy && hook(c).seesUlts)
+    ? Object.fromEntries(w.champs.filter(c => c.team !== team && !c.dummy).map(c => [c.id, c.rank.r > 0 ? Math.ceil(Math.max(0, c.cd.r)) : -1]))
+    : null;
   /* the only thing a client should ever be sent */
   w.view = team => ({
     units: w.units.filter(u => w.sees(team, u)),
@@ -1077,6 +1102,7 @@ function World(mapSettings, opt = {}) {
         knock: null,
         burn: null,
         armor: 0,
+        mr: 0,
         shield: 0,
         shields: [],
         dead: false
@@ -1119,6 +1145,7 @@ function World(mapSettings, opt = {}) {
         range: b.range,
         as: b.as,
         armor: 40,
+        mr: 40,
         lane: t.lane,
         out: t.out,
         guard: !!t.guard,
@@ -1188,14 +1215,6 @@ function World(mapSettings, opt = {}) {
       items: [],
       eff: {},
       icd: {},
-      rhN: 0,
-      rhT: 0,
-      oneN: 0,
-      echoT: 0,
-      crackN: 0,
-      crackBy: 0,
-      crackT: 0,
-      foeT: 0,
       order: null,
       path: null,
       dash: null,
@@ -1224,6 +1243,7 @@ function World(mapSettings, opt = {}) {
     w.champs.push(u);
     refresh(u);
     u.hp = u.max;
+    u.mana = u.manaMax;
     return u;
   };
 
@@ -1246,40 +1266,52 @@ function World(mapSettings, opt = {}) {
     if (u.prop) u.max = 5000;
     if (u.dead) u.hp = 0;
 
+    /* mana grows with the pool like health does, and never shrinks below nothing */
+    const pool = u.manaMax || 0;
+    u.manaMax = Math.round(c.mana + c.manaG * L + s('mana'));
+    u.mana = clamp((u.mana || 0) + Math.max(0, u.manaMax - pool), 0, u.manaMax);
+
     u.ad = Math.round(
       (c.ad + c.adG * L + s('ad') + (u.buffs.baron ? 40 : 0)) * (1 + (rules.dragonPow / 100) * tm.dragons)
     );
+    u.ap = Math.round((c.ap + s('ap') + (u.buffs.baron ? 40 : 0)) * (1 + (rules.dragonPow / 100) * tm.dragons));
     u.armor = c.armor + c.arG * L + s('armor');
+    u.mr = c.mr + c.mrG * L + s('mr');
     u.asUp = 1 + (c.asG * L) / 100 + s('as') / 100;
     u.as = Math.min(2.5, c.as * u.asUp);
     u.haste = s('haste') + (u.buffs.flow ? 15 : 0);
     u.steal = s('steal');
     u.regen = s('regen');
+    u.mreg = s('mreg');
     u.ten = Math.min(rules.tenMax, s('ten'));
+    u.fpen = c.fpen + s('fpen');
+    u.fmpen = c.fmpen + s('fmpen');
     u.pen = Math.min(100, s('pen'));
+    u.mpen = Math.min(100, c.mpen + s('mpen'));
+    u.hsp = c.hsp + s('hsp');
     u.crit = Math.min(100, s('crit'));
     u.eff = {};
     for (const i of u.items) {
       for (const x in EXTRAS) if (ITEMS[i][x]) u.eff[x] = Object.assign({ item: i }, ITEMS[i][x]);
     }
     /* the passives and actives they own, by name */
-    u.purse = s('purse') ? 1 : 0;
 
     u.ms = ((c.ms + s('ms')) * rules.move) / 100;
     u.power = 1 + (rules.dragonPow / 100) * tm.dragons;
   }
   w.refresh = refresh;
   /* attacks per second right now, including what builds up in a fight */
-  /* attack speed from items that comes and goes, in % */
-  const asMore = u =>
-    (u.rhN > 0 && u.eff.rhythm ? u.rhN * u.eff.rhythm.as : 0) + (u.buffs.sugar ? ITEMS.drink.sugar.as : 0);
   const rate = u =>
     Math.min(
       2.5,
-      (hook(u).rate ? hook(u).rate(u) : u.as) * (1 + asMore(u) / 100 / (u.asUp || 1)) * (u.dull > 0 ? 1 - u.dullBy : 1) * (u.pep > 0 ? 1 + u.pepBy : 1)
+      (hook(u).rate ? hook(u).rate(u) : u.as) * (u.dull > 0 ? 1 - u.dullBy : 1) * (u.pep > 0 ? 1 + u.pepBy : 1)
     );
   /* dull: attacks slowed by dullBy for that many seconds. pep: faster by pepBy, from an ally's ability */
   w.rate = rate;
+  /* health a second, away from the fountain */
+  w.heals = u => (((u.def.regen + u.level * .5 + (u.buffs.flow ? 8 : 0)) / 2 + u.regen) * rules.regen) / 100;
+  /* mana a second, away from the fountain */
+  w.manaBack = u => ((u.def.mreg + u.def.mregG * (u.level - 1) + (u.mreg || 0)) * rules.mregen) / 100;
   // the little boxes over the ability bar: { a: ability or 'passive', n: stacks, t: time left, of: out of }
   w.tags = u => (hook(u).tags ? hook(u).tags(u) : []).filter(Boolean);
   w.again = (u, k) => (hook(u).again ? hook(u).again(u, k) || 0 : 0);
@@ -1301,8 +1333,7 @@ function World(mapSettings, opt = {}) {
       v *=
         1 +
         (u.buffs.rush ? RUSH.up : 0) +
-        (u.buffs.zip ? (u.zipBy || 0) / 100 : 0) +
-        (u.buffs.sugar ? ITEMS.drink.sugar.ms / 100 : 0);
+        (u.buffs.zip ? (u.zipBy || 0) / 100 : 0);
       if (u.home) v *= 1.4;
       if (hook(u).speed) v = hook(u).speed(u, v);
     }
@@ -1321,6 +1352,13 @@ function World(mapSettings, opt = {}) {
       ? .3
       : ((((((hook(u).cds && hook(u).cds(u, k)) || at(cdOf(u.def)[k], u.rank[k])) * 100) / (100 + u.haste)) * rules.cool) / 100) *
         (u.def.cdx ? u.def.cdx[k] / 100 : 1);
+  /* the mana an ability costs at their rank. Nothing while cooldowns are turned off, and nothing for pressing a key again */
+  w.cost = (u, k) => {
+    const c = u.def.cost[k];
+    if (!c || w.cheat.cd || u.free) return 0;
+    return Math.round(((c[0] + c[1] * (Math.max(1, u.rank[k]) - 1)) * rules.cost) / 100);
+  };
+  w.short = (u, k) => !(w.again(u, k) > 0) && u.mana < w.cost(u, k); // not enough mana for it right now
   const spellCd = s => (s === 'blink' ? BLINK.cd : s === 'rush' ? RUSH.cd : SPELLS[s].cd);
   w.cool = (u, k) => (k === 'd' || k === 'f' ? (u.free ? 1 : spellCd(u.spells[k])) : u.rank[k] ? cool(u, k) : 1);
 
@@ -1363,7 +1401,21 @@ function World(mapSettings, opt = {}) {
   w.canRank = canRank;
 
   /* ---------- damage and dying ---------- */
-  const NONE = {};
+  /* Damage is physical, which armor stops, or magic, which magic resist stops. Everything is physical, except the abilities of a
+     champion with magic: 1 in champs.js. One hit can say so itself: { magic: 1 } or { magic: 0 }. { pure: 1 } ignores both */
+  const isMagic = (src, o) => !!(o.magic ?? (o.spell && !o.item && src && src.def && src.def.magic));
+  /* what is left of the target's armor or magic resist, in this order: flat pen, then pen in %. Never below 0 */
+  const stops = (src, t, magic) => {
+    const has = magic ? t.mr : t.armor;
+    const flat = (src && (magic ? src.fmpen : src.fpen)) || 0;
+    const share = (src && (magic ? src.mpen : src.pen)) || 0;
+    return Math.max(0, has - flat) * (1 - share / 100);
+  };
+  /* how much of their life steal a hit gives, 0 to 1: all of it for a basic attack, nothing for an ability unless the champion's
+     block lists it in steals and the hit names it: { steal: 'q' } */
+  const stealOf = (src, o) => (o.basic ? 1 : o.steal && src.def.steals ? (src.def.steals[o.steal] || 0) / 100 : 0);
+  /* a heal or shield of this size, cast by that champion: their heal and shield power makes it bigger */
+  const boon = (by, v) => v * (1 + ((by && by.hsp) || 0) / 100);
   function damage(src, t, raw, o = {}) {
     if (CL) return 0;
     if (t.dead || t.gone || w.over) return 0;
@@ -1380,43 +1432,24 @@ function World(mapSettings, opt = {}) {
       return 0;
     }
 
-    const E = (src && src.eff) || NONE;
-    const D = t.eff || NONE;
-    const foe = src && src.kind === 'champ' && t.kind === 'champ';
-    const plain = raw;
     let crit = 0;
-    if (
-      src &&
-      src.crit > 0 &&
-      t.kind !== 'building' &&
-      (o.basic || (E.wild && o.spell && !o.burn && !o.item && !o.nocrit)) &&
-      Math.random() * 100 < src.crit
-    ) {
+    if (src && src.crit > 0 && t.kind !== 'building' && o.basic && Math.random() * 100 < src.crit) {
       crit = 1;
-      raw *= (o.basic ? (E.roller ? Math.max(E.roller.up, rules.crit) : rules.crit) : E.wild.up) / 100;
+      raw *= rules.crit / 100;
     }
-    const armor =
-      Math.max(0, t.armor - (t.crackT > 0 ? t.crackN * t.crackBy : 0)) * (1 - ((src && src.pen) || 0) / 100);
-
-    let d = (raw * 100) / (100 + (o.pure ? 0 : armor));
-    if (foe && E.giant && t.max > src.max) d *= 1 + E.giant.up / 100;
+    let d = (raw * 100) / (100 + (o.pure ? 0 : stops(src, t, isMagic(src, o))));
     if (src && src.kind === 'champ' && src.power && o.spell) {
       d *= (((src.power * rules.spell) / 100) * (src.def.spx || 100)) / 100;
     }
 
     if (t.kind === 'champ' && hook(t).hurt) d = hook(t).hurt(t, d, o.burn ? null : src, o);
     if (src && src.weakT > 0) d *= 1 - src.weakBy / 100;
+    if (src && src.boldT > 0) d *= 1 + src.boldBy;
 
     if (t.kind === 'champ') {
       if (t.god || (w.cheat.god && !t.dummy)) d = 0;
       t.recall = 0;
       t.hurtT = 0;
-      /* the damage they took in the last 15 s, after armor and before shields, for the tarot champion's Judgement. again: from Judgement itself, which never counts */
-      if (d > 0 && !o.again) {
-        const L = t.took || (t.took = []);
-        L.push([w.t, d]);
-        while (w.t - L[0][0] > 15) L.shift();
-      }
       if (d > 0 && t.shields.length) d = absorb(t, d, src);
     }
 
@@ -1432,25 +1465,16 @@ function World(mapSettings, opt = {}) {
       {
         const H = hook(src);
         const p = H.drain ? H.drain(src) : 0;
-        if (p) src.hp = Math.min(src.max, src.hp + (d * p) / 100);
+        if (p) src.hp = Math.min(src.max, src.hp + boon(src, (d * p) / 100));
         if (H.dealt) H.dealt(src, t, d, o);
       }
-      if (src.steal && !o.burn) {
-        src.hp = Math.min(
-          src.max,
-          src.hp +
-            ((d * src.steal) / 100) *
-              (o.spell ? .4 : 1) *
-              (E.feast && src.hp < (src.max * E.feast.under) / 100 ? 1 + E.feast.up / 100 : 1)
-        );
+      const part = src.steal ? stealOf(src, o) : 0;
+      if (part) {
+        src.hp = Math.min(src.max, src.hp + ((d * src.steal) / 100) * part);
       }
       t.last = src;
-      if (foe) {
-        t.foeT = 0;
-        (t.hitBy || (t.hitBy = new Map())).set(src, w.t);
-      }
-      if (t.kind === 'champ' && !o.back) {
-        /* back: damage from being hit, which is no attack of theirs, so towers and minions do not mind */ for (const m of w.units) {
+      if (t.kind === 'champ') {
+        for (const m of w.units) {
           if (
             m.team === t.team &&
             !m.dead &&
@@ -1484,21 +1508,8 @@ function World(mapSettings, opt = {}) {
     if (t.kind === 'monster' && src) wake(t, src);
 
     if (t.hp <= 0 && !t.dead) die(t, src);
-    if (E !== NONE || D !== NONE) perks(src, t, plain, o, E, D, foe);
-    /* Foretold: somebody of her team uses up the bonus */
-    if (foe && t.fore && !t.dead && src.team === t.fore.by.team && hook(t.fore.by).told) hook(t.fore.by).told(t.fore.by, t, src, o);
     return d;
   }
-  /* ---------- items: what their passives do. Attacks and damage come through here, abilities through spent2, the clock
-     through carry ---------- */
-  const mend = (u, v) => {
-    if (CL || u.dead) return;
-    if (u.cutT > 0) v *= 1 - SPELLS.ignite.cut / 100;
-    const was = u.hp;
-    u.hp = Math.min(u.max, u.hp + v);
-    if (u.hp - was >= 3) emit('mend', { u, n: u.hp - was });
-  };
-
   /* Bursts of speed with different ids add up, each with its own time. The same id again: the new one replaces the old. They are in
      u.zips, on the server only. One with fade gets weaker evenly until it ends. u.zipBy is all of them together in %, u.buffs.zip how long the last one goes on */
   const sumZips = u => {
@@ -1555,84 +1566,12 @@ function World(mapSettings, opt = {}) {
     return d;
   };
 
+  /* ---------- items: the numbers of their passives and actives are in u.eff, cooldowns in u.icd ---------- */
   const wait = (u, X) => {
     u.icd[X.item] = w.cheat.cd || u.free ? Math.min(1, X.cd) : X.cd;
   };
-  const idle = (u, X) => X && !(u.icd[X.item] > 0);
-  function perks(src, t, raw, o, E, D, foe) {
-    if (foe && !o.item) {
-      if (E.crack && !t.dead) {
-        t.crackN = Math.min(E.crack.max, (t.crackT > 0 ? t.crackN : 0) + 1);
-        t.crackBy = Math.max(t.crackN > 1 ? t.crackBy : 0, E.crack.by);
-        t.crackT = E.crack.dur;
-      }
-      if (idle(src, E.run)) {
-        wait(src, E.run);
-        boost(src, E.run.ms, E.run.dur, 'run');
-      }
-    }
-
-    if (o.basic) {
-      if (E.echo && src.echoT > 0 && !t.dead && t.kind !== 'building') {
-        src.echoT = 0;
-        wait(src, E.echo);
-        damage(src, t, E.echo.n + (E.echo.ad / 100) * src.ad, { item: 1 });
-      }
-
-      if (E.rhythm) {
-        const full = src.rhN >= E.rhythm.max;
-        src.rhN = Math.min(E.rhythm.max, src.rhN + 1);
-        src.rhT = E.rhythm.dur;
-        if (E.onetwo && full && ++src.oneN >= E.onetwo.n) {
-          src.oneN = 0;
-          damage(src, t, (raw * E.onetwo.dmg) / 100, { item: 1 });
-        }
-      }
-
-      if (foe && D.bristle) dullDown(src, D.bristle.by / 100, D.bristle.dur);
-      if (foe && D.spikes) {
-        damage(t, src, D.spikes.n + (D.spikes.ar / 100) * t.armor, { item: 1, back: 1 });
-      }
-    }
-
-    if (D.unbreak && !t.dead && t.hp < (t.max * D.unbreak.under) / 100 && idle(t, D.unbreak)) {
-      wait(t, D.unbreak);
-      guard(t, (t.max * D.unbreak.hp) / 100, D.unbreak.dur);
-      emit('proc', { u: t, s: 'unbreak' });
-    }
-  }
-  /* somebody was stunned, rooted, charmed or feared */
-  const braced = t => {
-    const X = !CL && t.eff && t.eff.getup;
-    if (!X || t.dead || !idle(t, X)) return;
-    wait(t, X);
-    guard(t, (t.max * X.hp) / 100, X.dur);
-    emit('proc', { u: t, s: 'getup' });
-  };
-  /* somebody used an ability. The second press of one does not count */
-  function flowed(u, k) {
-    const E = u.eff;
-    if (E.slip) boost(u, E.slip.ms, E.slip.dur, 'slip');
-    if (E.overtime) {
-      for (const q of 'qwer') {
-        if (q !== k && u.cd[q] > 0) u.cd[q] = Math.max(0, u.cd[q] - E.overtime.back);
-      }
-    }
-    if (idle(u, E.echo)) u.echoT = E.echo.dur;
-  }
-
   function carry(u) {
     for (const k in u.icd) if ((u.icd[k] -= TICK) <= 0) delete u.icd[k];
-    if (u.rhT > 0 && (u.rhT -= TICK) <= 0) u.rhN = u.oneN = 0;
-    if (u.echoT > 0) u.echoT -= TICK;
-    if (u.crackT > 0 && (u.crackT -= TICK) <= 0) u.crackN = u.crackBy = 0;
-    u.foeT += TICK;
-    if (!CL && !u.dead && u.eff.soak && u.foeT > u.eff.soak.wait) {
-      u.hp = Math.min(
-        u.max,
-        u.hp + ((u.max * u.eff.soak.heal) / 100) * TICK * (u.cutT > 0 ? 1 - SPELLS.ignite.cut / 100 : 1)
-      );
-    }
   }
   /* an active, from the bag slot it sits in */
   function useItem(u, c) {
@@ -1644,26 +1583,7 @@ function World(mapSettings, opt = {}) {
     if (!X) return;
     if (u.icd[i] > 0) return emit('no', { u, s: N + ' is not ready' });
 
-    if (x === 'inside') {
-      if (busy(u)) {
-        u.sbuf = c;
-        return;
-      }
-      stopAttack(u);
-      u.recall = 0;
-      u.path = null;
-      u.order = null;
-      cast(u, [u.fx, u.fy], X.dur, () => {});
-      u.cast.shut = 1;
-      u.inv = X.dur;
-    }
-
-    if (x === 'sugar') u.buffs.sugar = X.dur;
-    if (x === 'rally') {
-      for (const q of CL ? [u] : w.champs.filter(q => q.team === u.team && !q.dead && dist(q, u) < X.reach + q.r)) {
-        guard(q, X.n + (X.hp / 100) * u.max, X.dur);
-      }
-    }
+    /* the rules of each active go here: if (x === '<its key in EXTRAS>') ... */
     wait(u, X);
     emit('use', { u, s: x });
   }
@@ -1736,7 +1656,7 @@ function World(mapSettings, opt = {}) {
     const last = t.kind === 'minion' && by ? by : null;
 
     if (last) {
-      const g = k.gold * (last.purse ? 1.25 : 1) + extra(last, t);
+      const g = k.gold + extra(last, t);
       give(last, g);
       emit('loot', { u: last, t, g, x: t.x, y: t.y, m: 1 });
     }
@@ -1819,7 +1739,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fore: null, took: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fool: 0, marks: null, rhN: 0, rhT: 0, oneN: 0, echoT: 0, crackN: 0, crackBy: 0, crackT: 0, weakT: 0, boldT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
       if (t.port) stopPort(t);
       /* the body lies where they fell until they are back. Somebody who dies in the air or over a wall comes down beside it */
       if (!CL) {
@@ -1838,19 +1758,6 @@ function World(mapSettings, opt = {}) {
       }
 
       t.up = 0;
-      for (const c of w.champs) {
-        if (
-          c.team !== t.team &&
-          !c.dead &&
-          c.eff.frenzy &&
-          (c === killer || (t.hitBy && w.t - (t.hitBy.has(c) ? t.hitBy.get(c) : -1e9) <= rules.assist))
-        ) {
-          mend(c, (c.max * c.eff.frenzy.heal) / 100);
-          boost(c, c.eff.frenzy.ms, c.eff.frenzy.dur, 'frenzy');
-          emit('proc', { u: c, s: 'frenzy' });
-        }
-      }
-      t.hitBy = null;
       if (killer) {
         killer.score.kills++;
         w.team[killer.team].kills++;
@@ -1915,7 +1822,7 @@ function World(mapSettings, opt = {}) {
     w.coins.push(o);
     emit('toss', { c: o, keep });
   }
-  w.circle = c => rules.gold.size * (c.purse ? 1.3 : 1);
+  w.circle = () => rules.gold.size;
   // its gold is in the one it joined
   function coins() {
     for (const c of w.coins) {
@@ -1931,7 +1838,7 @@ function World(mapSettings, opt = {}) {
       if (c.ride) continue;
 
       if (c.inside) {
-        const g = c.g * (u.purse ? 1.25 : 1);
+        const g = c.g;
         give(u, g);
         u.streak++;
         u.score.caught++;
@@ -2244,11 +2151,13 @@ function World(mapSettings, opt = {}) {
         return;
       }
     }
+    if (w.short(u, k)) return emit('no', { u, s: 'Not enough mana' });
+    const price = again ? 0 : w.cost(u, k);
     stopAttack(u);
     u.recall = 0;
     if (KIT[u.key][k](u, c) === false) return;
+    u.mana = Math.max(0, u.mana - price);
     if (!again && !(own && own.includes(k))) u.cd[k] = cool(u, k);
-    if (!again) flowed(u, k);
     emit('spell', { u, s: k });
   }
 
@@ -2377,7 +2286,7 @@ function World(mapSettings, opt = {}) {
       return;
     }
     if (s === 'heal') {
-      const v = S.hp + S.hpLv * lv;
+      const v = boon(u, S.hp + S.hpLv * lv);
       const pal = w.champs
         .filter(q => q !== u && q.team === u.team && !q.dead && dist(q, u) < S.ally)
         .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
@@ -2396,7 +2305,7 @@ function World(mapSettings, opt = {}) {
 
     if (s === 'barrier') {
       used();
-      guard(u, S.hp + S.hpLv * lv, S.dur);
+      guard(u, boon(u, S.hp + S.hpLv * lv), S.dur);
       return emit('summon', { u, s });
     }
 
@@ -2459,10 +2368,13 @@ function World(mapSettings, opt = {}) {
     }
 
     if (u.dead) return;
-    if (u.cast && u.cast.shut && (k === 'd' || k === 'f')) return;
-    /* in the phone booth */
     if ((k === 'd' || k === 'f') && u.spells[k] === 'cleanse' && !(u.halt > 0)) return summon(u, k, c);
     /* works while stunned */
+    /* a key that was held comes up: let() in a kit. It has to arrive whatever happens to them */
+    if (k === 'let') {
+      if (hook(u).let && hook(u).hold.includes(c.a)) hook(u).let(u, c);
+      return;
+    }
     if (k === 'aim') {
       if (u.swing) {
         u.swing.x = c.x;
@@ -2638,6 +2550,7 @@ function World(mapSettings, opt = {}) {
         u.x = u.px = p.x;
         u.y = u.py = p.y;
         u.hp = u.max;
+        u.mana = u.manaMax;
         emit('back', { u });
       }
       return;
@@ -2662,10 +2575,10 @@ function World(mapSettings, opt = {}) {
               ? u.max * .12
               : u.dummy
                 ? u.max * .2
-                : (((u.def.regen + u.level * .5 + (u.buffs.flow ? 8 : 0)) / 2) * rules.regen) / 100 +
-                  (u.regen * rules.regen) / 100)
+                : w.heals(u))
       );
     }
+    u.mana = Math.min(u.manaMax, u.mana + TICK * (u.atPad ? u.manaMax * .12 : u.dummy ? u.manaMax * .2 : w.manaBack(u)));
     if (!u.dummy && w.t > 15) give(u, rules.trickle * TICK);
     if (u.shields.length) {
       for (const q of u.shields) q.left -= TICK;
@@ -3069,7 +2982,6 @@ function World(mapSettings, opt = {}) {
       s *= ten(t);
       t.stun = Math.max(t.stun, t.k && t.k.boss ? Math.min(.3, s) : s);
       t.wind = null;
-      braced(t);
     };
 
     const A = {
@@ -3114,7 +3026,7 @@ function World(mapSettings, opt = {}) {
       dm(u, id) {
         const [, v, o = {}] = CAST.LIST[u.key].dmg[id];
         return (
-          at(v, u.rank[id[0]] || 1) + (o.ad || 0) * u.ad + (o.plus || 0) * (u.ad - u.def.ad) + (o.pct || 0) * u.max
+          at(v, u.rank[id[0]] || 1) + (o.ad || 0) * u.ad + (o.ap || 0) * u.ap + (o.plus || 0) * (u.ad - u.def.ad) + (o.pct || 0) * u.max
         );
       },
       show(u, s, o = {}) {
@@ -3207,7 +3119,6 @@ function World(mapSettings, opt = {}) {
         t.cast = null;
         t.dash = null;
         t.path = null;
-        braced(t);
       },
       /* then: stunned for this long after they land. Tenacity only makes that part shorter */
       lift(t, s, then = 0) {
@@ -3216,7 +3127,6 @@ function World(mapSettings, opt = {}) {
         const stun = then > 0 ? Math.max(t.up || 0, s) + then * ten(t) : s * ten(t);
         knockUp(t, boss ? Math.min(.3, stun) : stun, boss ? 0 : s);
         t.wind = null;
-        braced(t);
       },
       hold(t, s) {
         if (t.kind === 'building' || t.dead || t.inv > 0) return;
@@ -3224,7 +3134,6 @@ function World(mapSettings, opt = {}) {
         t.root = Math.max(t.root, t.k && t.k.boss ? .3 : s);
         t.knock = null;
         if (t.dash) t.dash = null;
-        braced(t);
       },
       scare(t, from, s) {
         const d = dist(t, from) || 1;
@@ -3242,12 +3151,14 @@ function World(mapSettings, opt = {}) {
           .sort((a, b) => dist(a, u) - dist(b, u)),
       pals: (u, x, y, r) =>
         w.champs.filter(q => q.team === u.team && !q.dead && Math.hypot(q.x - x, q.y - y) < r + q.r),
-      /* v of shield for s seconds, beside any other */
-      shield: (t, v, s) => guard(t, v, s),
+      /* v of shield for s seconds, beside any other. by: who casts it, for their heal and shield power. Without it, t themselves */
+      shield: (t, v, s, by = t) => guard(t, boon(by, v), s),
       /* the same, and it tells the kit when damage breaks it: broke(u, src). Not when it runs out */
-      ward: (u, v, s) => guard(u, v, s, 1),
-      heal(t, v) {
+      ward: (u, v, s) => guard(u, boon(u, v), s, 1),
+      /* by: who casts it, like shield */
+      heal(t, v, by = t) {
         if (CL || t.dead) return;
+        v = boon(by, v);
         if (t.cutT > 0) v *= 1 - SPELLS.ignite.cut / 100;
         const was = t.hp;
         t.hp = Math.min(t.max, t.hp + v);
@@ -3299,13 +3210,19 @@ function World(mapSettings, opt = {}) {
           t.weakT = s;
         }
       },
+      /* deals more damage of every kind for s seconds, by this share. Two never add up: the stronger one counts */
+      bold(t, by, s) {
+        if (CL || t.dead || (t.boldT > 0 && t.boldBy > by)) return;
+        t.boldBy = by;
+        t.boldT = s;
+      },
       /* by % faster for s seconds. id names the effect: another id adds to it, the same id starts over. fade: it falls evenly to nothing over
          those seconds instead of ending all at once */
       zip(t, by, s, id = 'kit', fade = false) {
         if (CL && t.pid !== 'me') return;
         boost(t, by, s, id, fade);
       },
-      ablaze, // ablaze(t, id, { by, left, dps, hot }): a burn, dps is each half second
+      ablaze, // ablaze(t, id, { by, left, dps, hot, magic }): a burn, dps is each half second. magic: 1 is stopped by magic resist, without it nothing stops it
       free: (x, y) => walkable(n, x, y),
       solid: (x, y) => {
         const c = cell(n, x, y);
@@ -3323,7 +3240,7 @@ function World(mapSettings, opt = {}) {
         dm(u, id) {
           const [, v, o = {}] = CAST.LIST[key].dmg[id];
           return (
-            at(v, u.rank[id[0]] || 1) + (o.ad || 0) * u.ad + (o.plus || 0) * (u.ad - u.def.ad) + (o.pct || 0) * u.max
+            at(v, u.rank[id[0]] || 1) + (o.ad || 0) * u.ad + (o.ap || 0) * u.ap + (o.plus || 0) * (u.ad - u.def.ad) + (o.pct || 0) * u.max
           );
         }
       });
@@ -3358,10 +3275,9 @@ function World(mapSettings, opt = {}) {
           if (k.done) k.done(u, k);
           if (k.stun) {
             u.stun = Math.max(u.stun, k.stun * ten(u));
-            braced(u);
             u.slam = k.by; // who threw them into it, for a kit that asks (Clobber's R)
             emit('wall', { t: u });
-            if (k.by) damage(k.by, u, k.n || 60 + .4 * k.by.ad, { spell: 1 });
+            if (k.by) damage(k.by, u, k.n || 60 + .4 * (k.by.def && k.by.def.magic ? k.by.ap : k.by.ad), { spell: 1 });
           }
         } else {
           u.x = x;
@@ -3456,9 +3372,8 @@ function World(mapSettings, opt = {}) {
     if (u.ghT > 0) u.ghT -= TICK;
     /* the eyes over them (fx/revealed.js): only while the other team sees them because of it */
     if (!CL && u.kind === 'champ') u.eyed = u.revT > 0 && !w.hid(u) && !seenAnyway(1 - u.team, u);
-    if (u.fore && (u.fore.left -= TICK) <= 0) u.fore = null;
-    if (u.judged && (u.judged.left -= TICK) <= 0) u.judged = null;
     if (u.weakT > 0) u.weakT -= TICK;
+    if (u.boldT > 0) u.boldT -= TICK;
     /* Snorkel's mark (Q, or any ability in her second kit) and net (E) on them, see champs.js. Told apart from being used, so it can sound different */
     for (const k of ['snQ', 'snE']) {
       if (!u[k] || (u[k].t -= TICK) > 0) continue;
@@ -3482,7 +3397,7 @@ function World(mapSettings, opt = {}) {
         b.tick += TICK;
         if (b.tick >= .5 && !u.dead) {
           b.tick = 0;
-          damage(b.by, u, b.dps, { pure: 1, burn: 1, spell: 1 });
+          damage(b.by, u, b.dps, { pure: !b.magic, burn: 1, spell: 1 });
         }
       }
       u.burns = u.dead || !u.burns ? null : u.burns.filter(b => b.left > 0);
@@ -3840,6 +3755,7 @@ function World(mapSettings, opt = {}) {
               max: Math.round(k.hp * (1 + .035 * up)),
               ad: k.ad * (1 + .03 * up),
               armor: k.boss ? 45 : 22,
+              mr: k.boss ? 45 : 22,
               range: k.range,
               as: k.as,
               ms: k.ms,
@@ -4243,7 +4159,11 @@ function World(mapSettings, opt = {}) {
     const s = t.moving ? speed(t) * (dist(u, t) / v + wait) * .8 : 0;
     return { x: t.x + t.fx * s, y: t.y + t.fy * s };
   };
-  const can = (u, k) => u.rank[k] > 0 && u.cd[k] <= 0;
+  /* ready, and they can pay for it. R comes first: while it is ready, the others leave enough mana for it */
+  const can = (u, k) =>
+    u.rank[k] > 0 && u.cd[k] <= 0 && !w.short(u, k) && (k === 'r' || !(u.rank.r > 0) || u.cd.r > 0 || w.need(u, 'r') || u.mana - w.cost(u, k) >= w.cost(u, 'r'));
+  /* a bot with too little mana for its basic abilities goes home for more */
+  const dry = u => u.mana < u.manaMax * .5 && 'qwe'.split('').every(k => !u.rank[k] || !w.cost(u, k) || w.short(u, k));
 
   function use(u, t) {
     const d = dist(u, t) - t.r;
@@ -4306,7 +4226,7 @@ function World(mapSettings, opt = {}) {
     return false;
   }
   /* the next thing on a bot's shopping list. planN is how far down they are, since an upgrade does not fill another slot */
-  const wants = u => CAST.LIST[u.key].plan[(u.planN = u.planN || 0)];
+  const wants = u => (CAST.LIST[u.key].plan || [])[(u.planN = u.planN || 0)];
   /* bots: takes an ally's lantern to get away, or to join them. One that stands still always takes it, so it can be tried alone */
   function lampFor(u) {
     if (busy(u) || u.stun > 0 || u.up > 0 || u.charm) return false;
@@ -4351,7 +4271,7 @@ function World(mapSettings, opt = {}) {
     if (busy(u) || u.stun > 0 || u.charm || u.wind) return;
     const hp = u.hp / u.max;
     const pad = M['pad' + u.team];
-    if (u.atPad && hp < .95) return;
+    if (u.atPad && (hp < .95 || u.mana < u.manaMax * .95)) return;
     const seen = w.champs
       .filter(t => foes(u, t) && w.sees(u.team, t) && dist(u, t) < 1700)
       .sort((a, b) => dist(u, a) - dist(u, b));
@@ -4383,7 +4303,7 @@ function World(mapSettings, opt = {}) {
       const d = dist(u, tower) || 1;
       return go(u, { x: u.x + ((u.x - tower.x) / d) * 420, y: u.y + ((u.y - tower.y) / d) * 420 });
     }
-    if (!t && wants(u) && u.gold >= Math.max(1000, w.deal(u, wants(u)).cost) && !u.home && u.hurtT > 4) {
+    if (!t && !u.home && u.hurtT > 4 && (dry(u) || (wants(u) && u.gold >= Math.max(1000, w.deal(u, wants(u)).cost)))) {
       return obey(u, { k: 'recall' });
     }
     // only coins they can still reach
@@ -4498,7 +4418,6 @@ function World(mapSettings, opt = {}) {
         q.burns = q.burns.filter(b => b.by !== u);
         showBurn(q);
       }
-      if (q.fore && q.fore.by === u) q.fore = null;
       if (q.ign && q.ign.by === u) q.ign = null;
       // Ike's marks: only he counts them down, so they would stay for good
       if (q.ike && q.ike.by === u) q.ike = null;
@@ -4557,6 +4476,7 @@ function World(mapSettings, opt = {}) {
     }
     refresh(v);
     v.hp = v.max;
+    v.mana = v.manaMax;
     return v;
   };
   /* ---------- the practice tool. One door for every button, used alone and by the server ---------- */
@@ -4606,10 +4526,12 @@ function World(mapSettings, opt = {}) {
         for (const k in u.cd) u.cd[k] = 0;
         refresh(u);
         if (!u.dead) u.hp = u.max;
+        u.mana = u.manaMax;
         emit('rank', { u, a: 'q' });
         return;
       case 'refill':
         u.hp = u.max;
+        u.mana = u.manaMax;
         u.icd = {};
         for (const k in u.cd) u.cd[k] = 0;
         return;
@@ -4645,11 +4567,12 @@ function World(mapSettings, opt = {}) {
       }
       case 'fresh': {
         const p = M['pad' + u.team];
-        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], icd: {}, rhN: 0, rhT: 0, oneN: 0, echoT: 0, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, zips: null, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, shields: [], force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
+        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], icd: {}, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, zips: null, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, shields: [], force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
         u.range = u.def.range;
         for (const k in u.cd) u.cd[k] = 0;
         refresh(u);
         u.hp = u.max;
+        u.mana = u.manaMax;
         emit('back', { u });
         emit('buy', { u });
         return;
@@ -4783,6 +4706,7 @@ function World(mapSettings, opt = {}) {
     },
     heal(u) {
       u.hp = u.max;
+      u.mana = u.manaMax;
       for (const k in u.cd) u.cd[k] = 0;
     }
   };

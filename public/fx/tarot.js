@@ -9,39 +9,38 @@
   const star = (x, y, r, c) => `<path fill="${c}" d="M${Array.from({ length: 10 }, (_, i) => [x + Math.sin(i * .6283) * r * (i % 2 ? .42 : 1), y - Math.cos(i * .6283) * r * (i % 2 ? .42 : 1)].map(v => v.toFixed(1)).join(' ')).join('L')}Z"/>`;
   const card = (x, y, turn, inner) => `<g transform="translate(${x} ${y}) rotate(${turn})"><rect x="-19" y="-30" width="38" height="60" rx="4" fill="#fff6e2" stroke="#d99a2b" stroke-width="4"/>${inner}</g>`;
   const heart = '<path fill="#e0407f" d="M0 13C-22-3-9-18 0-7 9-18 22-3 0 13Z"/>';
+  /* Q: the card that is up, in its color, with what it does as a shape: shield, burst, heart, snowflake, sun */
+  const SIGNS = ['<path fill="#4b9dff" d="M0-19L16-13V1C16 12 8 18 0 22-8 18-16 12-16 1V-13Z"/>', star(0, 0, 21, '#ff5a3c'), '<path fill="#2fbf6b" d="M-6-19H6V-6H19V6H6V19H-6V6H-19V-6H-6Z"/>', '<path stroke="#9a6cf0" stroke-width="6" stroke-linecap="round" d="M0-20V20M-17-10L17 10M-17 10L17-10"/>', '<circle r="11" fill="#f0a018"/><circle r="18" fill="none" stroke="#f0a018" stroke-width="6" stroke-dasharray="6 8.1"/>'];
+  const card5 = i => `<g transform="translate(64 66) scale(1.55)"><rect x="-26" y="-34" width="52" height="68" rx="5" fill="#fff6e2" stroke="#d99a2b" stroke-width="4"/>${SIGNS[i]}</g>` + SIGNS.map((_, n) => `<circle cx="${32 + n * 16}" cy="7" r="${n === i ? 5.5 : 3}" fill="${n === i ? '#ffcf4a' : '#a58cc4'}"/>`).join('');
   const pics = {
     passive: '<path fill="#fff6e2" stroke="#ffcf4a" stroke-width="5" d="M12 66Q64 14 116 66 64 118 12 66Z"/><circle cx="64" cy="66" r="21" fill="#8a5cc0"/><circle cx="64" cy="66" r="9" fill="#1d1230"/>' + star(64, 20, 13, '#ffcf4a'),
-    q: card(30, 78, -16, star(0, 0, 14, '#e0a010')) + card(64, 62, 0, '<path fill="#5a7fd8" d="M5-14A14 14 0 1 0 5 14 11 11 0 0 1 5-14Z"/>') + card(98, 78, 16, '<circle r="9" fill="#f07818"/><circle r="14" fill="none" stroke="#f07818" stroke-width="5" stroke-dasharray="5 6"/>'),
+    ...Object.fromEntries(SIGNS.map((d, i) => ['q' + (i + 1), card5(i)])), q: card5(0),
     w: '<path fill="#ffcf4a" d="M64 78Q58 28 22 34 8 40 12 58 26 46 34 62L40 96H64Z"/><path fill="#8dffcf" d="M64 78Q70 28 106 34 120 40 116 58 102 46 94 62L88 96H64Z"/><rect x="34" y="92" width="60" height="14" fill="#fff6e2"/><circle cx="12" cy="64" r="8" fill="#fff"/><circle cx="116" cy="64" r="8" fill="#fff"/>',
     e: '<path stroke="#ff7ab8" stroke-width="7" d="M34 80L94 48"/>' + card(30, 80, -10, heart) + card(98, 48, 10, heart),
-    r: '<rect x="8" y="26" width="112" height="76" rx="7" fill="#fff6e2" stroke="#d99a2b" stroke-width="7"/><path fill="#ffcf4a" stroke="#8a5cc0" stroke-width="4" stroke-linejoin="round" d="M24 59L76 56Q92 52 104 38V90Q92 76 76 72L24 69Z"/>' };
+    r: '<circle cx="64" cy="64" r="50" fill="#fff6e2" stroke="#ffcf4a" stroke-width="8"/><path stroke="#d99a2b" stroke-width="6" d="M64 16V112M16 64H112M30 30L98 98M30 98L98 30"/><circle cx="64" cy="64" r="15" fill="#8a5cc0" stroke="#ffcf4a" stroke-width="5"/>' };
   for (const k in pics) ICONS['tarot.' + k] = 'data:image/svg+xml;base64,' + btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><rect width="128" height="128" fill="#432660"/>${pics[k]}</svg>`);
 }
 const { R, Geo, hex, TX, clamp, pen, faceOf, fx, PITCH, INK } = env;
-const { spots } = window.Tarot;
-fx('Tarot: marks', [['ta.aim', 'Where the Q cards would land, while Q is ready', 0, 0, 1, 1, '']]);
+const { touches, cardOf, CARDS } = window.Tarot;
+fx('Tarot: marks', [['ta.aim', 'Where the card would land, while Q is held or R is on', 1, 0, 1, 1, '']]);
 fx('Tarot: cards', [
-  ['ta.fore', 'Passive: height of the card over them', 84, 20, 250, 2, ' units'],
   ['ta.qSpin', 'Q: rounds a second of the thrown card', 1.85, 0, 6, .05, ''],
-  ['ta.qStay', 'Q: how long a landed card stays on the street', .55, 0, 3, .05, ' s'],
+  ['ta.held', 'Q: height of the card in her hand', 120, 40, 300, 5, ' units'],
   ['ta.fool', 'W: height of the Fool', 215, 80, 400, 5, ' units'],
   ['ta.foolTip', 'W: how far it leans back', 25, 0, 60, 1, ' degrees'],
   ['ta.love', 'E: height of the cards', 175, 60, 400, 5, ' units'],
   ['ta.spin', 'E: rounds a second', .35, 0, 3, .05, ''],
-  ['ta.judge', 'R: height of the card over everybody', 230, 60, 500, 5, ' units'],
-  ['ta.shake', 'R: how hard the cards shake at the end', .5, 0, 3, .1, ' x']
+  ['ta.wheel', 'R: height of the cards round her', 66, 20, 200, 2, ' units'],
+  ['ta.wheelR', 'R: how far they are from her', 120, 60, 300, 5, ' units'],
+  ['ta.wheelV', 'R: rounds a second', .22, 0, 2, .02, '']
 ]);
-const HUE = ['#ffe27a', '#a9c8ff', '#ffa02e', '#d9c2ff'], GOLD = '#ffcf4a', PINK = '#ff7ab8', LILAC = '#b48cff';
-
-/* ---------- the pictures on the cards: star, moon, sun and the trumpet of Judgement, as outlines about 1 across to each side ---------- */
-const turn = (n, f) => Array.from({ length: n }, (_, i) => { const a = i / n * Math.PI * 2, r = f(i); return [Math.sin(a) * r, Math.cos(a) * r]; });
-const MOON = [...Array.from({ length: 13 }, (_, i) => { const a = -2.2 + i / 12 * 4.4; return [-Math.cos(a) * .9 + .15, Math.sin(a) * .9]; }), ...Array.from({ length: 11 }, (_, i) => { const a = 1.75 - i / 10 * 3.5; return [-Math.cos(a) * .62 + .5, Math.sin(a) * .7]; })];
-const SIGN = [turn(10, i => i % 2 ? .4 : 1), MOON, turn(24, i => i % 2 ? .62 : 1), [[-1, .1], [.3, .2], [1, .62], [1, -.62], [.3, -.2], [-1, -.1]]];
+/* by card: shield, damage, heal, slow, more damage */
+const HUE = ['#5aa9ff', '#ff5a3c', '#52e08a', '#b48cff', '#ffc53a'], GOLD = '#ffcf4a', PINK = '#ff7ab8', LILAC = '#b48cff';
 
 /* ---------- the cards ----------
    A card lies flat, its middle at 0: 170 wide (x) and 280 high (y, the top of the picture at +y), the front up. Round corners and a gold edge.
    card(front, back) by the names in PICS. The pictures load when a tarot champion is in the match. Until then there is no card */
-const PICS = ['back', 'fool', 'priestess', 'lovers', 'star', 'moon', 'sun', 'judgement'], pic = {}, made = {};
+const PICS = ['back', 'fool', 'lovers', 'chariot', 'tower', 'star', 'hanged', 'sun', 'wheel'], pic = {}, made = {};
 const CW = 85, CH = 140, THICK = 2.5;
 let asked = false;
 function load() {
@@ -83,18 +82,22 @@ const high = h => h / (CH * 2), TIP = Math.PI / 2 - PITCH;
 const facing = wrong => wrong ? { roll: -TIP, face: Math.PI } : { roll: TIP, face: 0 };
 /* a card lying across a throw: its long side across the way it goes, the picture as upright as it can be on the screen */
 const across = (z, over) => { const s = z.fx < 0 ? -1 : 1; return { face: faceOf(-z.fy * s, z.fx * s), size: [z.r / CW * (over || 1), z.half / CH * (over || 1), 1] }; };
-const SUITS = ['star', 'moon', 'sun'];
+const SUITS = ['chariot', 'tower', 'star', 'hanged', 'sun'];
 
 /* ---------- on the street ---------- */
 const spot = (z, x, y) => [z.x + z.fx * y - z.fy * x, z.y + z.fy * y + z.fx * x];
 const rect = (z, k = 1) => pen.poly([[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, y]) => spot(z, x * z.half * k, y * z.r * k)));
-const sign = (z, i, size, a) => { pen.poly(SIGN[i].map(([x, y]) => spot(z, x * size, y * size))); pen.fill(HUE[i], a); };
-const which = z => { const i = Math.floor(z.v / 1e6); return [clamp(i - 1, 0, 2), z.v - i * 1e6]; };
+const which = z => { const i = Math.floor(z.v / 1e6); return [clamp(i - 1, 0, 4), z.v - i * 1e6]; };
 
 /* true: this zone is drawn here */
 function ground(z, col) {
   const k = clamp(z.t / z.d, 0, 1);
   if (z.k === 'tarotcard') { rect(z); pen.fill(col, .12); rect(z); pen.st(col, 6); } // where Q's card will land: a line and a light tint in the team's color
+  else if (z.k === 'tarotlay') { // it lies there: a glow in the color of what it does, a line in the team's color, and a thin one that shrinks as its time runs out
+    const [i] = which(z), beat = .5 + .5 * Math.sin(z.t * Math.PI * 4);
+    rect(z, 1.1); pen.fill(HUE[i], .3 + .16 * beat); rect(z, 1.1); pen.st(HUE[i], 5); rect(z, 1.02); pen.st(col, 5);
+    const l = z.half * (1 - k); pen.line(...spot(z, -l, -z.r * 1.24), ...spot(z, l, -z.r * 1.24), HUE[i], 6);
+  }
   else if (z.k === 'tarotlover' || z.k === 'tarottoss') { // on its way the circle fills up, then it shrinks as the time runs out
     const air = z.k === 'tarottoss' ? z.d : z.half, up = z.t < air;
     pen.circ(z.x, z.y, z.r, 32); pen.fill(PINK, .2); pen.st(col, 3); pen.circ(z.x, z.y, z.r * (up ? z.t / air : 1 - clamp((z.t - air) / (z.d - air), 0, 1)), 32);
@@ -110,36 +113,41 @@ function ground(z, col) {
 /* what she would do now, only on her own screen: x, y is where she stands, c the cursor */
 function aim(u, x, y, c, zones) {
   const K = u.def.kit, dx = c.x - x, dy = c.y - y, l = Math.hypot(dx, dy) || 1, a = [dx / l, dy / l, l];
-  if (F('ta.aim') > .5 && u.rank.q && !(u.cd.q > 0) && !u.cast) spots(K, x, y, a).forEach((p, i) => { const z = { ...p, fx: a[0], fy: a[1], half: K.qWide / 2, r: K.qDeep / 2 }; pen.alpha = .5; rect(z); pen.st(HUE[i], 2.5, [9, 7]); pen.alpha = 1; sign(z, i, 26, .4); });
+  if (F('ta.aim') > .5 && u.rank.q && (u.taQ > 0 || (u.taR > 0 && !(u.taG > .15)))) {
+    const i = u.taQ > 0 ? cardOf(K, u.taQ) : u.taN, m = Math.min(l, K.qLen), z = { x: x + a[0] * m, y: y + a[1] * m, fx: a[0], fy: a[1], half: K.qWide / 2, r: K.qDeep / 2 };
+    rect(z); pen.fill(HUE[i], .2); pen.st(HUE[i], 5, [12, 9]);
+  }
   const one = u.stT > 0 && zones.find(z => z.k === 'tarotlover' && !z.done && !z.used && (z.own === u || z.own === u.id));
   if (one) { const m = Math.min(l, K.eLen); pen.alpha = .7; pen.line(one.x, one.y, x + a[0] * m, y + a[1] * m, PINK, 4); pen.alpha = 1; }
 }
 const F = id => window.FX.get(id);
 
 /* ---------- things that last a moment, by the clock of the match ---------- */
-let bits = [], rise = [], toss = [], lying = [], fools = new Map(), over = new Map(), call = null; env.wipe.push(() => { bits = []; rise = []; toss = []; lying = []; fools.clear(); over.clear(); call = null; });
+let bits = [], toss = [], fools = new Map(), zones = []; env.wipe.push(() => { bits = []; toss = []; zones = []; fools.clear(); });
 const last = (d, draw) => bits.push({ t: env.NOW, d, draw });
 function react(e) { // her show events
-  const own = e.u, n = { tarotstar: 0, tarotmoon: 1, tarotsun: 2 }[e.s];
-  if (n != null) { const z = { x: e.x, y: e.y, fx: e.dx, fy: e.dy, r: e.r, half: e.wide }; lying.push({ t: env.NOW, n, z }); return last(.45, k => { rect(z, 1 + .06 * k); pen.fill(HUE[n], .45 * (1 - k)); pen.alpha = 1 - k; pen.st(HUE[n], 7); pen.alpha = 1; }); }
+  const own = e.u, n = { tarotchariot: 0, tarottower: 1, tarotstar: 2, tarothanged: 3, tarotsun: 4 }[e.s];
+  if (n != null) { const z = { x: e.x, y: e.y, fx: e.dx, fy: e.dy, r: e.r, half: e.wide }; return last(.45, k => { rect(z, 1 + .22 * k); pen.fill(HUE[n], .45 * (1 - k)); pen.alpha = 1 - k; pen.st(HUE[n], 7); pen.alpha = 1; }); }
   if (e.s === 'tarotsnap') { const l = Math.hypot(e.x2 - e.x, e.y2 - e.y) || 1, z = { x: (e.x + e.x2) / 2, y: (e.y + e.y2) / 2, fx: (e.x2 - e.x) / l, fy: (e.y2 - e.y) / l, r: l / 2, half: e.wide / 2 }; return last(.4, k => { rect(z); pen.fill(PINK, .7 * (1 - k)); pen.line(e.x, e.y, e.x2, e.y2, '#ffffff', 14 * (1 - k) + 1); }); }
   if (e.s === 'tarotfoolfly' && e.t) return void toss.push({ t: env.NOW, d: e.d, x: e.x, y: e.y, u: e.t });
   if (e.s === 'tarotfool' && e.t) fools.set(e.t.id, { t: env.NOW, d: e.d });
   if (e.s === 'tarotfool' && e.t) return last(e.d, (k, pos) => { const [x, y] = pos(e.t); pen.circ(x, y, 74 + 12 * k, 40); pen.fill('#ffffff', .35 * (1 - k)); pen.st('#8dffcf', 6); });
   if (e.s === 'dodged') return last(.5, k => { pen.circ(e.x, e.y, 70 + 90 * k, 40); pen.alpha = 1 - k; pen.st('#ffffff', 7); pen.alpha = 1; });
-  if (e.s === 'tarotcall') call = { t: env.NOW, d: e.d }; // the cards over everybody shake harder the closer it is
-  if (e.s === 'tarotcall') return last(e.d, (k, pos) => { // her long wind up: a ring closes in on her. Gone when she is stopped
-    if (own.dead || (k > .15 && !own.cast)) return;
-    const [x, y] = pos(own); pen.circ(x, y, 80, 40); pen.fill(HUE[3], .15 + .35 * k); pen.circ(x, y, 80 + 220 * (1 - k), 60); pen.st(HUE[3], 7);
-  });
-  if (e.s === 'tarotpop' && e.t) rise.push({ t: env.NOW, u: e.t, good: e.good });
-  if (e.s === 'tarotpop' && e.t) return last(.5, (k, pos) => { const [x, y] = pos(e.t), c = e.good ? GOOD : BAD; pen.circ(x, y, 70 + 80 * k, 40); pen.fill(c, .5 * (1 - k)); pen.alpha = 1 - k; pen.st(c, 8); pen.alpha = 1; });
-  if (e.s === 'fated' && e.t) return last(.35, (k, pos) => { const [x, y] = pos(e.t); pen.alpha = 1 - k; pen.circ(x, y, 60 + 60 * k, 36); pen.st(LILAC, 9); pen.alpha = 1; });
+  if (e.s === 'tarotwheel') return last(.5, (k, pos) => { const [x, y] = pos(own); pen.circ(x, y, 70 + 130 * k, 50); pen.fill(GOLD, .35 * (1 - k)); pen.alpha = 1 - k; pen.st(GOLD, 8); pen.alpha = 1; });
 }
 /* marks under people, and the moments above. Called once a picture from draw() in game.js */
-const GOOD = '#8dffcf', BAD = '#ff4f66'; // Judgement: heals them, hurts them
 function under(units, pos) {
   bits = bits.filter(b => { const k = (env.NOW - b.t) / b.d; if (!(k >= 0 && k < 1)) return false; b.draw(k, pos); return true; });
+  /* a ring under everybody a card is working on. zones: the cards that were drawn in the last picture */
+  for (const z of zones) {
+    const [i] = which(z), good = CARDS[i].good;
+    for (const u of units) {
+      if (u.dead || u.kind === 'building' || (good ? u.kind !== 'champ' || u.team !== z.team : u.team === z.team)) continue;
+      const [x, y] = pos(u);
+      if (touches(z, { x, y, r: u.r || 50 })) { pen.circ(x, y, (u.r || 50) + 8, 32); pen.st(HUE[i], 5); }
+    }
+  }
+  zones = [];
 }
 
 /* ---------- in the air ---------- */
@@ -154,12 +162,17 @@ function flying(z, items) { // Q's card: from where it was to where it lands, tu
     items.push({ model: card('lovers'), x: z.x, y: z.y, z: h / 2 + 14 + 5 * Math.sin(env.NOW * 3), roll: Math.PI / 2, face: env.NOW * F('ta.spin') * Math.PI * 2 + (z.k === 'tarotline' ? Math.PI / 2 : 0), scale: high(h) });
     return true;
   }
+  if (z.k === 'tarotlay') { // Q's card on the street. It fades at the very end
+    zones.push(z);
+    const [i] = which(z), left = z.d - z.t, see = clamp(left / .4, 0, 1);
+    items.push({ model: card(SUITS[i]), x: z.x, y: z.y, z: 3, ...across(z), ...(see < 1 ? { see } : {}) });
+    return true;
+  }
   if (z.k !== 'tarotcard') return false;
-  /* the Star turns equally fast however far it is thrown, counted back from the landing so it always lands flat and face up: once around on
-     the longest throw, only the last part of that on a short one, which also flies lower. Then each bounce turns the card half over: the one that landed is on one side, the next on the other */
+  /* on its way it turns equally fast however far it is thrown, counted back from the landing so it always lands flat and face up. A short throw also flies lower */
   const [i, far] = which(z), k = clamp(z.t / z.d, 0, 1), back = far * (1 - k);
-  const left = Math.max(0, z.d - z.t), angle = i ? (k - 1) * Math.PI : -left * F('ta.qSpin') * Math.PI * 2, rise = i ? 60 + far * .25 : 70 * Math.min(1, z.d / .5);
-  items.push({ model: i ? card(SUITS[i], SUITS[i - 1]) : card('star'), x: z.x - z.fx * back, y: z.y - z.fy * back, z: 6 + (i ? 0 : 70 * (1 - k)) + Math.sin(k * Math.PI) * rise, ...across(z), lean: [z.fx, z.fy, angle] });
+  const angle = -Math.max(0, z.d - z.t) * F('ta.qSpin') * Math.PI * 2, rise = 70 * Math.min(1, z.d / .5);
+  items.push({ model: card(SUITS[i]), x: z.x - z.fx * back, y: z.y - z.fy * back, z: 6 + 70 * (1 - k) + Math.sin(k * Math.PI) * rise, ...across(z), lean: [z.fx, z.fy, angle] });
   return true;
 }
 function shot(s, items, x, y, dx, dy) {
@@ -185,42 +198,24 @@ function tick(items, units, pos, sees, o) {
   const now = env.NOW;
   /* over somebody's health bar and in the middle of it, everywhere on the screen: mount() in game.js */
   const overhead = (u, x, y, up, px) => { const { x: X, y: Y, z } = o.mount(u, x, y, up, px); return { x: X, y: Y, z }; };
-  const straight = (u, x, y, z) => ({ x: o.beside(x, y, z, o.midOf(u)), y, z });
-  /* what a landing of Q leaves on the street */
-  const stay = F('ta.qStay');
-  lying = lying.filter(b => now >= b.t && now - b.t < stay);
-  for (const b of lying) if (sees(b.z.x, b.z.y)) items.push({ model: card(SUITS[b.n]), x: b.z.x, y: b.z.y, z: 3, ...across(b.z), see: .85 * (1 - (now - b.t) / stay) });
-  /* Judgement falls: the card goes up from everybody it healed, and down onto everybody it hurt */
-  rise = rise.filter(b => now >= b.t && now - b.t < .7);
-  for (const b of rise) {
-    const [x, y] = pos(b.u), k = (now - b.t) / .7, h = F('ta.judge') * .75;
-    if (sees(x, y)) items.push({ model: card('judgement'), ...straight(b.u, x, y, 90 + 260 * (b.good ? 1 - (1 - k) ** 3 : 1 - k ** 2)), ...facing(!b.good), scale: high(h), see: Math.min(1, (1 - k) * 2.2) });
-  }
   /* W's card on its way to an ally, wherever they go */
   toss = toss.filter(b => now >= b.t && now - b.t < b.d && !b.u.dead);
   for (const b of toss) { const [tx, ty] = pos(b.u), k = (now - b.t) / b.d, x = b.x + (tx - b.x) * k, y = b.y + (ty - b.y) * k; if (sees(x, y)) items.push({ model: card('fool'), x, y, z: 95 + 50 * Math.sin(k * Math.PI), face: now * 16, scale: high(130) }); }
   for (const u of units) {
     if (u.kind !== 'champ') continue;
     const [x, y] = pos(u);
-    if (u.dead || !u.judged || !sees(x, y)) over.delete(u.id);
     if (u.dead || !sees(x, y)) continue;
-    /* she is calling Judgement: a big card over everybody it will reach, upside down for her enemies */
-    if (u.judged) {
-      if (!over.has(u.id)) over.set(u.id, now);
-      const t = Math.max(0, now - over.get(u.id)), k = clamp(t / .3, 0, 1), pop = 1 - (1 - k) ** 3 + Math.sin(k * Math.PI) * .12, h = F('ta.judge') * pop;
-      /* it starts to tremble after a moment and shakes hard at the end. Everybody's card in its own rhythm */
-      const far = clamp(call && now >= call.t && now - call.t < call.d + .3 ? (now - call.t) / call.d : t / 2, 0, 1), s = F('ta.shake') * clamp((far - .1) / .9, 0, 1) ** 1.6, own = u.id * 1.7;
-      const jolt = (a, b) => (Math.sin(now * a + own) + Math.sin(now * b + own * 2)) / 2;
-      if (h > 2) {
-        const at = overhead(u, x, y, h / 2 + 4 * Math.sin(t * 3) * (1 - far), 30), f = facing(!u.judged.good);
-        items.push({ model: card('judgement'), ...at, x: at.x + 13 * s * jolt(71, 97), y: at.y + 8 * s * jolt(83, 61), ...f, face: f.face + .2 * s * jolt(67, 89), scale: high(h) });
+    if (u.key === 'tarot' && !isFool(u)) {
+      /* Q is held: the card that is up stands over her, everybody sees it. It flips when the next one comes */
+      if (u.taQ > 0) {
+        const K = u.def.kit, i = cardOf(K, u.taQ), into = clamp((u.taQ - i * K.qStep) / .14, 0, 1), h = F('ta.held'), f = facing(false);
+        items.push({ model: card(SUITS[i]), ...overhead(u, x, y, h / 2 + 3 * Math.sin(now * 5), 30), ...f, face: f.face + (1 - into) * Math.PI * .5, scale: high(h) * (.85 + .15 * into) });
+      } else if (u.taR > 0) {
+        /* R: the cards she still has circle her, and the next one stands over her */
+        const h = F('ta.wheel'), R0 = F('ta.wheelR'), H = F('ta.held'), turn = now * F('ta.wheelV') * Math.PI * 2;
+        for (let i = u.taN + 1; i < SUITS.length; i++) { const a = turn + i / SUITS.length * Math.PI * 2; items.push({ model: card(SUITS[i]), x: x + Math.cos(a) * R0, y: y + Math.sin(a) * R0, z: 95 + 6 * Math.sin(now * 3 + i), ...facing(false), scale: high(h) }); }
+        if (u.taN < SUITS.length) items.push({ model: card(SUITS[u.taN]), ...overhead(u, x, y, H / 2 + 3 * Math.sin(now * 5), 30), ...facing(false), scale: high(H) });
       }
-      continue;
-    }
-    /* Foretold: the High Priestess over them, as long as the bonus damage is there. Always in the same place, the chicks of a stun are under the health bar */
-    if (u.fore && !rise.some(b => b.u === u)) {
-      const h = F('ta.fore');
-      items.push({ model: card('priestess'), ...overhead(u, x, y, h / 2 + 3 * Math.sin(now * 4), 26), ...facing(false), scale: high(h) });
     }
   }
 }

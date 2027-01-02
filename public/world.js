@@ -2033,7 +2033,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     env.bolting(items);
     env.lighting(dt);
 
-    for (const z of o.zones) if (z.k && o.sees(z.x, z.y)) zone(z, T, items);
+    /* something thrown (lob) is in the air far from where it lands, so it is drawn also when that spot is off the screen */
+    for (const z of o.zones) if (z.k && (z.lob || o.sees(z.x, z.y))) zone(z, T, items);
     for (const z of o.zones) if (z.k === 'gimbaltar' && !z.done) svTar(z);
     env.restyleStep(dt, items); // after everything a style may draw: units, shots and zones
     env.flaming(); // after everything that burns

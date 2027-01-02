@@ -61,7 +61,8 @@ const KEYS = {
     r: K => spot(K.rLen, K.rOut, { inner: K.rIn })
   },
   tarot: {
-    q: K => ({ reach: K.qLen, shape: (x, y, a) => root.Tarot.spots(K, x, y, a).map(p => card(p, a, K.qDeep / 2, K.qWide / 2)) }),
+    /* held and let go like without Shift, fx/tarot.js draws where it lands. In R a click places the next card */
+    q: (K, u) => u.taR > 0 ? { reach: K.qLen, shape: (x, y, a) => { const d = Math.min(a[2], K.qLen); return [card({ x: x + a[0] * d, y: y + a[1] * d }, a, K.qDeep / 2, K.qWide / 2)]; } } : 'now',
     w: K => ring(K.wLen),
     e: K => spot(K.eLen, 45),
     r: NOW // the whole map, nothing to point at

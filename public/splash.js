@@ -3,7 +3,7 @@
    On a window under 1200 wide the list is hidden, the faces in the left column do the picking (ui.css) */
 (root => {
 /* where the face is, from the top of the picture (0 to 1): a closed row shows that part */
-const SPOT = { clobber: .22, snorkel: .27, drunk: .2, nue: .31, ike: .18, roamer: .27, smokey: .34 };
+const SPOT = { clobber: .22, snorkel: .27, drunk: .2, nue: .31, ike: .18, roamer: .27, smokey: .34, gimbal: .33, boulder: .19, tarot: .29 };
 const SLICE = .2; // a closed row is about this much of the picture
 
 const file = (k, small) => `assets/splash/${k}${small ? '.small' : ''}.jpg`;

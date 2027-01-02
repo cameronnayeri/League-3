@@ -34,7 +34,7 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'aims.js', 'hurtbar.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'gimbal-lids.js', 'gimbal.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'target.js', 'aims.js', 'hurtbar.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'gimbal-lids.js', 'gimbal.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
@@ -309,6 +309,9 @@ function hello(r, p) {
     coins: new Set(),
     items: '',
     st: '',
+    ul: 'null', // enemy ult cooldowns, as last sent
+    look: null, // whom they clicked, for the target frame
+    card: '',
     full: true
   });
   say(p, {
@@ -565,6 +568,25 @@ function feed(r, p, evs) {
     }
   }
 
+  /* enemy ult cooldowns, only for a team with a Tarot. A message of its own, so the seconds do not send all the scores again */
+  if (slow) {
+    const ul = JSON.stringify(w.ults(T));
+    if (ul !== p.ul) {
+      p.ul = ul;
+      m.ul = JSON.parse(ul);
+    }
+  }
+
+  /* the target frame (public/target.js): everything about the one unit this player clicked, only while they can see it */
+  if (p.look != null && (slow || !p.card)) {
+    const q = v.units.find(q => q.id === p.look);
+    const c = q ? JSON.stringify(Net.card(w, q)) : p.card;
+    if (c !== p.card) {
+      p.card = c;
+      m.tg = JSON.parse(c);
+    }
+  }
+
   if (Object.keys(m).length) {
     m.k = 't';
     m.n = r.tick;
@@ -762,12 +784,12 @@ function loop() {
 }
 
 /* ---------- commands: check everything before the engine sees it ---------- */
-const KINDS = new Set(['move', 'amove', 'attack', 'grab', 'stop', 'recall', 'q', 'w', 'e', 'r', 'd', 'f', 'aim', 'rank', 'buy', 'sell', 'use', 'sync']);
+const KINDS = new Set(['move', 'amove', 'attack', 'grab', 'stop', 'recall', 'q', 'w', 'e', 'r', 'd', 'f', 'aim', 'let', 'rank', 'buy', 'sell', 'use', 'sync']);
 
 function check(c) {
   if (!c || !KINDS.has(c.k)) return null;
   const o = { k: c.k };
-  if ('qwerdf'.includes(c.k) || c.k === 'move' || c.k === 'amove' || c.k === 'grab' || c.k === 'aim') {
+  if ('qwerdf'.includes(c.k) || c.k === 'move' || c.k === 'amove' || c.k === 'grab' || c.k === 'aim' || c.k === 'let') {
     if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return null;
     o.x = num(c.x, -2e4, 2e4, 0);
     o.y = num(c.y, -2e4, 2e4, 0);
@@ -778,6 +800,12 @@ function check(c) {
   }
   /* Gimbal's swing: its middle and its side */
   if ('qwer'.includes(c.k) && Number.isInteger(c.id)) o.id = c.id; // the ally under the mouse, see friend() in game.js
+  /* a held key comes up: which one, and the card the player saw */
+  if (c.k === 'let') {
+    if (!['q', 'w', 'e', 'r'].includes(c.a)) return null;
+    o.a = c.a;
+    if (Number.isInteger(c.n)) o.n = num(c.n, 0, 9, 0);
+  }
   if (c.k === 'amove' && c.only) o.only = 1; // champions only
   if (c.k === 'attack') {
     if (!Number.isInteger(c.id)) return null;
@@ -1173,6 +1201,15 @@ wss.on('connection', ws => {
       }
 
       if (TOUCH.has(m.k)) p.act = t;
+
+      /* whom they clicked, or nobody. Only what they see is ever answered, see feed() */
+      if (m.k === 'look') {
+        if (!r.w || !p.u) return;
+        p.look = Number.isInteger(m.id) ? m.id : null;
+        p.card = '';
+        if (r.paused) feed(r, p, []);
+        return;
+      }
 
       if (r.arena && m.k === 'name') {
         p.name = clean(m.v);
