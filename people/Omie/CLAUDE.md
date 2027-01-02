@@ -85,6 +85,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2027-01-02: Eon stands at once when he stops. The stopping move is gone, it took over half a second
 - 2027-01-02: Eon is a champion to play now. New passive: landing Q, W or R loads a star on his bow, and his next basic attack fires it for bonus damage (it was attack speed stacks). All his effects but the Q bolt are new, in style 2 (`public/fx/eon-cel.js`), and gold always means the star. His clothes are lighter (`python3 tools/recolor_eon.py`, run it again after `npm run prep`). For any champion: `s.more` in `loosed` is damage on top of a ranged basic attack that never crits. `npm test eon`
 - 2027-01-02: Eon moves like a person: his run, setting off and stopping come from recorded people, pushed for the match camera, and he leans into turns. New key poses for his two attacks and Q, the shots leave at the same moments. Made by `python3 tools/motion/eon.py` (no Blender, top of the file explains it). `gait` in a model's .json turns setting off and stopping on (`setOff()` in world.js)
 - 2027-01-02: Gimbal's W always goes the way the mouse was from him as it was pressed, in both kits, also when it waits for E or he drives on. The day old rule that a waiting W follows the mouse (`follows`, `follow`) is gone. For any champion: `fixed: 'w'` in a kit, then the page sends that angle as `c.a`. Checks in `test/gimbal-range.js` and `test/gimbal-kit2-online.js`

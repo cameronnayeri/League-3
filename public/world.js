@@ -934,33 +934,24 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     s.t = t;
   }
 
-  /* gait in the .json of a model: it has moves for setting off and for stopping, so he never fades from standing to running.
-     start: where in the run "runstart" ends, stop: [[a move, where in the run it fits], ...]. The one closest to where his legs are is taken.
-     Gives back true while such a move is shown. A hard turn sets off again, the other way */
+  /* gait in the .json of a model: it has a move for setting off ("runstart"), so he pushes off instead of fading from standing to running.
+     start: where in the run it ends. Gives back true while it is shown. A hard turn sets off again, the other way.
+     Stopping has no move on purpose: he stands at once, a stop that plays out gets in the way every time he stops to shoot */
   function setOff(s, u, m, G, run, dt) {
-    const stops = G.stop.map(q => q[0]), pace = clamp((s.v || 0) / ((INFO[u.key] || {}).speed || 330), .8, 1.7);
+    if (!run) {
+      if (s.clip !== 'run' && s.clip !== 'runstart') return false;
+      blendTo(s, 'idle', 0, .1);
+      return true;
+    }
+    const pace = clamp((s.v || 0) / ((INFO[u.key] || {}).speed || 330), .8, 1.7);
     const back = (s.wasX ?? u.fx) * u.fx + (s.wasY ?? u.fy) * u.fy; // below 0: he turned more than a quarter since a moment ago
-    if (run) {
-      if (s.clip === 'runstart' && !(back < -.4 && s.t > .2)) {
-        s.t += dt * pace;
-        if (s.t >= longOf(m, 'runstart') - .01) blendTo(s, 'run', G.start, .08);
-        return true;
-      }
-      if (s.clip === 'run' && back >= -.4) return false;
-      blendTo(s, 'runstart', s.clip === 'run' ? .06 : 0, .07);
-      s.once = true;
+    if (s.clip === 'runstart' && !(back < -.4 && s.t > .2)) {
+      s.t += dt * pace;
+      if (s.t >= longOf(m, 'runstart') - .01) blendTo(s, 'run', G.start, .08);
       return true;
     }
-    if (stops.includes(s.clip)) {
-      s.t += dt;
-      if (s.t < longOf(m, s.clip) - .01) return true;
-      blendTo(s, 'idle', 0, .2);
-      return true;
-    }
-    if (s.clip !== 'run' && s.clip !== 'runstart') return false;
-    const long = longOf(m, 'run'), at = s.clip === 'run' ? s.t % long : G.start;
-    const far = q => Math.min(Math.abs(q[1] - at), long - Math.abs(q[1] - at));
-    blendTo(s, G.stop.reduce((a, b) => (far(b) < far(a) ? b : a))[0], 0, .08);
+    if (s.clip === 'run' && back >= -.4) return false;
+    blendTo(s, 'runstart', s.clip === 'run' ? .06 : 0, .07);
     s.once = true;
     return true;
   }
