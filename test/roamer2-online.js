@@ -20,7 +20,7 @@ const ID = 'CHAMPS.roamer.kit.vKind';
 
   A.L.send({ k: 'tune', set: { [ID]: 2 } });
   for (const M of [a, b]) M.tune({ set: { [ID]: 2 } }); // game.js does this when the server says so
-  const Y = 2130;
+  const Y = 2250;
   const cnt = (P, w, s) => P.ev.filter(e => e[0] === w && e[1] === 'show:' + s).length;
   const of = (M, k) => M.w.zones.filter(z => z.k === k && !z.done).length;
   const roam = () => b.w.champs.find(u => u !== b.me && u.key === 'roamer');

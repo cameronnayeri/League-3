@@ -9,9 +9,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneRig } from 'three/addons/utils/SkeletonUtils.js';
 import { Fro } from './fro.js'; // springy hair
 import { Dangle } from './dangle.js'; // a loose snorkel
-import { Tails } from './tails.js'; // the long skirt of a coat
+import { Tails, CAPE, CLOSE, FIT } from './tails.js'; // the long skirt of a coat, and a short cape over the shoulders
 import { grip, letGo } from './grip.js'; // an arm that reaches for a spot
-import { Hair, CORD } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
+import { held, loosen, addTo } from './held.js'; // what a champion holds, placed with the tool at /hold
+import { Hair, BRAID, BARE, CORD, WHEAT } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
 import { Lid } from './lid.js'; // a suitcase that opens in the hand
 import Looks from './looks.js'; // a look for the whole picture, off unless picked
 import * as Metal from './metal.js'; // metal, paint, rubber and glass for recipes that ask for it
@@ -530,6 +531,8 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
    once from the bones in their rest pose */
 const TIPS = new WeakMap();
 const ARM = ['Upperarm', 'Forearm', 'Hand', 'Mid1', 'Mid2', 'Mid3'];
+/* places on a thing somebody holds (holds.js), which has only one bone: [the thing, where on it in the model's units]. An item asks for them in tips, like for the end of a bone */
+const SPOTS = { muzzle: ['repeater', [0, 1.78, 42.1]], breech: ['repeater', [1.5, 2.6, 7]], barrel: ['pistol', [0, 5.3, 25]] /* the pistol of her second Q */, six: ['revolver', [0, 7.3, 28.6]], sixload: ['revolver', [0, 6.2, 5.5]] /* the muzzle and the cylinder of her revolver */, perch: ['head', [-3, 9.6, -10.4]] /* on the brim of Crow's hat, left of the crown, for her bird (fx/crow-bird.js) */ };
 const tipped = (mesh, m) => {
   const g = mesh.geometry;
   if (!g.attributes.aLit) {
@@ -1123,8 +1126,17 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
   };
   /* finished assets from the pipeline: a .glb with its own skeleton and clips */
   const loader = new GLTFLoader();
+  const keyOf = url => url.split('/').pop().split('.')[0];
   async function load(url) {
     const file = await loader.loadAsync(url);
+    const key = keyOf(url);
+    for (const [name, h] of window.Holds ? Holds.added(key) : []) { // things he holds that are not in his model
+      try {
+        addTo(THREE, file.scene, name, h, (await loader.loadAsync((window.at || String)('assets/' + h.file))).scene);
+      } catch (e) {
+        console.error('Could not open ' + h.file, e);
+      }
+    }
     return PF.span('Model ' + url.split('/').pop().split('?')[0], () => opened(url, file));
   }
   function opened(url, gl) {
@@ -1176,6 +1188,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
       unit: unitOf(gl.scene),
       rad,
       url,
+      key: keyOf(url),
       template: root,
       clips: gl.animations,
       tris: Math.round(tris),
@@ -1531,6 +1544,67 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
     live.delete(m);
   }
 
+  /* the same mesh without the triangles that hang on the bones of a long coat (tail0_0 and on), or nothing if it has none.
+     What is left is moved closer to her (FIT in tails.js), the rest of it is shared */
+  const SHORT = new WeakMap();
+  function shortOf(me) {
+    const g = me.geometry;
+    if (!me.isSkinnedMesh || !g.index) return null;
+    if (SHORT.has(g)) return SHORT.get(g);
+    const { skinIndex: J, skinWeight: W } = g.attributes, tail = me.skeleton.bones.map(b => /^tail\d/.test(b.name)), keep = [], I = g.index;
+    const hangs = i => { let w = 0; for (let k = 0; k < 4; k++) if (tail[J.getComponent(i, k)]) w += W.getComponent(i, k); return w > .5; };
+    for (let i = 0; i < I.count; i += 3) { const t = [I.getX(i), I.getX(i + 1), I.getX(i + 2)]; if (!t.every(hangs)) keep.push(...t); }
+    let s = null;
+    if (keep.length < I.count) {
+      s = new THREE.BufferGeometry();
+      for (const k in g.attributes) s.setAttribute(k, g.attributes[k]);
+      s.setIndex(keep);
+      const P = g.attributes.position, N = g.attributes.normal, p = new Float32Array(P.count * 3), n = new Float32Array(P.count * 3);
+      for (let i = 0; i < P.count; i++) {
+        const x = P.getX(i), y = P.getY(i), z = P.getZ(i), q = FIT.at(x, y, z), a = FIT.at(x + 1, y, z)[0] - q[0], b = FIT.at(x, y, z + 1)[2] - q[2], v = [N.getX(i) / a, N.getY(i), N.getZ(i) / b], l = Math.hypot(...v) || 1;
+        for (let k = 0; k < 3; k++) { p[i * 3 + k] = q[k]; n[i * 3 + k] = v[k] / l; }
+      }
+      s.setAttribute('position', new THREE.BufferAttribute(p, 3));
+      s.setAttribute('normal', new THREE.BufferAttribute(n, 3));
+      s.boundingBox = g.boundingBox;
+      s.boundingSphere = g.boundingSphere;
+    }
+    SHORT.set(g, s);
+    return s;
+  }
+  /* the short cape of one copy, made to fit without the long part: its bones go where FIT (tails.js) puts them, and the mesh gets a skeleton that was made that way.
+     Gives a list, the cape as it was and the close one: { spots: [bone, place], cape, braid, bones: [mesh, skeleton] } */
+  function fitted(inst, obj) {
+    obj.updateMatrixWorld(true);
+    const gl = obj.children[0].children[0].matrixWorld, back = gl.clone().invert(), own = inst.bones.filter(b => /^cape\d/.test(b.name)), was = new Map(own.map(b => [b, b.matrixWorld.clone()]));
+    const to = own.map(b => { const v = new THREE.Vector3().setFromMatrixPosition(b.matrixWorld).applyMatrix4(back); return v.set(...FIT.at(v.x, v.y, v.z)).applyMatrix4(gl); });
+    const sets = [{ spots: own.map(b => [b, b.position.clone()]), cape: inst.cape, braid: inst.fro, bones: inst.long.map(([me]) => [me, me.skeleton]) }];
+    own.forEach((b, i) => { b.position.copy(b.parent.worldToLocal(to[i])); b.updateMatrixWorld(true); }); // a bone comes after the one it hangs from
+    const cape = new Tails(THREE, obj, CLOSE, 'cape');
+    sets.push({ spots: own.map(b => [b, b.position.clone()]), cape, braid: inst.by.hair0_0 ? new Hair(THREE, obj, BARE, 'hair', [cape]) : inst.fro,
+      bones: inst.long.map(([me]) => { const k = me.skeleton; return [me, new THREE.Skeleton(k.bones, k.bones.map((b, i) => (was.has(b) ? b.matrixWorld.clone().invert().multiply(was.get(b)).multiply(k.boneInverses[i]) : k.boneInverses[i].clone())))]; }) });
+    for (const [b, p] of sets[0].spots) b.position.copy(p);
+    obj.updateMatrixWorld(true);
+    return sets;
+  }
+  /* takes the long part off, or puts it back */
+  function bare(inst, on) {
+    if (!inst.long) return;
+    const set = inst.sets[on ? 1 : 0];
+    for (const [b, p] of set.spots) b.position.copy(p);
+    if (!!inst.isBare === on) return;
+    inst.isBare = on;
+    inst.long.forEach(([me, whole, short], i) => {
+      for (const q of me.under ? [me, me.under] : [me]) { // under: what is drawn first while he is see-through
+        q.geometry = on ? short : whole;
+        q.skeleton = set.bones[i][1];
+      }
+    });
+    (inst.cape = set.cape).reset();
+    (inst.fro = set.braid).reset();
+    if (!on) inst.skirt.reset();
+  }
+
   /* one copy of a model for each time a frame draws it */
   function instance(m) {
     const obj = m.kind === 'mesh' ? m.template.clone() : cloneRig(m.template);
@@ -1595,11 +1669,18 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
     if (by.froTop) inst.fro = new Fro(THREE, obj);
     if (by.snorkel0) inst.fro = new Dangle(THREE, obj, 'snorkel');
     if (by.tail0_0) inst.fro = new Tails(THREE, obj);
+    if (by.cape0_0) inst.cape = new Tails(THREE, obj, CAPE, 'cape');
     if (by.hair0_0) {
       if (by.tail0_0) inst.skirt = inst.fro; // loose hair and a loose skirt, like Drunk
-      inst.fro = new Hair(THREE, obj);
+      inst.fro = new Hair(THREE, obj, by.cape0_0 ? BRAID : {}, 'hair', inst.cape && [inst.skirt, inst.cape]); // a braid lies on a cape and goes with it
+    }
+    /* without the long part of a cape (bare): another list of triangles, and the braid lies on the short cape and then on her back. Crow */
+    if (by.tail0_0 && by.cape0_0) {
+      inst.long = inst.meshes.map(me => [me, me.geometry, shortOf(me)]).filter(q => q[2]);
+      inst.sets = fitted(inst, obj);
     }
     if (by.cord0_0) inst.cord = new Hair(THREE, obj, CORD, 'cord', inst.skirt); // the ends of a rope belt
+    if (by.wheat0_0) inst.wheat = new Hair(THREE, obj, WHEAT, 'wheat'); // the stalk in somebody's mouth
     if (by.case && by.lid) inst.lid = new Lid(THREE, obj);
     if (by.eyeL && by.eyeR) {
       inst.eyes = {
@@ -1623,6 +1704,19 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
     return inst;
   }
   /* where everything in one copy is now. The parts of a plain mesh never move in it, so a copy that did not move is done at once */
+  /* an item that sits on a bone of another one, like the crow on Crow's hat: on: { it: that item, earlier in the list, bone, at: the spot and turn: how it is turned
+     (a quaternion), both seen from the bone, far: [x, y, z] how far it still is from there, loose: 1 it turns the way its own face and roll say, 0 with the bone }.
+     It is worked out after the other one has its pose, so it never trails behind. Gives its turn, and its place goes on the item */
+  const SEAT = { p: new THREE.Vector3(), q: new THREE.Quaternion(), r: new THREE.Quaternion(), s: new THREE.Vector3(), back: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0))).invert() };
+  function seated(it) {
+    const o = it.on, to = o.it.instPic === solid.pic && o.it.inst, b = to && to.by[o.bone];
+    if (!b) return null;
+    if (to.done !== solid.pic) settle(to);
+    b.matrixWorld.decompose(SEAT.p, SEAT.q, SEAT.s);
+    SEAT.p.fromArray(o.at).applyMatrix4(b.matrixWorld);
+    [it.x, it.y, it.z] = SEAT.p.toArray().map((v, i) => v + (o.far ? o.far[i] : 0));
+    return SEAT.q.multiply(SEAT.r.fromArray(o.turn)).multiply(SEAT.back);
+  }
   function settle(inst) {
     const obj = inst.obj;
     inst.done = solid.pic;
@@ -2031,6 +2125,25 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
     });
   }
 
+  /* over: { clip, t, k, legs }: a second move on top of the first, k of it. Her hips and legs take legs of that, so she can draw a pistol
+     while she runs. Read straight from the move, without the mixer, so the move below stays as it is */
+  const LEGS = /^(hips|leg|shin|foot|toe)/;
+  function layOver(inst, o) {
+    const x = inst.actions[o.clip];
+    if (!x) return;
+    const l = ((inst.lays ||= {})[o.clip] ||= x.getClip().tracks.map(t => {
+      const i = t.name.lastIndexOf('.'), b = inst.by[t.name.slice(0, i)], how = t.name.slice(i + 1);
+      return b && (how === 'quaternion' || (how === 'position' && b.name === 'hips')) ? { b, how, legs: LEGS.test(b.name), at: t.createInterpolant() } : null;
+    }).filter(Boolean));
+    inst.overed = [...new Set(l.map(q => q.b))].map(b => [b, b.position.clone(), b.quaternion.clone()]);
+    for (const { b, how, legs, at } of l) {
+      const w = o.k * (legs ? o.legs : 1), v = at.evaluate(Math.min(o.t, x.getClip().duration - .001));
+      if (w <= 0) continue;
+      if (how === 'position') b.position.lerp(LAYP.fromArray(v), w);
+      else b.quaternion.slerp(LAYQ.fromArray(v), w);
+    }
+  }
+  const LAYP = new THREE.Vector3(), LAYQ = new THREE.Quaternion();
   function play(inst, a) {
     const use = (name, t, w) => {
       const x = inst.actions[name];
@@ -2055,6 +2168,8 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
        What calm changed has to be taken out first then, or it is added again in every picture and the hips fly away */
     if (inst.calmed) for (const [b, p, q] of inst.calmed) b.position.copy(p), b.quaternion.copy(q);
     inst.calmed = null;
+    if (inst.overed) for (const [b, p, q] of inst.overed) b.position.copy(p), b.quaternion.copy(q);
+    inst.overed = null;
     const C =
       a.calm &&
       inst.actions[a.calm.from] &&
@@ -2070,7 +2185,15 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
        the blended spot r of the way left a lurch while the walk faded into the idle */
     none();
     const k = a.from ? Math.min(1, Math.max(0, a.k ?? 1)) : 1;
-    if (a.from) use(a.from.clip, a.from.t, 1 - k);
+    /* a move that fades into itself, like her next shot while the last one is not over, needs to be there twice. With one the rest of
+       the weight went to how the model was made, so the arms jumped out to the sides for a moment */
+    const again = k < 1 && a.from && a.from.clip === a.clip && inst.actions[a.clip];
+    if (again && !inst.actions['2 ' + a.clip]) {
+      const x = (inst.actions['2 ' + a.clip] = inst.mixer.clipAction(again.getClip().clone()));
+      x.play();
+      x.enabled = false;
+    }
+    if (a.from) use((again ? '2 ' : '') + a.from.clip, a.from.t, 1 - k);
     use(a.clip, a.t, k);
     inst.mixer.update(0);
     if (C) {
@@ -2101,7 +2224,10 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
       }
     }
 
+    if (a.over && a.over.k > 0) layOver(inst, a.over);
+
     for (const b of inst.hid || []) b.scale.setScalar(1);
+    bare(inst, !!a.hide && a.hide.includes('long cape')); // not a bone
     inst.hid = a.hide ? inst.bones.filter(b => a.hide.includes(b.name)) : null;
     for (const b of inst.hid || [])
       b.scale.setScalar(
@@ -2118,7 +2244,11 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
     obj.rotation.set(0, 0, 0);
     obj.scale.set(1, 1, 1);
     if (m.kind === 'recipe') pose(inst, m, how.pose || {});
-    else if (inst.mixer && inst.actions[how.clip]) play(inst, { clip: how.clip, t: 0 });
+    else if (inst.mixer && inst.actions[how.clip]) {
+      letGo(inst);
+      loosen(inst); // or what he holds is put back later to how it was before this
+      play(inst, { clip: how.clip, t: 0 });
+    }
     settle(inst);
     inst.done = null; // the next picture puts him back where he belongs
     for (const me of inst.meshes) {
@@ -2401,9 +2531,13 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
       const obj = inst.obj;
       const s = it.scale || 1;
 
+      it.inst = inst;
+      it.instPic = solid.pic;
+      const seat = it.on && seated(it);
       obj.visible = true;
       obj.position.set(it.x || 0, it.y || 0, it.z || 0);
       obj.rotation.set(it.roll || 0, 0, it.face || 0, 'ZYX');
+      if (seat) obj.quaternion.slerp(seat, 1 - (it.on.loose || 0));
       const sz = it.size;
       obj.scale.set(s * (sz ? sz[0] : 1), s * (sz ? sz[1] : 1), s * (sz ? sz[2] : 1));
       if (it.flip) {
@@ -2447,7 +2581,10 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
       }
       // a reflection: the same thing upside down, copied from the one just before it
       if (it.flip) {
+        bare(inst, !!m.pool[n - 1].isBare);
         if (inst.bones.length) {
+          /* how it was before it copied somebody. This copy can be a champion of its own later, and what the other one had put away would stay put away */
+          inst.loose ||= inst.bones.map(b => [b, b.position.clone(), b.quaternion.clone(), b.scale.clone()]);
           inst.bones.forEach((b, i) => {
             const a = m.pool[n - 1].bones[i];
             b.position.copy(a.position);
@@ -2463,7 +2600,9 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
         if (inst.limp) for (const [b, q] of inst.limp) b.quaternion.copy(q);
         inst.limp = null;
         letGo(inst);
+        loosen(inst);
         play(inst, it.anim);
+        if (window.Holds) held(THREE, inst, Holds.of(m.key), it.anim);
         if (it.grip && !it.flip) grip(THREE, inst, it.grip);
         if (it.limp > 0) slacken(inst, it);
       }
@@ -2474,10 +2613,21 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
       if (inst.cloth.length && !it.flip) cloth(inst, it);
       if (inst.fro && !it.flip) {
         const dt = Math.min(.05, Math.max(1e-4 /* paused: hold still, not let go */, clock - (inst.froT ?? clock - .016)));
-        if (inst.skirt) inst.skirt.update(dt);
+        if (inst.skirt && !inst.isBare) inst.skirt.update(dt);
+        if (inst.cape) inst.cape.update(dt);
         inst.fro.update(dt, it.coat /* a pose for the coat made by hand, see tails.js */);
         if (inst.cord) inst.cord.update(dt);
+        if (inst.wheat) inst.wheat.update(dt);
         inst.froT = clock;
+      }
+
+      /* tumble: { far, up, mid } turns somebody head over heels, far in radians, round a spot up above the street and mid in front of the feet.
+         After the cloth and the hair, so they roll along as they hang instead of being whipped round */
+      if (it.tumble && !it.flip) {
+        const { up, mid } = it.tumble, far = -it.tumble.far /* models look along y */, y = mid * s, z = up * s;
+        obj.position.add(A3.set(0, y - y * Math.cos(far) + z * Math.sin(far), z - y * Math.sin(far) - z * Math.cos(far)).applyQuaternion(obj.quaternion));
+        obj.quaternion.multiply(LEAN.setFromAxisAngle(LAX.set(1, 0, 0), far));
+        settle(inst);
       }
 
       // where the end of something he holds is, for smoke
@@ -2487,11 +2637,11 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
             it.tips.case = inst.lid.mouth.toArray(); // the middle of Roamer's suitcase, where it opens
             continue;
           }
-          const b = inst.by[k + 'tip'] || inst.by[k];
+          const spot = SPOTS[k], b = spot ? inst.by[spot[0]] : inst.by[k + 'tip'] || inst.by[k];
           if (!b) continue;
           if (inst.done !== solid.pic) settle(inst);
           it.tips[k] =
-            S3.setFromMatrixScale(b.matrixWorld).x > .5 * s ? A3.setFromMatrixPosition(b.matrixWorld).toArray() : null;
+            S3.setFromMatrixScale(b.matrixWorld).x > .5 * s ? (spot ? A3.fromArray(spot[1]).applyMatrix4(b.matrixWorld) : A3.setFromMatrixPosition(b.matrixWorld)).toArray() : null;
         }
       }
 
@@ -2876,9 +3026,18 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
     return prep('Metal', Metal.metal(matOf(map, .45), Metal.look(() => 0, [])), { geo: g, rig: true });
   };
 
+  /* the shape under somebody see-through (ghost above). Made the first time it is drawn, the page would stand still for it */
+  const prepGhost = () => {
+    const g = new THREE.PlaneGeometry(1, 1);
+    g.setAttribute('skinIndex', new THREE.BufferAttribute(new Uint16Array(16), 4));
+    g.setAttribute('skinWeight', new THREE.BufferAttribute(new Float32Array(16).fill(.25), 4));
+    return prep('See-through', shapeOnly, { geo: g, rig: true, layer: true });
+  };
+
   return {
     prep,
     prepMetal,
+    prepGhost,
     ahead,
     ask,
     askOne,

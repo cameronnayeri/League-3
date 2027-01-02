@@ -24,14 +24,18 @@ vec3 oilAt(vec2 w) { float T = floor(uTime * 12.0) / 12.0 * 0.32; vec2 q = w / v
   for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) { vec2 k = g + vec2(float(i), float(j)); float r = h2(k), s = h2(k + 17.0); vec2 d = k + 0.5 + 0.4 * vec2(sin(T * 2.0 + r * 6.28), cos(T * 1.7 + s * 6.28)) - q; float l = length(d) * (0.6 + 0.9 * r); if (l < a) { b = a; a = l; } else if (l < b) b = l; }
   float n = soft(w / 88.0 + T), line = b - a, wide = 0.02 + 0.13 * smoothstep(0.34, 0.8, n); vec3 c = uO[0]; if (soft(q * 0.7 + vec2(3.0, -T)) > 0.55) c = uO[1]; if (line < wide + 0.05) c = mix(uO[0], vec3(0.0), 0.3); if (line < wide) c = uO[2]; if (line < wide * 0.42 && n > 0.62) c = uO[3]; return c; }`;
 const F0 = D.PALETTE[FIRE], O0 = D.PALETTE[OIL];
-const S = env.smokeStreet('Smokey: street, style 2', PATTERN, [F0.GHOST, F0.DEEP, F0.LIT, F0.CORE], ['#17203a', '#273658', '#5f7bab', '#cfdff4']);
+const S = env.smokeStreet('Jerry: street, style 2', PATTERN, [F0.GHOST, F0.DEEP, F0.LIT, F0.CORE], ['#17203a', '#273658', '#5f7bab', '#cfdff4']);
 S.load(); // asked for as soon as he is seen, so it is there before his first oil
 let things = []; // models to show in this picture, without an ink line
 const model = (name, o) => { const m = window.W3 && window.W3.model(name); if (m) things.push({ model: m, ...o }); };
 
 /* ---------- the drawings ---------- */
-const SHEETS = ['smburst', 'smlit', 'smring', 'smpool', 'smwide', 'smlow', 'smsplash', 'smkick', 'smrun', 'smoil', 'smspin', 'smburn', 'smblaze', 'smspark', 'smash', 'smcig', 'smflick'];
+const SHEETS = ['smlit', 'smpool', 'smlow', 'smkick', 'smrun', 'smburn', 'smblaze', 'smspark', 'smash', 'smflick'];
+/* only his first kit plays these, and they are 400 MB on the graphics card. They wait until somebody has it */
+const FIRST = ['smburst', 'smring', 'smwide', 'smsplash', 'smoil', 'smspin', 'smcig'];
+let first = false;
 env.drawnFor('smokey', SHEETS, { style: 'cel' });
+env.drawnFor('smokey', FIRST, { style: 'cel', when: () => first });
 const show = (name, o) => env.drawn({ name, dx: 1, dy: 0, z: 5, ...o });
 const fades = (x, y, power, n = 7) => ({ x, y, color: D.PALETTE[FIRE].LIT, k: Array.from({ length: n }, (_, i) => power * (1 - i / n)) });
 /* a ring of fire: the far half stands behind whoever is in it, the near half in front. DEEP: as in drawn/smokey.js */
@@ -136,7 +140,7 @@ return {
       if (!q.edge && e > z.fy + LAG) { q.edge = 1; ring('smwide', z.x, z.y, R, lasts(q)); }
       if (e < z.fy + LAG) { const a = z.fx + TAU * (e / z.fy) - .5; env.light({ x: z.x + Math.cos(a) * R * .6, y: z.y + Math.sin(a) * R * .6, z: 60, r: 340, color: D.PALETTE[FIRE].LIT, power: .8 }); }
       env.light({ x: z.x, y: z.y, z: 60, r: R * 1.2, color: D.PALETTE[FIRE].LIT, power: .6 * (1 - g) * Math.min(1, e / z.fy) }); } },
-  body(u, x, y, dt, m) { const p = env.smokeTips.get(u.id); if (p) { use(SMOKE); m.smoke ||= {}; ribbon(m.smoke, p); use(FIRE); D.K.top.round(5, p, CARD, 3.4 + .7 * Math.sin(env.NOW * 5), D.C.LIT); env.smokeTips.delete(u.id); }
+  body(u, x, y, dt, m) { if (u.def) first = u.def.kit.vKind === 1; const p = env.smokeTips.get(u.id); if (p) { use(SMOKE); m.smoke ||= {}; ribbon(m.smoke, p); use(FIRE); D.K.top.round(5, p, CARD, 3.4 + .7 * Math.sin(env.NOW * 5), D.C.LIT); env.smokeTips.delete(u.id); }
     /* pouring: a stream out of the can behind him, and low streaks that show how fast he is */
     if (dt > 0) { const vx = (x - (m.x ?? x)) / dt, vy = (y - (m.y ?? y)) / dt, v = Math.hypot(vx, vy); m.go = v > 60 ? [vx / v, vy / v] : null; m.x = x; m.y = y; }
     if (u.eS === 1 && m.go) { use(OIL); const [dx, dy] = m.go, s = held(env.NOW, 16), g = dice(s % 97 + 3), b = D.along(-dx, -dy), C = [x - dx * 26, y - dy * 26, 62]; D.K.air.strip(3, C, CARD, line(f => [-dx * 46 * f, -dy * 46 * f * UP[1] - 58 * UP[2] * f * f], f => 4 + 7 * Math.sin(f * 7 - s) ** 2 * f + 5 * f, 8), D.C.DEEP); D.K.air.strip(4, C, CARD, line(f => [-dx * 46 * f - 2, -dy * 46 * f * UP[1] - 58 * UP[2] * f * f], f => 1.6 + 2.4 * f, 8), D.C.LIT);

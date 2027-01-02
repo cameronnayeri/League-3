@@ -68,9 +68,9 @@ function online(D = +process.argv[2] || 30, J = +process.argv[3] || 8) {
   });
   process.on('exit', () => srv.kill());
   require('./lag.js')(PORT, PORT - 1, D, J);
-  function player(name, champ, code, port = PORT) {
+  function player(name, champ, code, port = PORT, chroma = 0) {
     const P = {name,msgs:[],ev:[],M:null,lobby:null,code:null};
-    P.L = Online.connect(`ws://127.0.0.1:${port}/ws`, {name,champ,code}, {
+    P.L = Online.connect(`ws://127.0.0.1:${port}/ws`, {name,champ,code,chroma}, {
       line() {},
       bin(d) {
         if (P.M) {

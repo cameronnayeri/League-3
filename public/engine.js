@@ -4,12 +4,13 @@
 const PF = root.Perf || { in() {}, out() {} }; // where the time goes, perf.js. Without it nothing is measured
 const CAST = root.Cast || (typeof require !== 'undefined' ? (require('./champs.js'), globalThis.Cast) : { champs: {}, sliders: [], LIST: {} }); // every champion lives in champs.js
 const { ITEMS, STATS, EXTRAS, noteOf, partsOf } = root.Items || (typeof require !== 'undefined' ? require('./items.js') : 0); // every item lives in items.js
+const BOTS = root.Bots || (typeof require !== 'undefined' ? require('./bots.js') : null); // how the bots think
 const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y), rr = (a, b) => a + Math.random() * (b - a);
 
 /* ---------- numbers to tune ---------- */
 const RULES = {
   startGold: 500, trickle: 2, firstWave: 5, waveEvery: 30, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, charmSlow: 50, ventEvery: 12, ventUp: 5, recall: 6, sight: 500, chase: 750,
-  settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, cost: 100, mregen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, bounty: 300, crit: 200, tenMax: 60, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
+  settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, cost: 100, mregen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, hgUp: 50, hgT: 8, bounty: 300, crit: 200, tenMax: 60, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
   gold: { dist: 25, extra: 50, spread: 60, lead: 30, fly: 1, gap: .74, size: 80, keep: 50, near: 1.5, join: .4 } }; // gold: the catch mechanic. lead: how much of the way you run meanwhile is added
 const MINION = {
   melee: { hp: 480, ad: 12, range: 60, as: 1.1, r: 40, ms: 325, gold: 21, xp: 60, grow: 20 }, caster: { hp: 300, ad: 23, range: 500, as: .667, r: 36, ms: 325, gold: 14, xp: 30, grow: 12, shot: 900 },
@@ -27,9 +28,12 @@ const CHAMPS = CAST.champs;
 const BLINK = { cd: 240, len: 400 };
 const RUSH = { cd: 180, dur: 8, up: .35 };
 const SPELLS = { ignite: { cd: 180, range: 600, dmg: 70, dmgLv: 20, dur: 5, cut: 40 }, heal: { cd: 240, hp: 80, hpLv: 15, ally: 850, up: 30, upDur: 1 }, barrier: { cd: 180, hp: 100, hpLv: 15, dur: 2.5 }, exhaust: { cd: 210, range: 650, slow: 30, weak: 40, dur: 2.5 }, cleanse: { cd: 210, dur: 3, less: 65 }, teleport: { cd: 300, chan: 4, near: 500, back: 30 } };
+/* the trinket, on key 4 for everyone: a circle that shows a place at once. After Scouting Ahead, the trinket of League's Brawl: 60 s, and whoever it catches
+   stays revealed for 3. Cameron wants it to last 10 s. How far and how big is not written down for that one, so those two come from its sister item, Arcane Sweeper */
+const TRINKET = { cd: 60, range: 800, size: 375, dur: 10, show: 3 };
 const SIGHTS = { champ: 1250, minion: 900, building: 1100 };
 const copy = o => JSON.parse(JSON.stringify(o));
-const fresh = () => copy({ MINION, MONSTER, BUILDING, CHAMPS, ITEMS, CAMP, BLINK, RUSH, SPELLS, SIGHTS });
+const fresh = () => copy({ MINION, MONSTER, BUILDING, CHAMPS, ITEMS, CAMP, BLINK, RUSH, SPELLS, TRINKET, SIGHTS });
 /* summoner spells, in the order the pickers show them. Everyone starts with the first two, Blink on D and Rush on F */
 const SPELL = ['blink', 'rush', 'ignite', 'heal', 'barrier', 'exhaust', 'cleanse', 'teleport'];
 const SPELL_NAME = { blink: 'Blink', rush: 'Rush', ignite: 'Ignite', heal: 'Heal', barrier: 'Barrier', exhaust: 'Exhaust', cleanse: 'Cleanse', teleport: 'Teleport' };
@@ -78,7 +82,8 @@ for (const [k, n] of [['melee', 'Melee'], ['caster', 'Caster'], ['cannon', 'Cann
 }
 tune('rules.startGold', 'Gold and levels', 'Starting gold', 0, 5000, 50); tune('rules.trickle', 'Gold and levels', 'Gold a second', 0, 50, .5); tune('rules.move', 'All champions', 'Move speed of everyone', 20, 300, 1, '%'); tune('rules.crit', 'All champions', 'Crit damage', 100, 500, 5, '%'); tune('rules.tenMax', 'All champions', 'Most tenacity', 0, 95, 5, '%'); tune('rules.bounty', 'Gold and levels', 'Gold for a kill', 0, 1500, 10); tune('rules.xp', 'Gold and levels', 'Experience', 0, 1000, 10, '%'); tune('rules.xpRange', 'Gold and levels', 'Experience range', 300, 4000, 50, ' units');
 tune('rules.gold.dist', 'Gold catch', 'Lands this far away', 0, 800, 5, ' units'); tune('rules.gold.extra', 'Gold catch', 'Plus up to', 0, 600, 5, ' units'); tune('rules.gold.lead', 'Gold catch', 'Further ahead when you run', 0, 100, 5, '%'); tune('rules.gold.spread', 'Gold catch', 'Spread ahead of you', 0, 180, 5, ' degrees'); tune('rules.gold.fly', 'Gold catch', 'Time in the air', .2, 5, .05, ' s'); tune('rules.gold.size', 'Gold catch', 'Circle size', 30, 400, 5, ' units'); tune('rules.gold.keep', 'Gold catch', 'Kept without a catch', 0, 100, 5, '%'); tune('rules.gold.gap', 'Gold catch', 'Gap between landings', 0, 2, .02, ' s'); tune('rules.gold.near', 'Gold catch', 'Coin range, times your attack range', .5, 6, .1, ' x'); tune('rules.gold.join', 'Gold catch', 'Joins a coin still flying this long (0 is never)', 0, 2, .05, ' s');
-tune('rules.settle', 'All champions', 'Wait to attack after a spell', 0, 1, .01, ' s'); tune('rules.hurt', 'All champions', 'Body size that shots can hit', 20, 200, 5, '%'); tune('rules.ghost', 'All champions', 'Walk through units (1 is on)', 0, 1, 1); tune('rules.charmSlow', 'All champions', 'Charm slows by', 0, 100, 5, '%'); tune('rules.auto', 'All champions', 'Auto attack when standing still (1 is on)', 0, 1, 1); tune('rules.spell', 'All champions', 'Ability damage', 0, 500, 5, '%'); tune('rules.cool', 'All champions', 'Cooldowns', 0, 300, 5, '%'); tune('rules.regen', 'All champions', 'Healing over time', 0, 2000, 10, '%'); tune('rules.cost', 'All champions', 'Mana costs (0 is free)', 0, 300, 5, '%'); tune('rules.mregen', 'All champions', 'Mana over time', 0, 2000, 10, '%'); tune('rules.calm', 'All champions', 'Fountain and training healing waits after damage', 0, 15, .5, ' s'); tune('rules.respawn', 'All champions', 'Respawn time', 0, 60, 1, ' s'); tune('rules.respawnLv', 'All champions', 'Respawn added per level', 0, 10, .1, ' s'); tune('rules.recall', 'All champions', 'Recall time', .5, 20, .5, ' s'); tune('SIGHTS.champ', 'All champions', 'Champion sight', 200, 4000, 50, ' units'); tune('SIGHTS.minion', 'All champions', 'Minion sight', 200, 3000, 50, ' units');
+tune('rules.settle', 'All champions', 'Wait to attack after a spell', 0, 1, .01, ' s'); tune('rules.hurt', 'All champions', 'Body size that shots can hit', 20, 200, 5, '%'); tune('rules.ghost', 'All champions', 'Walk through units (1 is on)', 0, 1, 1); tune('rules.charmSlow', 'All champions', 'Charm slows by', 0, 100, 5, '%'); tune('rules.auto', 'All champions', 'Auto attack when standing still (1 is on)', 0, 1, 1); tune('rules.spell', 'All champions', 'Ability damage', 0, 500, 5, '%'); tune('rules.cool', 'All champions', 'Cooldowns', 0, 300, 5, '%'); tune('rules.regen', 'All champions', 'Healing over time', 0, 2000, 10, '%'); tune('rules.cost', 'All champions', 'Mana costs (0 is free)', 0, 300, 5, '%'); tune('rules.mregen', 'All champions', 'Mana over time', 0, 2000, 10, '%'); tune('rules.calm', 'All champions', 'Fountain and training healing waits after damage', 0, 15, .5, ' s'); tune('rules.respawn', 'All champions', 'Respawn time', 0, 60, 1, ' s'); tune('rules.respawnLv', 'All champions', 'Respawn added per level', 0, 10, .1, ' s'); tune('rules.hgUp', 'All champions', 'Homeguard: speed when leaving the fountain', 0, 200, 5, '%'); tune('rules.hgT', 'All champions', 'Homeguard: fades over', 0, 30, .5, ' s'); tune('rules.recall', 'All champions', 'Recall time', .5, 20, .5, ' s'); tune('SIGHTS.champ', 'All champions', 'Champion sight', 200, 4000, 50, ' units'); tune('SIGHTS.minion', 'All champions', 'Minion sight', 200, 3000, 50, ' units');
+tune('TRINKET.dur', 'Trinket', 'Shows the place for', .5, 60, .5, ' s'); tune('TRINKET.size', 'Trinket', 'Circle size', 100, 1500, 25, ' units'); tune('TRINKET.range', 'Trinket', 'Range', 100, 4000, 25, ' units'); tune('TRINKET.cd', 'Trinket', 'Cooldown', 1, 300, 1, ' s'); tune('TRINKET.show', 'Trinket', 'Enemies it catches stay revealed for', 0, 20, .5, ' s');
 { const G = 'Summoner spells', T = (id, n, a, b, st, u) => tune(id, G, n, a, b, st, u), S = (k, f, n, a, b, st, u) => T(`SPELLS.${k}.${f}`, n, a, b, st, u);
   T('BLINK.len', 'Blink distance', 50, 2000, 10, ' units'); T('BLINK.cd', 'Blink cooldown', 1, 600, 1, ' s'); T('RUSH.up', 'Rush speed', 0, 3, .05, ' x'); T('RUSH.dur', 'Rush lasts', 1, 30, .5, ' s'); T('RUSH.cd', 'Rush cooldown', 1, 600, 1, ' s');
   S('ignite', 'dmg', 'Ignite damage at level 1', 0, 1000, 5); S('ignite', 'dmgLv', 'Ignite damage added per level', 0, 200, 1); S('ignite', 'dur', 'Ignite lasts', .5, 20, .5, ' s'); S('ignite', 'cut', 'Ignite cuts healing by', 0, 100, 5, '%'); S('ignite', 'range', 'Ignite range', 100, 2000, 10, ' units'); S('ignite', 'cd', 'Ignite cooldown', 1, 600, 1, ' s');
@@ -240,8 +245,9 @@ function cleanMap(d) {
   for (const k in PICK) o[k] = PICK[k].includes(d[k]) ? d[k] : PICK[k][0];
   o.seed = fin(d.seed, 1e8) ? Math.round(Math.abs(d.seed)) || 1 : 1;
   o.midInhib = !!d.midInhib;
-  if (d.arena) {
-    o.arena = 1;
+  if (d.duel) o.duel = o.plain = 1; // the bot arena, drawn by hand in mapgen.js
+  if (d.arena || d.duel) {
+    if (d.arena) o.arena = 1;
     o.turn = 0;
     o.gap = 0;
   }
@@ -274,7 +280,7 @@ function handmade(d, o) { o.edits = (Array.isArray(d.edits) ? d.edits : []).slic
   o.off = [...new Set((Array.isArray(d.off) ? d.off : []).filter(k => typeof k === 'string' && /^-?\d{1,5},-?\d{1,5}$/.test(k)))].slice(0, 600); return o; }
 /* a map drawn in the editor (draw: 1): shapes in the generator's frame, see drawMap in mapgen.js. At most 600 shapes,
    20000 anchors and 60000 points once curves are cut up */
-const DRAW_K = ['ground', 'lane', 'base', 'path', 'plaza', 'block', 'brush', 'river', 'nexus', 'tower', 'inhib', 'camp', 'vent'];
+const DRAW_K = ['ground', 'lane', 'base', 'path', 'plaza', 'block', 'brush', 'river', 'nexus', 'tower', 'inhib', 'camp', 'vent', 'gate'];
 const DRAW_DOT = ['nexus', 'tower', 'inhib', 'camp', 'vent'];
 const DRAW_SHUT = ['ground', 'base', 'plaza', 'block'];
 
@@ -339,6 +345,8 @@ function cleanDrawn(d) {
         q.w = s.k === 'river' ? 500 : 300;
       }
     }
+
+    if (s.k === 'lane' && s.mid) q.mid = Math.round(num(s.mid, 0, 1000, 0)); // wider in the middle, see wideAt() in mapgen.js
 
     // see scatter() in mapgen.js
     if (s.one) q.one = 1;
@@ -489,6 +497,7 @@ function loadMap(p, cache = {}) {
     .map((pts, i) => ({
       pts,
       w: m.laneW ? m.laneW[i] : i === 2 ? M.midW : M.laneW,
+      ...(m.wide && m.wide[i] ? { wide: m.wide[i] } : {}), // its width at each point, when it changes
       name: ['top', 'bottom', 'middle'][i]
     }));
   const all = M.ground.flat();
@@ -536,7 +545,19 @@ function loadMap(p, cache = {}) {
     return { x: q.x, y: q.y, r: v.r, at: v.at, id, cells, on: false };
   });
 
-  M.nav = { D, ox, oy, W, H, clr, bush, block: new Uint8Array(W * H) };
+  /* gates in a base wall: gate is the team that may pass plus one in every cell of it, 0 everywhere else. Their own team walks
+     and sees through, for everybody else it is a wall (walkC and cellsSeen). Shots fly through */
+  const gate = new Uint8Array(W * H);
+  M.gates = (m.gates || []).slice(0, 12).map(g => ({ a: T(g.a), b: T(g.b), w: g.w, team: g.team }));
+  for (const g of M.gates) {
+    for (let i = 0; i < W * H; i++) {
+      if (!solid[i]) continue;
+      const v = { x: ox + ((i % W) + .5) * D, y: oy + (Math.floor(i / W) + .5) * D };
+      if (foot(v, g.a, g.b).d < g.w / 2) gate[i] = g.team + 1;
+    }
+  }
+
+  M.nav = { D, ox, oy, W, H, clr, bush, gate, block: new Uint8Array(W * H) };
   /* which lane each tower guards, and how far out it stands */
   const onLane = (v, red) => {
     let best = null;
@@ -561,15 +582,18 @@ function loadMap(p, cache = {}) {
   }
 
   if (m.pads) {
-    M.arena = 1;
+    if (p.duel) M.duel = 1;
+    else M.arena = 1;
     m.pads.forEach((v, i) => {
       M['spawn' + i] = M['pad' + i] = T(v);
     });
   } else {
     for (const team of [0, 1]) {
       const nx = M.towers.find(t => t.kind === 'nexus' && t.team === team);
+      /* nexus towers stand between the nexus and the inhibitor towers. One further out guards its lane, even when it stands beside it */
+      const inner = Math.min(...M.towers.filter(t => t.team === team && t.kind === 'inhib').map(t => dist(t, nx)));
       const mine = M.towers
-        .filter(t => t.team === team && t.kind === 'tower')
+        .filter(t => t.team === team && t.kind === 'tower' && dist(t, nx) < inner)
         .sort((a, b) => dist(a, nx) - dist(b, nx));
       mine.slice(0, 2).forEach(t => {
         if (t.off > 60) {
@@ -588,7 +612,7 @@ function loadMap(p, cache = {}) {
     .sort((a, b) => b.y - b.x - (a.y - a.x));
   const mine = { small: [0, 0], buff: [0, 0] };
   m.camps
-    .map(c => Object.assign(T(c), { type: c.type, r: c.r, orbit: c.orbit, g: c.g }))
+    .map(c => Object.assign(T(c), { type: c.type, r: c.r, orbit: c.orbit, g: c.g, who: c.who }))
     .sort(
       (a, b) =>
         Math.min(dist(a, M.spawn0), dist(a, M.spawn1)) - Math.min(dist(b, M.spawn0), dist(b, M.spawn1)) || a.x - b.x
@@ -610,8 +634,25 @@ function loadMap(p, cache = {}) {
       M.camps.push({ type, x: v.x, y: v.y, r: v.r, side, orbit: v.orbit, g: v.g });
     });
   M.oneBuff = mine.buff[0] === 1 && mine.buff[1] === 1;
-  /* pads where champions appear: behind the nexus */
-  if (!m.pads) for (const team of [0, 1]) { const n = M['spawn' + team], l = Math.hypot(n.x, n.y) || 1; let best = n; for (let d = 420; d > 150; d -= 30) { const q = { x: n.x + n.x / l * d * -1, y: n.y + n.y / l * d * -1 }; if (clearAt(M.nav, q.x, q.y) > 60) { best = q; break; } } M['pad' + team] = best; }
+  /* the fountains, where champions appear: behind the nexus, away from the middle */
+  if (!m.pads) {
+    for (const team of [0, 1]) {
+      const n = M['spawn' + team];
+      const l = Math.hypot(n.x, n.y) || 1;
+      let best = n;
+      /* as far back as there is room, so the whole base stands in front of it */
+      M['padR' + team] = 620;
+      for (let d = 1260; d > 150; d -= 30) {
+        const q = { x: n.x + (n.x / l) * d, y: n.y + (n.y / l) * d };
+        if (clearAt(M.nav, q.x, q.y) > (d > 420 ? 420 : 60)) {
+          best = q;
+          if (clearAt(M.nav, q.x, q.y) > 600) M['padR' + team] = 720; // a round fountain of its own
+          break;
+        }
+      }
+      M['pad' + team] = best;
+    }
+  }
 
   return M;
 }
@@ -714,7 +755,9 @@ const clearAt = (n, x, y) => {
   return c < 0 ? 0 : n.clr[c];
 };
 
-const walkC = (n, c) => c >= 0 && n.clr[c] >= 60 && !n.block[c];
+/* whose turn it is, for the gates: the team of whoever is walking right now, -1 for nobody. The rules set it before each unit */
+let SIDE = -1;
+const walkC = (n, c) => c >= 0 && n.clr[c] >= 60 && !n.block[c] && (!n.gate[c] || n.gate[c] === SIDE + 1);
 const walkable = (n, x, y) => walkC(n, cell(n, x, y));
 
 function stamp(n, t, v) {
@@ -878,7 +921,7 @@ function route(n, a, b0) {
 /* what one unit can see: spread out from it, stop at walls. Fills eye.cells with every cell that can be seen from x, y,
    eye.count says how many. A cell on the border of two directions may be in there twice. The list is kept and filled again,
    because this runs for everyone who walks */
-function cellsSeen(eye, n, x, y, range) {
+function cellsSeen(eye, n, x, y, range, team) {
   eye.count = 0;
   const add = c => {
     if (eye.count === eye.cells.length) {
@@ -912,7 +955,7 @@ function cellsSeen(eye, n, x, y, range) {
         const inn = X >= 0 && Y >= 0 && X < W && Y < H;
         const c = Y * W + X;
         if (inn && dx * dx + dy * dy <= R * R) add(c);
-        const wall = !inn || n.clr[c] < 1;
+        const wall = !inn || n.clr[c] < 1 || (n.gate[c] && n.gate[c] !== team + 1);
         if (blocked) {
           if (wall) {
             ns = r;
@@ -943,7 +986,10 @@ function World(mapSettings, opt = {}) {
     if (opt.flip) {
       for (const t of M.towers) t.team = 1 - t.team;
       [M.pad0, M.pad1] = [M.pad1, M.pad0];
+      [M.padR0, M.padR1] = [M.padR1, M.padR0];
       [M.spawn0, M.spawn1] = [M.spawn1, M.spawn0];
+      for (const g of M.gates) g.team = 1 - g.team;
+      for (let i = 0; i < M.nav.gate.length; i++) if (M.nav.gate[i]) M.nav.gate[i] = 3 - M.nav.gate[i];
     }
     return M;
   };
@@ -952,20 +998,25 @@ function World(mapSettings, opt = {}) {
   let n = M.nav;
   const rules = Object.assign({}, RULES, { gold: Object.assign({}, RULES.gold, opt.gold) });
   const num = fresh();
-  const { MINION, MONSTER, BUILDING, CHAMPS, ITEMS, CAMP, BLINK, RUSH, SPELLS, SIGHTS } = num;
+  const { MINION, MONSTER, BUILDING, CHAMPS, ITEMS, CAMP, BLINK, RUSH, SPELLS, TRINKET, SIGHTS } = num;
   num.rules = rules;
   if (M.arena) Object.assign(rules, { respawn: 2, respawnLv: 0 });
+  if (M.duel) Object.assign(rules, { respawn: 2.5, respawnLv: 0, xp: 0 }); // rounds: see round()
 
-  const w = { map: M, rules, t: 0, units: [], champs: [], shots: [], zones: [], coins: [], camps: [], events: [], over: null, wave: 0, nextWave: rules.firstWave, team: [{ dragons: 0, baron: 0, towers: 0, kills: 0 }, { dragons: 0, baron: 0, towers: 0, kills: 0 }], cheat: {}, bare: [false, false], opt: { waves: true, jungle: true, quick: false, towers: true, safe: false } };
+  const w = { map: M, rules, t: 0, units: [], champs: [], shots: [], zones: [], coins: [], camps: [], events: [], over: null, wave: 0, nextWave: rules.firstWave, team: [{ dragons: 0, baron: 0, towers: 0, kills: 0 }, { dragons: 0, baron: 0, towers: 0, kills: 0 }], cheat: {}, bare: [false, false], opt: { waves: !M.duel, jungle: true, quick: false, towers: true, safe: false } };
   /* ---------- fog of war and brush ---------- */
   let vis = [new Uint8Array(n.W * n.H), new Uint8Array(n.W * n.H)];
   const inBush = [new Set(), new Set()];
   let lookT = 0;
+  /* what a trinket shows: every spot in its circle, over walls and into brush. Only the spots, so the rest of that brush stays dark */
+  let scout = [new Uint8Array(n.W * n.H), new Uint8Array(n.W * n.H)];
+  const scouted = [false, false];
+  w.scout = scout;
   w.vis = vis;
   w.inBush = inBush;
   w.lookN = 0;
 
-  const sightOf = u => SIGHTS[u.kind];
+  const sightOf = u => SIGHTS[u.kind] + (M.duel ? 1300 : 0) /* the whole room, only walls and bushes hide somebody */ + (u.kind === 'champ' && hook(u).sight ? hook(u).sight(u) : 0);
   /* the slider for the pit counts for whichever boss is in it */
   const againIn = c => (c.type === 'pit' && w.tuned['CAMP.pit.again'] != null ? CAMP.pit.again : c.def.again);
   /* What a unit sees depends only on its cell, how far it looks and the walls (n.clr, which never changes: a new map is
@@ -978,11 +1029,20 @@ function World(mapSettings, opt = {}) {
       eye.n = n;
       eye.at = at;
       eye.range = range;
-      cellsSeen(eye, n, u.x, u.y, range);
+      cellsSeen(eye, n, u.x, u.y, range, u.team);
     }
     const cells = eye.cells;
 
     for (let i = 0; i < eye.count; i++) seen[cells[i]] = 1;
+  }
+  function cellsIn(x, y, r, f) {
+    const y1 = Math.min(n.H - 1, Math.floor((y + r - n.oy) / n.D));
+    const x1 = Math.min(n.W - 1, Math.floor((x + r - n.ox) / n.D));
+    for (let j = Math.max(0, Math.floor((y - r - n.oy) / n.D)); j <= y1; j++) {
+      for (let i = Math.max(0, Math.floor((x - r - n.ox) / n.D)); i <= x1; i++) {
+        if (Math.hypot(n.ox + (i + .5) * n.D - x, n.oy + (j + .5) * n.D - y) <= r) f(j * n.W + i);
+      }
+    }
   }
   function look() {
     if (--lookT > 0) return;
@@ -991,6 +1051,15 @@ function World(mapSettings, opt = {}) {
     for (const team of CL ? [0] : [0, 1]) {
       vis[team].fill(0);
       inBush[team].clear();
+    }
+    for (const team of [0, 1]) {
+      if (scouted[team]) scout[team].fill(0);
+      scouted[team] = false;
+    }
+    for (const z of w.zones) {
+      if (z.k !== 'scout' || z.done || z.team > (CL ? 0 : 1)) continue;
+      scouted[z.team] = true;
+      cellsIn(z.x, z.y, z.r, c => (scout[z.team][c] = vis[z.team][c] = 1));
     }
     const done = [[], []];
     for (const u of w.units) {
@@ -1033,7 +1102,7 @@ function World(mapSettings, opt = {}) {
     const c = cell(n, x, y);
     if (c < 0 || !vis[team][c]) return false;
     const b = n.bush[c];
-    return !b || inBush[team].has(b);
+    return !b || scout[team][c] === 1 || inBush[team].has(b);
   };
   /* invisible: a champion whose kit says so (hid in champs.js). Nothing shows them to the other team then: no tower,
      not standing close, not the testing arena with its fog off. Bots, minions and towers go by this too */
@@ -1179,7 +1248,11 @@ function World(mapSettings, opt = {}) {
   w.open = b => {
     if (b.dead || b.gone) return false;
     const all = blds(b.team);
-    if (b.type === 'nexus') return !all.some(u => u.guard && !u.gone);
+    if (b.type === 'nexus') {
+      if (all.some(u => u.guard)) return !all.some(u => u.guard && !u.gone);
+      // a map without nexus towers: an inhibitor tower has to be down
+      return !all.some(u => u.type === 'inhib') || all.some(u => u.type === 'inhib' && u.gone);
+    }
     if (b.guard) {
       return all.some(u => u.type === 'inhib' && u.gone) || !all.some(u => u.type === 'inhib');
     }
@@ -1209,8 +1282,9 @@ function World(mapSettings, opt = {}) {
       xp: 0,
       pts: c.bare ? 0 : 1,
       rank: { q: 0, w: 0, e: 0, r: 0 },
-      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0 },
+      cd: { q: 0, w: 0, e: 0, r: 0, d: 0, f: 0, t: 0 },
       spells: (([d, f]) => ({ d, f }))(pickSpells(o.spells)),
+      chroma: o.chroma || 0, // Rook's weapon and coat, chromas.js
       gold: rules.startGold,
       items: [],
       packs: {},
@@ -1245,6 +1319,7 @@ function World(mapSettings, opt = {}) {
     refresh(u);
     u.hp = u.max;
     u.mana = u.manaMax;
+    guarded(u);
     return u;
   };
 
@@ -1256,6 +1331,8 @@ function World(mapSettings, opt = {}) {
   /* how far u can hit t with a basic attack: his range, and what his kit adds for that one target (stretch, see Servo).
      Everything that asks 'can he attack them from here' asks this */
   const rangeTo = (w.rangeTo = (u, t) => u.range + longer(u) + (hook(u).stretch ? hook(u).stretch(u, t) : 0));
+  /* what ends when somebody dies, or when a new round starts */
+  const clean = () => ({ order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, hg: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fool: 0, marks: null, hardN: 0, hardT: 0, barbT: 0, aftT: 0, recT: 0, longT: 0, insT: 0, rise: 0, venT: 0, bliT: 0, surN: 0, surT: 0, ward: 0, wardT: 0, debt: null, poison: null, hidT: 0, rend: null, erode: null, statue: 0, walked: 0, potH: 0, potM: 0, bond: null, beats: null, tally: null, weakT: 0, boldT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
   function refresh(u) {
     const c = u.def;
     const L = u.level - 1;
@@ -1323,7 +1400,7 @@ function World(mapSettings, opt = {}) {
   /* attacks per second right now, including what builds up in a fight */
   const rate = u =>
     Math.min(
-      2.5,
+      (hook(u).cap && hook(u).cap(u)) || 2.5, // cap in a kit: more than that for a while, like Crow's pistol
       (hook(u).rate ? hook(u).rate(u) : u.as) * (u.dull > 0 ? 1 - u.dullBy : 1) * (1 + (u.pep > 0 ? u.pepBy : 0) + (u.insT > 0 ? u.insBy : 0))
     );
   /* dull: attacks slowed by dullBy for that many seconds. pep: faster by pepBy, from an ally's ability. insT: the same
@@ -1366,6 +1443,7 @@ function World(mapSettings, opt = {}) {
         1 +
         (u.buffs.rush ? RUSH.up : 0) +
         (u.buffs.zip ? (u.zipBy || 0) / 100 : 0);
+      v *= 1 + fleet(u); // the fountain itself makes nobody faster
       if (hook(u).speed) v = hook(u).speed(u, v);
     }
     v *= 1 - drag(u);
@@ -1377,11 +1455,21 @@ function World(mapSettings, opt = {}) {
   };
 
   w.speed = speed;
-  const cdOf = d => (d.cd2 && d.kit.vKind === 2 ? d.cd2 : d.cd); // a second kit can have its own cooldowns (Ike)
+  /* homeguard: a burst of speed on the way out, at the start of a match and after every respawn. u.hg is how long it still lasts. It waits
+     while they stand in the fountain, then fades evenly. Any damage they deal or take ends it (damage()). Going home does not give it */
+  const fleet = u => (u.hg > 0 && rules.hgT > 0 ? (rules.hgUp / 100) * Math.min(1, u.hg / rules.hgT) : 0);
+  const guarded = u => (u.hg = M.arena || M.duel || u.dummy ? 0 : rules.hgT);
+  const unguard = u => {
+    if (u.atPad && u.hg >= rules.hgT) return;
+    /* whoever left the fountain without walking (a teleport, a tool) does not take it along */
+    if (u.hg >= rules.hgT && dist(u, M['pad' + u.team]) > (M['padR' + u.team] || 620) + 600) u.hg = 0;
+    u.hg = Math.max(0, u.hg - TICK);
+  };
+  const cdOf = (d, k) => (d.cd2 && d.cd2[k] && (d.kit.vKind === 2 || d.kit[k + 'Kind'] === 2) ? d.cd2 : d.cd)[k]; // a second kit can have its own cooldowns (Ike), and so can one ability (Crow's Q)
   const cool = (u, k) =>
     w.cheat.cd || u.free
       ? .3
-      : ((((at(cdOf(u.def)[k], u.rank[k]) * 100) / (100 + u.haste)) * rules.cool) / 100) *
+      : ((((at(cdOf(u.def, k), u.rank[k]) * 100) / (100 + u.haste)) * rules.cool) / 100) *
         (u.def.cdx ? u.def.cdx[k] / 100 : 1);
   /* the mana an ability costs at their rank. Nothing while cooldowns are turned off, and nothing for pressing a key again */
   w.cost = (u, k) => {
@@ -1391,7 +1479,7 @@ function World(mapSettings, opt = {}) {
   };
   w.short = (u, k) => !(w.again(u, k) > 0) && u.mana < w.cost(u, k); // not enough mana for it right now
   const spellCd = s => (s === 'blink' ? BLINK.cd : s === 'rush' ? RUSH.cd : SPELLS[s].cd);
-  w.cool = (u, k) => (k === 'd' || k === 'f' ? (u.free ? 1 : spellCd(u.spells[k])) : u.rank[k] ? cool(u, k) : 1);
+  w.cool = (u, k) => (k === 't' ? (u.free ? 1 : TRINKET.cd) : k === 'd' || k === 'f' ? (u.free ? 1 : spellCd(u.spells[k])) : u.rank[k] ? cool(u, k) : 1);
 
   function give(u, g) {
     if (CL) return;
@@ -1577,6 +1665,7 @@ function World(mapSettings, opt = {}) {
       }
       if (t.god || (w.cheat.god && !t.dummy)) d = 0;
       t.recall = 0;
+      t.hg = 0;
       t.hurtT = 0;
       const magic = !o.pure && isMagic(src, o);
       if (d > 0 && t.debt && !o.pure && !magic) {
@@ -1616,6 +1705,7 @@ function World(mapSettings, opt = {}) {
     t.hp -= d;
     t.hit = 0;
     if (src && src.kind === 'champ') {
+      src.hg = 0;
       emit('num', { t, n: d, spell: !!o.spell, by: src, crit });
       {
         const H = hook(src);
@@ -2479,10 +2569,13 @@ function World(mapSettings, opt = {}) {
   };
 
   let cells = new Map();
+  const stands = []; // every tower and nexus that stands, filled in rehash
   const ck = (x, y) => Math.floor(x / 260) * 4096 + Math.floor(y / 260);
   const rehash = () => {
     cells = new Map();
+    stands.length = 0;
     for (const u of w.units) {
+      if (u.kind === 'building' && !u.gone) stands.push(u);
       if (!u.dead && !u.gone && u.kind !== 'building') {
         const k = ck(u.x, u.y);
         const a = cells.get(k);
@@ -2660,7 +2753,9 @@ function World(mapSettings, opt = {}) {
       }
       return emit('no', { u, s: `${K} is not ready` });
     }
-    if (busy(u) || (hook(u).tied && hook(u).tied(u, k))) {
+    /* mid: letters that do not wait for a dash to end, because they only ready something and move nobody */
+    const mid = u.dash && !u.cast && !u.leap && !u.knock && !(u.halt > 0) && (hook(u).mid || '').includes(k);
+    if ((busy(u) && !mid) || (hook(u).tied && hook(u).tied(u, k))) {
       u.sbuf = c;
       return;
     }
@@ -2861,6 +2956,23 @@ function World(mapSettings, opt = {}) {
     }
   }
 
+  /* the trinket: at once and at any moment, also in the middle of an ability. Too far away goes as far as it reaches */
+  function trinket(u, c) {
+    if (u.cd.t > 0) return emit('no', { u, s: 'Trinket is not ready' });
+    if (u.port) return;
+    const a = aim(u, c);
+    const m = Math.min(a[2], TRINKET.range);
+    const z = zone(u, 'scout', u.x + a[0] * m, u.y + a[1] * m, TRINKET.size, TRINKET.dur);
+    /* the other team sees the circle where they can see any part of it */
+    z.spots = [z, ...[0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ x: z.x + Math.cos((i * Math.PI) / 4) * z.r * .8, y: z.y + Math.sin((i * Math.PI) / 4) * z.r * .8 }))];
+    u.cd.t = w.cheat.cd || u.free ? 1 : TRINKET.cd;
+    u.recall = 0;
+    lookT = 0;
+    emit('scout', { u, x: z.x, y: z.y });
+    if (CL) return;
+    for (const t of w.champs) if (foes(u, t) && !t.dead && dist(t, z) < z.r + t.r) t.revT = Math.max(t.revT || 0, TRINKET.show);
+  }
+
   /* ---------- player commands. This is all a client ever sends ---------- */
   w.send = (pid, c) => inbox.push({ pid, c });
   function obey(u, c) {
@@ -2924,6 +3036,7 @@ function World(mapSettings, opt = {}) {
     }
 
     if (k === 'd' || k === 'f') return summon(u, k, c);
+    if (k === 't') return trinket(u, c);
     // standing still while teleporting. S or the key again stops it
     if (u.port) {
       if (k === 'stop') stopPort(u, 1);
@@ -3001,7 +3114,7 @@ function World(mapSettings, opt = {}) {
       u.path = null;
       reachFor(u);
     } else if (k === 'recall') {
-      if (u.atPad) return;
+      if (u.atPad || M.duel) return;
       stopAttack(u);
       u.order = { k: 'stop' };
       u.path = null;
@@ -3054,6 +3167,35 @@ function World(mapSettings, opt = {}) {
     return b;
   };
 
+  /* the bot arena plays rounds: everybody back on their side with full health, everything ready and nothing left lying around.
+     Bots get the level of the best player */
+  function round() {
+    w.shots = [];
+    w.zones = [];
+    const n1 = [0, 0];
+    const top = Math.max(0, ...w.champs.filter(u => !u.bot).map(u => u.level));
+    for (const u of w.champs) {
+      if (u.dummy) continue;
+      if (u.port) stopPort(u);
+      if (hook(u).down) hook(u).down(u);
+      spent(u, 'q');
+      const p = M['pad' + u.team];
+      const i = n1[u.team]++;
+      const y = p.y + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 110;
+      Object.assign(u, clean(), { dead: false, respawn: 0, x: p.x, y, px: p.x, py: y, fx: u.team ? -1 : 1, fy: 0, leap: null, z: 0, up: 0, atk: 0, qT: 0, qG: 0, buffs: {}, icd: {}, hurtT: 99 });
+      for (const k in u.cd) u.cd[k] = 0;
+      if (u.bot) {
+        u.ai = null;
+        u.wait = 0;
+        if (top && u.level > top) Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, rank: { q: 0, w: 0, e: 0, r: 0 } });
+        if (top) raise(u, top);
+      }
+      refresh(u);
+      u.hp = u.max;
+      emit('back', { u });
+    }
+  }
+
   function champ(u) {
     for (const k in u.cd) u.cd[k] = Math.max(0, u.cd[k] - TICK);
     u.moving = false;
@@ -3073,6 +3215,11 @@ function World(mapSettings, opt = {}) {
     if (u.dead) {
       if (hook(u).down) hook(u).down(u); // a kit drops what was still to come
       u.respawn -= TICK;
+      if (!CL && u.respawn <= 0 && M.duel && !u.dummy) {
+        // nobody comes back alone: the next round starts once a whole side is down
+        if (!w.champs.some(q => q.team === u.team && !q.dummy && !(q.dead && q.respawn <= 0))) round();
+        return;
+      }
       if (!CL && u.respawn <= 0) {
         const p = u.post || M['pad' + u.team];
         u.dead = false;
@@ -3080,6 +3227,7 @@ function World(mapSettings, opt = {}) {
         u.y = u.py = p.y;
         u.hp = u.max;
         u.mana = u.manaMax;
+        guarded(u);
         emit('back', { u });
       }
       return;
@@ -3088,8 +3236,9 @@ function World(mapSettings, opt = {}) {
     u.late = u.atk > 0 && u.atk < TICK ? TICK - u.atk : 0;
     /* how far into this tick the next attack was already allowed */
     u.atk = Math.max(0, u.atk - TICK);
-    u.atPad = dist(u, M['pad' + u.team]) < (M.arena ? 300 : 620) || (!M.arena && dist(u, M['spawn' + u.team]) < 520);
-    u.home = u.atPad || !!M.arena;
+    u.atPad = !M.duel && dist(u, M['pad' + u.team]) < (M.arena ? 300 : M['padR' + u.team] || 620);
+    u.home = u.atPad || !!M.arena || !!M.duel;
+    if (u.hg > 0) unguard(u);
     /* the shop is open everywhere in the arena */
     u.hurtT = (u.hurtT ?? (u.dummy ? 0 : 99)) + TICK;
     if ((!u.dummy || u.items.length) && !(u.rise > 0)) wear(u);
@@ -3205,6 +3354,7 @@ function World(mapSettings, opt = {}) {
             P.t = .01;
           } else {
             stopPort(u);
+            u.hg = 0;
             const q = nearFree(n, P.x, P.y);
             const from = { x: u.x, y: u.y };
             Object.assign(u, { x: q.x, y: q.y, px: q.x, py: q.y, order: null, path: null });
@@ -3297,8 +3447,8 @@ function World(mapSettings, opt = {}) {
     let a = u.order;
     if (!a) {
       u.idle += TICK;
-      if (u.idle > .3 && !(u.recall > 0) && !u.dummy && (rules.auto || u.bot)) {
-        /* players only hit what they click, unless Auto attack is on. Bots always look for a fight */ const t =
+      if (u.idle > .3 && !(u.recall > 0) && !u.dummy && rules.auto) {
+        /* players only hit what they click, unless Auto attack is on. Bots decide for themselves, bots.js */ const t =
           closest(u, u, u.range + 140);
         if (t && t.kind !== 'building') u.order = { k: 'attack', t, auto: 1 };
       }
@@ -3949,8 +4099,15 @@ function World(mapSettings, opt = {}) {
     }
   }
 
-  /* ---------- minions, the same rules as the trainer: look around every .25 s, give up after 4 s, go home when dragged
-     out of the lane ---------- */
+  /* ---------- minions, the way League's do it ----------
+     They walk along their lane, each in its own column, and around every tower that stands in the way. Four times a second they look
+     around (hunt), and what they picked they keep until it is dead, gone, too far, or something more important comes up:
+       1. a champion who hits a champion of theirs close by, for 2 seconds (aggro and mad, set in damage)
+       2. enemy minions: the closest, but not all on the same one, and those who hit a champion of theirs sooner
+       3. the tower or nexus that can be hit
+       4. an enemy champion, when there is nothing else
+     At a tower they stay on it and do not listen to 1, until enemy minions start hitting. What they cannot get to for 4 seconds they
+     leave alone for a while. Dragged out of the lane they drop everything and walk back first */
   function spawnWave() {
     const k = w.wave++;
     w.units = w.units.filter(u => !u.dead || u.kind === 'champ');
@@ -3978,8 +4135,8 @@ function World(mapSettings, opt = {}) {
         kinds.forEach((type, i) => {
           const m = MINION[type];
           const side = (i % 2 ? 1 : -1) * 42;
-          const back = 330 - i * 70;
-          const q = nearFree(n, a.x + gx * (150 + back) - gy * side, a.y + gy * (150 + back) + gx * side);
+          const front = 260 + (kinds.length - 1 - i) * 65; // the last one still stands clear of the nexus
+          const q = nearFree(n, a.x + gx * front - gy * side, a.y + gy * front + gx * side);
           const up = Math.floor(w.t / 90);
           unit({
             kind: 'minion',
@@ -4007,11 +4164,15 @@ function World(mapSettings, opt = {}) {
       }
     });
   }
+  const DODGE = 86; // how far from the edge of a tower its blocked squares can still reach, and a little more
+  const LOOK = 420; // from here on they start to walk around it
+  const REST = 1300; // at the end of the lane they look this far for a tower or the nexus
 
+  /* how far from the middle of the lane. near is the piece of the lane they are at, fX and fY the closest spot on it */
   function offLane(u) {
     let best = 1e9;
     let k = u.i;
-    for (let i = Math.max(1, u.i - 1); i < Math.min(u.pts.length, u.i + 2); i++) {
+    for (let i = Math.max(1, u.i - 3); i < Math.min(u.pts.length, u.i + 4); i++) {
       const f = foot(u, u.pts[i - 1], u.pts[i]);
       if (f.d < best) {
         best = f.d;
@@ -4024,6 +4185,177 @@ function World(mapSettings, opt = {}) {
     return best;
   }
 
+  /* a spot further along in their own column, always beyond a tower that stands in front of them, or they would try to get into it. A corner is done
+     once they are past it or close to it, so somebody who was pushed beyond one never turns back */
+  function column(u) {
+    const end = u.pts.length - 1;
+    while (u.i < end) {
+      const o = u.pts[u.i - 1];
+      const p = u.pts[u.i];
+      const d = dist(o, p) || 1;
+      if (((p.x - u.x) * (p.x - o.x) + (p.y - u.y) * (p.y - o.y)) / d >= 90) break;
+      u.i++;
+    }
+    let k = u.i;
+    for (let far = dist(u, u.pts[k]); k < end && far < LOOK + 180; k++) far += dist(u.pts[k], u.pts[k + 1]);
+    const o = u.pts[k - 1];
+    const p = u.pts[k];
+    const d = dist(o, p) || 1;
+    return { x: p.x - ((p.y - o.y) / d) * u.side, y: p.y + ((p.x - o.x) / d) * u.side };
+  }
+
+  /* straight to a spot, or around a tower that stands in between. They keep the side they started on, unless a wall is there */
+  function around1(u, to, skip) {
+    const l = dist(u, to);
+    if (l < 1) return to;
+    const dx = (to.x - u.x) / l;
+    const dy = (to.y - u.y) / l;
+    let b = null;
+    let near = Math.min(l, LOOK);
+    for (const t of stands) {
+      if (t === skip) continue;
+      const ahead = (t.x - u.x) * dx + (t.y - u.y) * dy;
+      if (ahead <= 0 || ahead >= l || ahead - t.r - DODGE > near) continue;
+      const beside = (t.x - u.x) * -dy + (t.y - u.y) * dx;
+      if (Math.abs(beside) > t.r + DODGE) continue;
+      near = ahead - t.r - DODGE;
+      b = t;
+      u.pass = u.passing === t ? u.pass : beside > 0 || (beside === 0 && u.side < 0) ? -1 : 1;
+    }
+    if (!b) {
+      u.passing = null;
+      return to;
+    }
+    const R = b.r + DODGE;
+    if (u.passing !== b) {
+      u.passing = b;
+      const open = side => walkable(n, b.x - dy * side * R, b.y + dx * side * R);
+      if (!open(u.pass) && open(-u.pass)) u.pass *= -1;
+    }
+    /* along the line that just touches the circle around it, and once they are there along the circle */
+    const d = dist(u, b) || 1;
+    const turn = u.pass * (d > R ? Math.asin(R / d) : Math.PI / 2 + .2);
+    const c = Math.cos(turn) / d;
+    const s = Math.sin(turn) / d;
+    return { x: u.x + ((b.x - u.x) * c - (b.y - u.y) * s) * 2, y: u.y + ((b.x - u.x) * s + (b.y - u.y) * c) * 2 };
+  }
+
+  /* one step to a spot. Whoever does not get ahead looks for a real way around, and when even that does not help walks through the others for a moment */
+  function stride(u, to, v, skip) {
+    if (!(w.t - u.strideT < .1)) {
+      u.was = { x: u.x, y: u.y, t: w.t };
+      u.slowly = 0;
+    }
+    u.strideT = w.t;
+    if (w.t - u.was.t > .4) {
+      const went = dist(u, u.was);
+      u.slowly = v > 0 && went < v * .4 * .3 ? u.slowly + 1 : 0;
+      u.was = { x: u.x, y: u.y, t: w.t };
+      if (u.slowly === 1) {
+        u.path = route(n, u, to);
+        u.pathT = 1.5;
+      } else if (u.slowly > 2) {
+        u.thin = 1;
+      }
+    }
+    u.thin -= TICK;
+    if (u.path && (u.pathT -= TICK) > 0) {
+      if (walk(u, u.path[0], v)) u.path.shift();
+      if (!u.path.length) u.path = null;
+    } else {
+      u.path = null;
+      walk(u, around1(u, to, skip), v);
+    }
+    if (!(u.thin > 0)) bump(u, u.r * .8, v);
+  }
+
+  const swinging = m => !!m.wind || m.atk > 0; // hits somebody right now
+
+  /* who to go for, in the order at the top */
+  function hunt(u, last) {
+    const was = u.tgt && !u.tgt.dead && !u.tgt.gone ? u.tgt : null;
+    const gap = t => dist(u, t) - t.r - u.r;
+    const shunned = t => t === u.shun && w.t < u.shunT;
+    const atTower = was && was.kind === 'building' && reach(u, was, u.range + 40);
+
+    const m = u.mad;
+    if (!atTower && u.aggro > 0 && m && !m.dead && !m.gone && !shunned(m) && w.sees(u.team, m) && dist(u, m) - m.r < (was === m ? rules.chase : rules.sight)) {
+      return m;
+    }
+    if (was && was.kind === 'minion' && !shunned(was) && gap(was) < rules.chase) return was;
+
+    /* how many are on each of them already, so a wave spreads over the other one */
+    const close = u.range < 200;
+    const on = new Map();
+    if (close) {
+      for (const q of grid(u)) {
+        if (q !== u && q.kind === 'minion' && q.team === u.team && q.tgt && q.range < 200) on.set(q.tgt, (on.get(q.tgt) || 0) + 1);
+      }
+    }
+    let best = null;
+    let bd = 1e9;
+    for (const t of w.units) {
+      if (t.kind === 'monster' || !foes(u, t) || shunned(t)) continue;
+      let d = gap(t);
+      if (t.kind === 'minion') {
+        if (d > rules.sight) continue;
+        if (atTower && d > 200 && !swinging(t)) continue;
+        if (close) d += Math.max(0, (on.get(t) || 0) - 1) * 70;
+        if (t.tgt && t.tgt.kind === 'champ' && swinging(t)) d -= 150;
+      } else if (t.kind === 'building') {
+        if (d > (last && (t.lane === u.lane || t.guard || t.type === 'nexus') ? REST : rules.sight) || !w.open(t)) continue;
+        d += t === was ? 1900 : 2000;
+      } else {
+        if (d > (t === was ? rules.chase : rules.sight) || u.skip > 0 || !w.sees(u.team, t)) continue;
+        d += 5000;
+      }
+      if (d < bd) {
+        bd = d;
+        best = t;
+      }
+    }
+    return best;
+  }
+
+  /* nothing left to hit at the end of the lane, because an inhibitor tower came back behind them: that one is next */
+  const leftOver = u => {
+    let best = null;
+    for (const t of stands) if (t.team !== u.team && w.open(t) && (!best || dist(u, t) < dist(u, best))) best = t;
+    return best;
+  };
+
+  function strike(u) {
+    const s = u.wind;
+    s.t += TICK;
+    if (s.t0.dead || s.t0.gone) {
+      u.wind = null;
+      return;
+    }
+    if (s.t < s.d) return;
+    u.wind = null;
+    u.atk = 1 / u.as - s.d;
+    u.miss = 0;
+    const bar = w.team[u.team].baron > 0 ? 1.5 : 1;
+    const n0 = u.ad * bar * (s.t0.kind === 'champ' ? .7 : s.t0.kind === 'building' ? .75 : 1);
+    if (u.k.shot) {
+      w.shots.push({
+        k: 'minion',
+        by: u,
+        team: u.team,
+        x: u.x,
+        y: u.y,
+        f: s.t0,
+        v: u.k.shot,
+        n: n0,
+        big: u.type === 'cannon'
+      });
+      emit('mshot', { u });
+    } else {
+      damage(u, s.t0, n0, { plain: 1 });
+      emit('mhit', { u });
+    }
+  }
+
   function minion(u) {
     u.atk = Math.max(0, u.atk - TICK);
     if (held(u)) return;
@@ -4031,152 +4363,64 @@ function World(mapSettings, opt = {}) {
     u.skip -= TICK;
     u.aggro -= TICK;
     const v = speed(u);
-    const half = M.paths[u.lane].w / 2;
+    const end = u.pts[u.pts.length - 1];
 
     if (u.think <= 0 || (u.tgt && (u.tgt.dead || u.tgt.gone))) {
-      const fresh = u.think <= 0;
       u.think = .25;
+      const half = M.paths[u.lane].w / 2;
       const off = offLane(u);
-      const last = u.i >= u.pts.length - 1;
-      if (off > half + 70 && !last) {
+      if (off > half + 70 && dist(u, end) > REST && dist(u, u.pts[0]) > 900) {
         u.home = true;
         u.tgt = null;
         u.wind = null;
         u.aggro = 0;
       } else if (u.home && off < half * .6) {
         u.home = false;
-        u.i = Math.max(u.i, u.near);
+        u.i = Math.max(1, u.near);
       }
-
       if (!u.home) {
         const was = u.tgt;
-        let b = null,
-          bd = 1e9;
-        if (
-          u.aggro > 0 &&
-          u.mad &&
-          !u.mad.dead &&
-          w.sees(u.team, u.mad) &&
-          dist(u, u.mad) - u.mad.r < (was === u.mad ? rules.chase : rules.sight)
-        ) {
-          b = u.mad;
-        } else {
-          for (const t of w.units) {
-            if (
-              !foes(u, t) ||
-              t.kind === 'monster' ||
-              (t.kind === 'building' && !w.open(t)) ||
-              (t.kind === 'champ' && !w.sees(u.team, t))
-            ) {
-              continue;
-            }
-            let d = dist(u, t) - t.r - u.r;
-            if (
-              d > (last && t.kind === 'building' ? 1300 : t === was ? rules.chase : rules.sight) ||
-              (t.kind === 'champ' && u.skip > 0)
-            ) {
-              continue;
-            }
-            if (t.kind === 'building') d += 1500;
-            if (t.kind === 'champ') d += 3000;
-            if (t === was) d -= 60;
-            if (d < bd) {
-              bd = d;
-              b = t;
-            }
-          }
-        }
-
-        if (b !== was) {
+        u.tgt = hunt(u, dist(u, end) < REST);
+        if (!u.tgt && dist(u, end) < 400) u.tgt = leftOver(u);
+        if (u.tgt !== was) {
           u.miss = 0;
           u.wind = null;
-          u.stuck = 0;
+          u.path = null;
         }
-        u.tgt = b;
       }
     }
 
     if (u.home) {
-      walk(u, { x: u.fX, y: u.fY }, v);
-      bump(u, u.r * .8, v);
-      return;
+      const spot = { x: u.fX, y: u.fY };
+      if (!stands.some(t => dist(t, spot) < t.r + DODGE)) return stride(u, spot, v);
+      u.i = Math.max(1, u.near); // a tower stands right there, so back in past it
+      return stride(u, column(u), v);
     }
-
-    if (u.wind) {
-      const s = u.wind;
-      s.t += TICK;
-      if (s.t0.dead || s.t0.gone) {
-        u.wind = null;
-        return;
-      }
-      if (s.t >= s.d) {
-        u.wind = null;
-        u.atk = 1 / u.as - s.d;
-        u.miss = 0;
-        const bar = w.team[u.team].baron > 0 ? 1.5 : 1;
-        const n0 = u.ad * bar * (s.t0.kind === 'champ' ? .7 : s.t0.kind === 'building' ? .75 : 1);
-        if (u.k.shot) {
-          w.shots.push({
-            k: 'minion',
-            by: u,
-            team: u.team,
-            x: u.x,
-            y: u.y,
-            f: s.t0,
-            v: u.k.shot,
-            n: n0,
-            big: u.type === 'cannon'
-          });
-          emit('mshot', { u });
-        } else {
-          damage(u, s.t0, n0, { plain: 1 });
-          emit('mhit', { u });
-        }
-      }
-      return;
-    }
+    if (u.wind) return strike(u);
 
     const t = u.tgt;
-    if (t) {
-      u.miss += TICK;
-      if (u.miss > 4) {
-        if (t.kind === 'champ') u.skip = 4;
-        u.tgt = null;
-        u.aggro = 0;
-        u.miss = 0;
-        return;
-      }
-      if (reach(u, t, u.range)) {
-        face(u, t);
-        if (u.atk <= 0) u.wind = { t: 0, d: .28 / u.as, t0: t };
-        return;
-      }
-      walk(u, t, v);
-      bump(u, u.r * .8, v);
+    if (!t) return stride(u, column(u), v);
+    if (reach(u, t, u.range)) {
+      u.miss = 0;
+      face(u, t);
+      if (u.atk <= 0) u.wind = { t: 0, d: .28 / u.as, t0: t };
       return;
     }
-
-    const p = u.pts[Math.min(u.i, u.pts.length - 1)];
-    const o = u.pts[u.i - 1];
-    const d = dist(o, p) || 1;
-    const to = { x: p.x - ((p.y - o.y) / d) * u.side, y: p.y + ((p.x - o.x) / d) * u.side };
-    if (dist(u, to) < 130 && u.i < u.pts.length - 1) u.i++;
-
-    if (u.stuck > .5) {
-      const q = route(n, u, to)[0];
-      u.detour = q;
-      u.stuck = 0;
-      u.detT = 1.2;
+    /* only the time without getting to them counts. Stuck behind the others: somebody else, sooner. The way to a tower may take longer */
+    u.miss += TICK;
+    if (t.kind === 'minion' ? u.miss > 4 || (u.miss > 1 && u.slowly > 2) : u.miss > 4 && (t.kind === 'champ' || u.slowly > 2)) {
+      if (t.kind === 'champ') u.skip = 4;
+      u.shun = t;
+      u.shunT = w.t + 3;
+      u.tgt = null;
+      u.aggro = 0;
+      u.miss = 0;
+      u.think = 0;
+      return;
     }
-    if (u.detT > 0) {
-      u.detT -= TICK;
-      walk(u, u.detour, v);
-    } else {
-      walk(u, to, v);
-    }
-    bump(u, u.r * .8, v);
+    stride(u, t, v, t);
   }
-  /* ---------- towers: minions first, unless you hit a champion they protect. Each shot in a row on a champion hits
+  /* ---------- towers: minions first (cannon and super, then melee, then casters), unless you hit a champion they protect. Each shot in a row on a champion hits
      harder ---------- */
   function building(u) {
     if (u.gone) {
@@ -4221,7 +4465,7 @@ function World(mapSettings, opt = {}) {
         ) {
           continue;
         }
-        const d = dist(u, t) + (t.kind === 'champ' ? 9000 : t.type === 'super' || t.type === 'cannon' ? -2000 : 0);
+        const d = dist(u, t) + (t.kind === 'champ' ? 9000 : t.type === 'super' || t.type === 'cannon' ? -4000 : t.type === 'melee' ? -2000 : 0);
         if (d < bd) {
           bd = d;
           b = t;
@@ -4333,7 +4577,11 @@ function World(mapSettings, opt = {}) {
     if (!f) {
       u.wind = null;
       const h = { x: u.hx, y: u.hy };
-      if (dist(u, h) > 6) walk(u, h, u.ms * 1.4 || 1);
+      /* around a wall in between, or the camp waits for them forever and nobody can hurt it */
+      if (dist(u, h) > 6) {
+        if (u.ms && (u.path || u.stuck > .3)) { if (follow(u, h, u.ms * 1.4)) u.path = null; }
+        else walk(u, h, u.ms * 1.4 || 1);
+      } else u.path = null;
       if (u.hp < u.max) u.hp = Math.min(u.max, u.hp + u.max * (c.calm > 0 ? .35 : .08) * TICK);
       return;
     }
@@ -4565,6 +4813,7 @@ function World(mapSettings, opt = {}) {
     while (inbox.length) {
       const { pid, c } = inbox.shift();
       const u = w.champs.find(q => q.pid === pid);
+      SIDE = u ? u.team : -1;
       if (u) obey(u, c);
     }
 
@@ -4578,8 +4827,10 @@ function World(mapSettings, opt = {}) {
       }
     }
 
+    SIDE = -1;
     camps();
     for (const u of w.units.slice()) {
+      SIDE = u.team;
       if (u.kind === 'building') {
         PF.in('Rules: towers');
         building(u);
@@ -4615,6 +4866,7 @@ function World(mapSettings, opt = {}) {
       }
     }
 
+    SIDE = -1;
     PF.in('Rules: shots and zones');
     shots();
     zones();
@@ -4624,6 +4876,7 @@ function World(mapSettings, opt = {}) {
   };
   /* one step of a client: your champion obeys at once, everything else is placed by the server's snapshots */
   w.clientTick = me => {
+    SIDE = me.team;
     w.events.length = 0;
     for (const u of w.units) {
       u.px = u.x;
@@ -4686,163 +4939,6 @@ function World(mapSettings, opt = {}) {
     w.units.length = 0;
   };
   /* ---------- bots and moving dummies: they press the same buttons a player does ---------- */
-  const go = (u, p) => {
-    if (!u.order || u.order.k !== 'move' || dist(u.order, p) > 60) {
-      obey(u, { k: 'move', x: p.x, y: p.y });
-    }
-  };
-  const hitIt = (u, t) => {
-    if (!u.order || u.order.t !== t) obey(u, { k: 'attack', id: t.id });
-  };
-  const some = p => Math.random() < p;
-
-  const lead = (u, t, v, wait = .25) => {
-    const s = t.moving ? speed(t) * (dist(u, t) / v + wait) * .8 : 0;
-    return { x: t.x + t.fx * s, y: t.y + t.fy * s };
-  };
-  /* ready, and they can pay for it. R comes first: while it is ready, the others leave enough mana for it */
-  const can = (u, k) =>
-    u.rank[k] > 0 && u.cd[k] <= 0 && !w.short(u, k) && (k === 'r' || !(u.rank.r > 0) || u.cd.r > 0 || w.need(u, 'r') || u.mana - w.cost(u, k) >= w.cost(u, 'r'));
-  /* a bot with too little mana for its basic abilities goes home for more */
-  const dry = u => u.mana < u.manaMax * .5 && 'qwe'.split('').every(k => !u.rank[k] || !w.cost(u, k) || w.short(u, k));
-
-  function use(u, t) {
-    const d = dist(u, t) - t.r;
-    const low = t.hp / t.max;
-    const at0 = { x: t.x, y: t.y, id: t.id };
-    const away = { x: u.x * 2 - t.x, y: u.y * 2 - t.y };
-    const c = (k, p) => {
-      obey(u, Object.assign({ k }, p));
-      return true;
-    };
-
-    /* a charge (charged in a champion's block): held, aimed at them, until it says let go. Nothing else is pressed meanwhile */ const H =
-      w.hook(u).charged;
-    if (H) {
-      for (const k of 'qwer') {
-        if (w.again(u, k) > 0) {
-          const go = H(u, k, t);
-          if (go == null) continue;
-          if (go) return c(k, at0);
-          obey(u, { k: 'aim', x: t.x, y: t.y });
-          return false;
-        }
-      }
-    }
-
-    const spec = CAST.LIST[u.key];
-    const ai = u.def.kit && u.def.kit.vKind === 2 && spec.ai2 ? { ...spec.ai, ...spec.ai2 } : spec.ai;
-    const holdOff = w.hook(u).wait;
-    for (const k of 'qwer') {
-      if (!(w.again(u, k) > 0) || (w.hook(u).gap && w.hook(u).gap(u, k) > 0)) continue;
-      if (holdOff ? !holdOff(u, k, t) : some(.35)) {
-        const [how, , v, wait] = ai[k] || [];
-        return c(k, how === 'lead' && (w.hook(u).leads || '').includes(k) ? lead(u, t, v, wait) : at0);
-      }
-    }
-    for (const k of ['r', ...Object.keys(ai).filter(q => q !== 'r')]) {
-      if (!ai[k]) continue; // nothing made yet
-      const [how, range, v = 0, wait = 0, p = .8, when, foe = 0] = ai[k];
-      if (!can(u, k) || w.need(u, k) || (holdOff && holdOff(u, k, t))) continue;
-      const far = typeof range === 'string' ? u.def.kit[range] : range;
-      if (how === 'ally') {
-        /* for the most hurt friend in range. 'hurt' here: only when they lost some health */
-        const pal = w.champs
-          .filter(q => q !== u && q.team === u.team && !q.dead && dist(u, q) - q.r < far)
-          .sort((a, b) => a.hp / a.max - b.hp / b.max)[0];
-        if (!pal || (when === 'hurt' && pal.hp > pal.max * .85)) {
-          if (d > foe || !some(p)) continue;
-          return c(k, v ? lead(u, t, v, wait) : at0);
-        }
-        if (!some(p)) continue;
-        return c(k, v ? lead(u, pal, v, wait) : { x: pal.x, y: pal.y });
-      }
-      if (d > far) continue;
-      /* a name: that number of the kit */
-      if (when === 'low' && low > .6) continue;
-      if (when === 'hurt' && u.hurtT > 1) continue;
-      if (!some(p)) continue;
-      return c(k, how === 'lead' ? lead(u, t, v, wait) : how === 'away' ? away : at0);
-    }
-    return false;
-  }
-  /* ---------- what bots buy: plan in champs.js ---------- */
-  /* the other team deals mostly magic damage, going by who is in it */
-  const facesMagic = u => {
-    const them = w.champs.filter(q => q.team !== u.team && !q.dummy);
-    return them.filter(q => q.def.magic).length * 2 > them.length;
-  };
-  /* the first item of the plan they do not have yet. Of a pair, either one counts as having it */
-  const wants = u => {
-    const next = (CAST.LIST[u.key].plan || []).find(i => ![].concat(i).some(k => u.items.includes(k)));
-    return Array.isArray(next) ? next[facesMagic(u) ? 1 : 0] : next;
-  };
-  /* what they started with and potions, which make room for something better */
-  const spare = u => u.items.findIndex(k => !PARTS.has(k) && (ITEMS[k].stack || ITEMS[k].tier === 1));
-  /* the item itself if the gold is enough, or else the biggest part of it that is missing. has: parts that are already put to use */
-  const nextBuy = (u, k, has = u.items.slice()) => {
-    const q = w.deal(u, k);
-    if (u.gold >= q.cost && (!q.why || (u.items.length >= 6 && !q.own && !q.pair && spare(u) >= 0))) return k;
-    for (const p of partsOf(ITEMS[k])) {
-      const n = has.indexOf(p);
-      if (n >= 0) {
-        has.splice(n, 1);
-        continue;
-      }
-      const got = nextBuy(u, p, has);
-      if (got) return got;
-    }
-    return null;
-  };
-  function shop(u) {
-    const get = k => {
-      if (w.deal(u, k).why && spare(u) >= 0) obey(u, { k: 'sell', slot: spare(u) });
-      const q = w.deal(u, k);
-      if (q.why || u.gold < q.cost) return false;
-      take(u, k, q);
-      return true;
-    };
-    const first = wants(u);
-    if (!first) return;
-    /* the start of a match: one of the three items to start with */
-    const magic = u.def.magic;
-    if (!u.items.length && u.level < 3 && u.gold < ITEMS[first].cost / 2) get(magic ? 'aphpreg' : 'adhpls');
-    for (let goal, k; (goal = wants(u)) && (k = nextBuy(u, goal)); ) if (!get(k)) break;
-    /* what is left goes into potions, until they have something better than parts */
-    if (!u.items.some(k => ITEMS[k].tier > 1) && u.items.length < 5) {
-      for (const k of ['hppot', magic ? 'manapot' : 'hppot']) if (w.count(u, k) < (magic ? 1 : 2) && u.gold >= ITEMS[k].cost) get(k);
-    }
-  }
-  /* worth going home for: a good piece of the next item, or the rest of it */
-  const rich = u => {
-    const k = wants(u);
-    return !!k && u.gold >= Math.max(600, Math.min(1200, w.deal(u, k).cost)) && !!nextBuy(u, k);
-  };
-  /* when a bot uses an active or a potion. t: the closest enemy champion they see, d: how far, hp: their share of health. True means now, a spot means there */
-  const PRESS = {
-    sip: (u, x, t, d, hp) => hp < .65 && !(u.potH > 0) && !u.atPad,
-    gulp: u => u.mana < u.manaMax * .5 && !(u.potM > 0) && !u.atPad,
-    whirl: (u, x, t, d, hp) => d < x.reach && hp < .85,
-    venom: (u, x, t, d) => d < u.range + 250,
-    blight: (u, x, t, d) => d < 650,
-    sprint: (u, x, t, d, hp) => d < 900 && (hp < .3 || (d > u.range + 100 && t.hp < t.max * .5)),
-    longshot: (u, x, t, d) => d < u.range + x.more + t.r,
-    statue: (u, x, t, d, hp) => hp < .25 && d < 700 && u.hurtT < 1 && !u.leap,
-    unshackle: (u, x, t, d) => d < 1000 && (u.stun > .4 || !!u.charm),
-    gust: (u, x, t, d) => d < 900,
-    font: (u, x) => w.champs.filter(q => q.team === u.team && !q.dead && q.hp < q.max * .5 && q.hurtT < 3 && dist(q, u) < x.reach).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]
-  };
-  w.presses = Object.keys(PRESS);
-  function gear(u, t) {
-    if (u.recall > 0 || u.port) return;
-    for (let n = 0; n < u.items.length; n++) {
-      const i = ITEMS[u.items[n]];
-      const x = Object.keys(PRESS).find(q => i[q]);
-      if (!x || u.icd[u.items[n]] > 0 || (!t && x !== 'sip' && x !== 'gulp' && x !== 'font')) continue;
-      const go = PRESS[x](u, i[x], t, t ? dist(u, t) : Infinity, u.hp / u.max);
-      if (go) return obey(u, { k: 'use', slot: n, x: go.x ?? u.x, y: go.y ?? u.y });
-    }
-  }
   /* bots: takes an ally's lantern to get away, or to join them. One that stands still always takes it, so it can be tried alone */
   function lampFor(u) {
     if (busy(u) || u.stun > 0 || u.up > 0 || u.charm) return false;
@@ -4855,139 +4951,26 @@ function World(mapSettings, opt = {}) {
     obey(u, { k: 'grab', x: z.x, y: z.y });
     return true;
   }
+  /* only the server has bots. How they think is in bots.js */
+  const bots = CL || !BOTS ? null : BOTS.Brain({ w, rules, obey, busy, foes, speed, rate, rangeTo, hook, take, canRank, CAST, ITEMS, lampFor, march });
   function brain(u) {
+    if (u.mode !== 'walk') return bots && bots.think(u);
     if ((u.wait -= TICK) > 0 || u.dead) return;
     u.wait = rr(.12, .26);
-    if (lampFor(u)) return;
-    if (u.mode === 'walk') {
-      if (!u.order) {
-        const a = Math.random() * 6.28;
-        const d = rr(120, 380);
-        const q = { x: u.post.x + Math.cos(a) * d, y: u.post.y + Math.sin(a) * d };
-        if (walkable(n, q.x, q.y)) go(u, q);
-      }
-      return;
-    }
-
-    for (const k of ['r', 'q', 'w', 'e']) {
-      if (canRank(u, k)) {
-        u.pts--;
-        u.rank[k]++;
-      }
-    }
-    if (u.home) shop(u);
-
-    const seen = w.champs
-      .filter(t => foes(u, t) && w.sees(u.team, t) && dist(u, t) < 1700)
-      .sort((a, b) => dist(u, a) - dist(u, b));
-    const t = seen[0];
-    gear(u, t);
-    if (busy(u) || u.stun > 0 || u.charm || u.wind) return;
-    const hp = u.hp / u.max;
-    const pad = M['pad' + u.team];
-    if (u.atPad && (hp < .95 || u.mana < u.manaMax * .95)) return;
-    const ranged = u.range > 300;
-
-    if (hp < .3 || (u.flee && hp < .7)) {
-      u.flee = true;
-      if (u.recall > 0) return;
-      if ((!t || dist(u, t) > 1300) && u.hurtT > 2.5 && !u.atPad) return obey(u, { k: 'recall' });
-      if (t && dist(u, t) < 500 && some(.3) && use(u, t)) return;
-      return go(u, pad);
-    }
-    u.flee = false;
-    if (u.recall > 0 && !(t && dist(u, t) < 900)) return;
-
-    const mine = w.units.filter(m => m.kind === 'minion' && m.team === u.team && !m.dead && m.lane === u.lane);
-    const tower = w.units.find(
-      b =>
-        b.kind === 'building' &&
-        b.team !== u.team &&
-        !b.gone &&
-        b.range &&
-        w.opt.towers &&
-        dist(u, b) < b.range + b.r + u.r + 80
-    );
-    const cover = tower ? mine.filter(m => dist(m, tower) < tower.range).length : 9;
-    if (tower && (cover < 2 || tower.tgt === u)) {
-      const d = dist(u, tower) || 1;
-      return go(u, { x: u.x + ((u.x - tower.x) / d) * 420, y: u.y + ((u.y - tower.y) / d) * 420 });
-    }
-    if (!t && !u.home && u.hurtT > 4 && (dry(u) || rich(u))) {
-      return obey(u, { k: 'recall' });
-    }
-    // only coins they can still reach
-    const step = w.circle(u) - 15;
-    const coin = w.coins.find(c => c.own === u && dist(c, u) < step + speed(u) * (c.fly - c.t));
-    if (coin && !(t && dist(u, t) < 450)) {
-      if (dist(coin, u) > step) return go(u, coin);
-      if (u.order && u.order.k === 'move') return;
-    }
-
-    if (t) {
-      const d = dist(u, t);
-      const safe = !w.units.some(
-        b =>
-          b.kind === 'building' &&
-          b.team !== u.team &&
-          !b.gone &&
-          b.range &&
-          w.opt.towers &&
-          dist(t, b) < b.range + 60 &&
-          !tower
-      );
-      if (hp > t.hp / t.max - .25 && d < (ranged ? 1000 : 800) && safe) {
-        if (use(u, t)) return;
-        if (ranged && u.atk > .2 && d < u.range * .75 + rangeTo(u, t) - u.range) {
-          return go(u, { x: u.x + ((u.x - t.x) / d) * 200, y: u.y + ((u.y - t.y) / d) * 200 });
-        }
-        return hitIt(u, t);
-      }
-      if (some(.5) && d < 1150 && use(u, t)) return;
-    }
-
-    const reachM = u.range + 350;
-    const prey = w.units
-      .filter(m => m.kind === 'minion' && foes(u, m) && w.sees(u.team, m) && dist(m, u) < reachM)
-      .sort((a, b) => a.hp - b.hp);
-    const last = prey.find(m => m.hp < (u.ad * 1.1 * 100) / (100 + m.armor));
-    if (last) return hitIt(u, last);
-
-    const b = w.units.find(q => q.kind === 'building' && foes(u, q) && w.open(q) && dist(q, u) < 1100);
-    if (b && mine.some(m => dist(m, b) < 700)) return hitIt(u, b);
-    if (prey.length && mine.length) {
-      const far = prey.reduce((a, q) => (dist(q, u) < dist(a, u) ? q : a));
-      if (u.atk <= 0) return hitIt(u, far);
-      return;
-    }
-
-    const path = M.paths[u.lane].pts;
-    const way = u.team ? path.slice().reverse() : path;
-    let front = null,
-      best = -1;
-    for (const m of mine) {
-      const k = m.i * 1e5 - dist(m, m.pts[Math.min(m.i, m.pts.length - 1)]);
-      if (k > best) {
-        best = k;
-        front = m;
-      }
-    }
-    const home = w.units
-      .filter(q => q.kind === 'building' && q.team === u.team && !q.gone && q.lane === u.lane && !q.guard)
-      .sort((a, c) => c.out - a.out)[0];
-    const goal = front
-      ? { x: front.x - front.fx * (ranged ? 260 : 120), y: front.y - front.fy * (ranged ? 260 : 120) }
-      : home
-        ? { x: home.x + (pad.x - home.x) * .06, y: home.y + (pad.y - home.y) * .06 }
-        : way[0];
-    if (dist(u, goal) > 130) go(u, nearFree(n, goal.x, goal.y));
+    if (lampFor(u) || u.order) return;
+    const a = Math.random() * 6.28;
+    const d = rr(120, 380);
+    const q = { x: u.post.x + Math.cos(a) * d, y: u.post.y + Math.sin(a) * d };
+    if (walkable(n, q.x, q.y)) obey(u, { k: 'move', x: q.x, y: q.y });
   }
 
+  /* o: mode fight, still, walk or dead. skill: how well one who fights plays, easy, medium or hard (bots.js) */
   w.addBot = (team, key, o = {}) => {
     const mode = o.mode || 'fight';
     const dummy = mode !== 'fight';
     const u = w.join('bot' + ids, team, key, {
       dummy,
+      spells: !dummy && BOTS ? BOTS.spellsFor(key, CHAMPS[key].range) : null,
       name: (dummy ? 'Dummy' : 'Bot ') + (dummy ? '' : CHAMPS[key].name)
     });
     u.bot = true;
@@ -4996,6 +4979,7 @@ function World(mapSettings, opt = {}) {
       u.name = o.prop;
     }
     u.mode = mode === 'still' || mode === 'dead' ? '' : mode;
+    u.skill = BOTS && BOTS.LEVELS.includes(o.skill) ? o.skill : 'medium';
     u.wait = 0;
     u.lane = w.champs.filter(c => c.bot && !c.dummy && c.team === team).length % M.paths.length;
     raise(u, o.level || 1);
@@ -5042,7 +5026,7 @@ function World(mapSettings, opt = {}) {
   };
 
   /* the same player with another champion or on the other side, keeping level, gold, items and place */
-  w.swap = (u, key, team) => {
+  w.swap = (u, key, team, chroma = 0) => {
     const at0 = {
       x: u.x,
       y: u.y,
@@ -5060,7 +5044,7 @@ function World(mapSettings, opt = {}) {
       full: u.def.bare ? u.level >= 18 : [...'qwer'].every(k => u.rank[k] === maxRank(k))
     };
     w.leave(u);
-    const v = w.join(at0.pid, team, key, { name: at0.name, spells: [u.spells.d, u.spells.f] });
+    const v = w.join(at0.pid, team, key, { name: at0.name, spells: [u.spells.d, u.spells.f], chroma });
     const x = rules.xp;
     rules.xp = 100;
     while (v.level < at0.lv) {
@@ -5149,6 +5133,7 @@ function World(mapSettings, opt = {}) {
         return;
       case 'revive':
         if (!u.dead) return 'You are not dead';
+        if (M.duel) return void round();
         u.respawn = 0;
         return;
       case 'free':
@@ -5158,6 +5143,14 @@ function World(mapSettings, opt = {}) {
           for (const k in u.cd) u.cd[k] = 0;
         }
         return;
+      case 'round':
+        if (!M.duel) return 'Only the bot arena has rounds';
+        return void round();
+      case 'reset': // the bot arena from the start: no kills, and a new round
+        if (!M.duel) return 'Only the bot arena has rounds';
+        for (const t of w.team) t.kills = 0;
+        for (const q of w.champs) for (const k in q.score) q.score[k] = 0;
+        return void round();
       case 'god':
         u.god = c.v == null ? !u.god : !!c.v;
         if (u.god) u.hp = u.max;
@@ -5185,6 +5178,7 @@ function World(mapSettings, opt = {}) {
         refresh(u);
         u.hp = u.max;
         u.mana = u.manaMax;
+        guarded(u);
         emit('back', { u });
         emit('buy', { u });
         return;
@@ -5193,10 +5187,14 @@ function World(mapSettings, opt = {}) {
         if (w.champs.filter(q => q.bot).length >= 10) return 'Ten dummies and bots is the most';
         w.addBot(c.side ? 1 - u.team : u.team, c.key || ROSTER[0], {
           mode: c.mode || 'still',
+          skill: c.skill,
           level: c.level || 1,
           x: c.x,
           y: c.y
         });
+        return;
+      case 'skill': // everybody who fights by themselves
+        for (const q of w.champs) if (q.bot && !q.prop && BOTS && BOTS.LEVELS.includes(c.skill)) q.skill = c.skill;
         return;
       case 'nobots':
         for (const q of w.champs.filter(q => q.bot && !q.prop)) w.leave(q);
@@ -5278,6 +5276,9 @@ function World(mapSettings, opt = {}) {
         k.ask = c.boss;
         return O.jungle ? '' : 'Jungle camps are turned off';
       }
+      case 'chroma':
+        u.chroma = c.n || 0;
+        return;
       case 'spells': {
         const [d, f] = pickSpells([c.d, c.f]);
         if (u.port) stopPort(u);
@@ -5326,7 +5327,7 @@ function World(mapSettings, opt = {}) {
   w.num = num;
   w.tuned = {};
   w.mapV = 0;
-  const first = { ...fresh(), rules: copy(M.arena ? rules : RULES) };
+  const first = { ...fresh(), rules: copy(M.arena || M.duel ? rules : RULES) };
   const spotOf = (o, id) => {
     const k = id.split('.');
     const last = k.pop();
@@ -5395,7 +5396,7 @@ function World(mapSettings, opt = {}) {
     const keep = { k: cache.k, raw: cache.raw };
     try {
       q = flip(loadMap(doc, cache));
-      if (!q.arena && !q.towers.some(t => t.kind === 'nexus')) throw 0;
+      if (!q.arena && !q.duel && !q.towers.some(t => t.kind === 'nexus')) throw 0;
     } catch {
       Object.assign(cache, keep);
       return 'Those settings do not make a playable map';
@@ -5417,6 +5418,7 @@ function World(mapSettings, opt = {}) {
       n.block = block;
     } else if (!fit) {
       vis = [new Uint8Array(n.W * n.H), new Uint8Array(n.W * n.H)];
+      scout = w.scout = [new Uint8Array(n.W * n.H), new Uint8Array(n.W * n.H)];
       w.vis = vis;
     }
 
@@ -5580,12 +5582,12 @@ function World(mapSettings, opt = {}) {
       return p.length > 1 || see(n, M.spawn0, e);
     });
 
-  w.nav = { walkable: (x, y) => walkable(n, x, y), route: (a, b) => route(n, a, b) };
+  w.nav = { walkable: (x, y) => walkable(n, x, y), route: (a, b) => { if (a.team >= 0) SIDE = a.team; return route(n, a, b); } };
   return w;
 }
 
 // who can be picked, in the order they are in champs.js. dev: somebody who is not finished
 const ROSTER = Object.keys(CHAMPS).filter(k => !CHAMPS[k].dev);
-root.Moba = { STATS, EXTRAS,  BLD, BLD_NAME, SPELL, SPELL_NAME, SPELLS, pickSpells, ROSTER, TUNE, GEN, PICK, cleanMap, cleanEdit, noteOf, World, loadMap, RULES, CHAMPS, ITEMS, MONSTER, BUILDING, MINION, TICK, xpFor, maxRank, BLINK, RUSH, clamp, dist };
+root.Moba = { STATS, EXTRAS,  BLD, BLD_NAME, SPELL, SPELL_NAME, SPELLS, pickSpells, ROSTER, TUNE, GEN, PICK, cleanMap, cleanEdit, noteOf, World, loadMap, RULES, CHAMPS, ITEMS, MONSTER, BUILDING, MINION, TICK, xpFor, maxRank, BLINK, RUSH, TRINKET, clamp, dist };
 if (typeof module !== 'undefined') module.exports = root.Moba;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -1,0 +1,23 @@
+'use strict';
+/* The gates in the base walls of the Train map: their own team walks and sees through, the other team does not. */
+const { M: Moba, MAPS, ok } = require('./lib.js');
+const w = Moba.World(MAPS.train), T = w.map.gen.T;
+w.rules.firstWave = w.nextWave = 1e9;
+for (const c of w.camps) c.next = 1e9;
+ok('each base has one gate, for its own team', w.map.gates.length === 2 && w.map.gates.map(g => g.team).sort().join() === '0,1');
+const at = (u, x, y) => { const q = T({ x, y }); Object.assign(u, { x: q.x, y: q.y, px: q.x, py: q.y, path: null, order: null, dash: null }); };
+const own = w.join('a', 0, 'clobber'), foe = w.join('b', 1, 'clobber');
+const X = u => w.map.gen.un(u).x, go = (u, x, s) => { const q = T({ x, y: 0 }); w.send(u.pid, { k: 'move', x: q.x, y: q.y }); let near = 1e9; for (let i = 0; i < s * 60; i++) { foe.hp = foe.max; w.tick(); near = Math.min(near, Math.hypot(w.map.gen.un(u).x + 3050, w.map.gen.un(u).y)); } return near; };
+at(own, -3550, 0); at(foe, 3000, -2000);
+let near = go(own, -2700, 4);
+ok('the own team walks out through it', near < 60 && X(own) > -2800, near, X(own));
+near = go(own, -3550, 4);
+ok('and back in', near < 60 && X(own) < -3450, near, X(own));
+at(foe, -2750, 0);
+for (let i = 0; i < 12; i++) w.tick();
+ok('the own team sees out through it', w.sees(0, foe)); ok('the enemy does not see in', !w.sees(1, own));
+at(own, -6700, 0);
+near = go(foe, -3550, 2);
+ok('an enemy cannot walk in through it', near > 80 && X(foe) < 9000, near, X(foe));
+near = go(foe, -3550, 14);
+ok('an enemy has to go around by a lane', near > 80 && X(foe) < -3400, near, X(foe));

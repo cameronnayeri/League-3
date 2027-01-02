@@ -28,7 +28,7 @@ const pen = W3 && W3.pen; // the 3D picture, and the pen for marks on its ground
 document.documentElement.classList.add('game');
 
 // the splash arts have the face lower down: where the wide pictures in the menu look, in % from the top
-const FACE_AT = { clobber: 72, snorkel: 60, drunk: 45, ike: 50, smokey: 62, roamer: 85, nue: 25, servo: 50, boulder: 30, tarot: 60 };
+const FACE_AT = { clobber: 72, snorkel: 60, drunk: 45, ike: 50, smokey: 62, roamer: 85, nue: 25, servo: 50, boulder: 30, tarot: 60, crow: 75, eon: 62 };
 
 const face = k => {
   const i = el('i', 'face');
@@ -48,6 +48,7 @@ const kindOf = Items.mainOf; // an item's color comes from the first thing it gi
 
 /* ---------- saved choices ---------- */
 let o = {
+  chromas: {}, // Rook's picked weapon and coat (chromas.js), by number
   champ: Moba.ROSTER[0],
   spells: ['blink', 'rush'],
   map: 'city',
@@ -59,12 +60,17 @@ let o = {
   hold: true,
   fps: true,
   shade: '',
+  bars: 'framed', // the look of the health bars (hpbars.js)
   click: 'ring', // the mark where you clicked to walk (clicks.js)
   cursor: 'dot', // the cursor (clicks.js)
   follow: false,
+  rook2: 1, // what is saved knows Rook's new numbers, see load()
   only: 'c', // hold it and clicks only hit champions, changed under Controls
   tune: {}
 };
+
+/* the weapon and coat somebody picked for a champion, or 0 */
+const worn = k => Chromas.clean(k, o.chromas[k]);
 
 const load = d => {
   if (d && typeof d === 'object') {
@@ -72,6 +78,8 @@ const load = d => {
     delete o.gold;
     if (!Moba.ROSTER.includes(o.champ)) o.champ = Moba.ROSTER[0];
     o.spells = Moba.pickSpells(o.spells);
+    if (!o.chromas || typeof o.chromas !== 'object') o.chromas = {};
+    if (!d.rook2) delete o.chromas.crow; // saved before Rook started with her revolver and the shawl, when the numbers meant something else
     if (!MAPS[o.map] && !(o.map === 'mine' && o.custom) && !String(o.map).startsWith('saved:')) {
       o.map = 'city';
     }
@@ -292,7 +300,7 @@ function begin() {
     return;
   }
 
-  me = w.join('me', 0, o.champ, { name: 'You', spells: o.spells });
+  me = w.join('me', 0, o.champ, { name: 'You', spells: o.spells, chroma: worn(o.champ) });
   ready();
   tell('Minions in 5 seconds. Spend your gold, then head to a lane');
   say(HINT);
@@ -347,12 +355,19 @@ function ready() {
 
 /* asking for a change: alone it happens here, online the server decides and tells everyone */
 function ask(m) {
+  if (m.k === 'pt' && m.a === 'champ') m = { ...m, c: worn(m.key) };
+  if (m.k === 'pt' && m.a === 'chroma' && me) {
+    o.chromas = { ...o.chromas, [me.key]: m.n };
+    save();
+    if (net) wire.hello.chroma = m.n;
+  }
   if (net) {
     wire.send(m);
     if (m.k === 'pt' && m.a === 'champ') {
       o.champ = m.key;
       save();
       wire.hello.champ = m.key;
+      wire.hello.chroma = m.c;
     }
     if (m.k === 'pt' && m.a === 'spells') {
       o.spells = [m.d, m.f];
@@ -369,7 +384,7 @@ function ask(m) {
 
   if (m.k === 'pt') {
     if (m.a === 'champ') {
-      me = w.swap(me, m.key, 0);
+      me = w.swap(me, m.key, 0, m.c);
       if (!CHAMPS[m.key].dev) o.champ = m.key;
       save();
       $('row').dataset.k = '';
@@ -558,6 +573,14 @@ function mapArt(m) {
   draw(m.river, C.rail);
   draw(m.walls, C.wall);
   draw(m.brush, C.smog);
+  for (const g of m.gates || []) {
+    k.beginPath();
+    k.moveTo(...a.T(g.a.x, g.a.y));
+    k.lineTo(...a.T(g.b.x, g.b.y));
+    k.strokeStyle = hue(g.team ? 'red' : 'blu');
+    k.lineWidth = 3;
+    k.stroke();
+  }
   for (const v of m.vents || []) {
     const [x, y] = a.T(v.x, v.y);
     k.beginPath();
@@ -670,6 +693,8 @@ function react(e) {
   }
   if (e.k === 'show' && W3) shake = Math.max(shake, W3.boulder.react(e, view, me));
   if (e.k === 'show' && W3) W3.tarot.react(e);
+  if (e.k === 'show' && W3) W3.crowKit.react(e, mine, S);
+  if (e.k === 'show' && W3) W3.jerryKit.react(e, mine, S);
   switch (e.k) {
     case 'catch':
       // an enemy caught it: it goes to them, without a sound
@@ -877,9 +902,7 @@ function react(e) {
           t: 0
         });
       }
-      if (e.t === me && e.n > 8) {
-        S('hurt');
-      }
+      // no sound for getting hurt yourself, Cameron's call. The old one is still in sound.js as `hurt`
       return;
     case 'wind': {
       const n = said(e.u).wind;
@@ -893,7 +916,8 @@ function react(e) {
       return;
     /* your own hits are louder than everyone else's, and Eon's shots climb a little in pitch with his star power */
     case 'loose':
-      S(said(e.u).loose, e.u, climb(e.u), mine ? 1 : .55);
+      if (W3 && e.u.key === 'crow') W3.crowKit.basic('loose', e, mine, S);
+      else S(said(e.u).loose, e.u, climb(e.u), mine ? 1 : .55);
       if (said(e.u).over) S(said(e.u).over, e.u, 2 ** (mew() / 12), mine ? 1 : .55); // a second sound on top, at another pitch every time
       if (W3 && W3.restyled('loose', e)) return;
       if (fancy(e.u)) {
@@ -905,6 +929,7 @@ function react(e) {
     case 'struck':
       /* Snorkel's big attack brings its own hit sound, so the normal one stays out of it */
       if (w.t - e.u.bigShot < 1.5) e.u.bigShot = null;
+      else if (W3 && e.u.key === 'crow') W3.crowKit.basic('struck', e, mine, S);
       else S(said(e.u).hit, e.t, climb(e.u), mine ? 1 : .5);
       if (said(e.u).hitOver) S(said(e.u).hitOver, e.t, 2 ** ((mewed - 4) / 12), mine ? 1 : .5); // answers the attack, always four half tones lower
       if (mine && fancy(e.u) && e.t.kind === 'champ') S('meat', e.t);
@@ -1100,6 +1125,9 @@ function react(e) {
     case 'rush':
       S('rush', e.u);
       if (W3) W3.restyled('summon', e); // the current look has nothing for it
+      return;
+    case 'scout':
+      S('counter', e); // a stand in until it has a sound of its own
       return;
     case 'summon': {
       const u = e.u;
@@ -1436,7 +1464,9 @@ function castStart(k) {
   if (me.dead) return;
   const what = Aims.of(w, me, k, G(mouse.x, mouse.y));
   const again = w.again(me, k) > 0;
-  const why = !me.rank[k]
+  const why = k === 't'
+    ? me.cd.t > 0 ? 'Trinket is not ready' : ''
+    : !me.rank[k]
     ? me.pts ? 'That one cannot be learned yet' : 'No points to spend'
     : (me.cd[k] > .3 && !again ? `${k.toUpperCase()} is not ready` : w.need(me, k) || (w.short(me, k) ? 'Not enough mana' : ''));
   if (why) {
@@ -1500,6 +1530,7 @@ function act(k, shift, own) {
     if (w.canRank(me, k) && (shift || !me.rank[k])) return send({ k: 'rank', a: k });
     if (shift) return castStart(k);
   }
+  if (k === 't' && shift) return castStart(k);
   if (me.rank[k] && swings(k) && !(me.cd[k] > .3) && !me.dead) return swingStart(k);
   fire(k, own);
 }
@@ -1794,9 +1825,13 @@ addEventListener('keydown', e => {
   }
   if (e.repeat) return;
 
-  if (k >= '1' && k <= '6' && k.length === 1) {
+  const num = /^Digit([1-7])$/.exec(e.code) || /^([1-7])$/.exec(k); // by its place, so Shift and 4 is not a dollar sign
+  if (num && num[1] === '4') {
     e.preventDefault();
-    useSlot(k - 1);
+    act('t', e.shiftKey);
+  } else if (num && !e.shiftKey) {
+    e.preventDefault();
+    useSlot(BAGKEYS.indexOf(num[1]));
   } else if ('qwerdf'.includes(k) && k.length === 1) {
     act(k, e.shiftKey);
   } else if (k === 'a') {
@@ -1887,7 +1922,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* another key for Target champions only: click it under Controls, then press the new one. Keys that do something already are refused */
-const TAKEN = 'qwerdfasbpotymlnkj123456 ';
+const TAKEN = 'qwerdfasbpotymlnkj1234567 ';
 const onlyName = () => ($('onlykey').textContent = o.only.toUpperCase());
 let picking = false;
 const pickedKey = () => {
@@ -2165,7 +2200,7 @@ const ALTPIC = {
   drunk: { e: u => (w.again(u, 'e') > 0 ? '2' : '') }
 };
 // the bar is built again only when one of these changes
-const barKey = () => me.key + (me.def.kit && me.def.kit.vKind || '') + w.map.lanes + (me.spells ? me.spells.d + me.spells.f : '');
+const barKey = () => me.key + (me.chroma || 0) + (me.def.kit && me.def.kit.vKind || '') + w.map.lanes + (me.spells ? me.spells.d + me.spells.f : '');
 
 function bar() {
   const r = $('row');
@@ -2173,7 +2208,7 @@ function bar() {
   const mk = (k, sm) => {
     const b = el('button', 'ab' + (sm ? ' sm' : ''));
     b.dataset.a = k;
-    b.append(el('s'), el('b', '', k === 'passive' ? '' : k.toUpperCase()), el('i'), el('u'));
+    b.append(el('s'), el('b', '', k === 'passive' ? '' : k === 't' ? '4' : k.toUpperCase()), el('i'), el('u'));
     if (sm) b.lastChild.remove();
     else b.append(el('em')); // what it costs
     const t = Tips.get(me, k, w.cool);
@@ -2207,7 +2242,7 @@ function bar() {
       '<div><i id="hp"></i><em id="sh"></em><span id="hpn"></span><b id="hpb"></b></div><div class="mana"><i id="mp"></i><span id="mpn"></span><b id="mpb"></b></div><div class="xp"><i id="xp"></i></div>';
     const gap = el('span', 'gap');
     const abilities = me.def.bare ? [] : [mk('passive', 1), mk('q'), mk('w'), mk('e'), mk('r'), gap];
-    r.replaceChildren(...abilities, mk('d', 1), mk('f', 1), life);
+    r.replaceChildren(...abilities, mk('d', 1), mk('f', 1), mk('t', 1), life);
     // your champion's face, left of it all. The level and the seconds until you are back sit on it (page.html)
     const mug = $('mug');
     if (mug.firstChild.className === 'face') mug.firstChild.remove();
@@ -2222,7 +2257,7 @@ function bar() {
       const b = el('button', it ? 'slot full' : 'slot');
       if (it) {
         b.append(itemPic(k), el('s'), el('em', it.stack ? 'many' : ''));
-        if (Items.extrasOf(it).some(q => q.use)) b.append(el('kbd', '', i + 1 + ''));
+        if (Items.extrasOf(it).some(q => q.use)) b.append(el('kbd', '', BAGKEYS[i]));
         b.dataset.item = k;
       }
       b.setAttribute('aria-label', it ? `Sell ${it.name}` : 'Empty slot');
@@ -2250,7 +2285,8 @@ function bar() {
   );
 }
 
-/* keys 1 to 6: use what is in that bag slot */
+/* what is in the bag is used with these keys. 4 is the trinket, like in League */
+const BAGKEYS = '123567';
 function useSlot(i, click) {
   const it = items()[me.items[i]];
   if (!it) {
@@ -2350,7 +2386,7 @@ function tip() {
         text: Moba.noteOf(it),
         rank: 1,
         rows: [],
-        foot: far ? '' : `Click at home to sell ${it.stack ? 'one ' : ''}for ${sum(Math.round(it.cost * .7))} gold${Items.extrasOf(it).some(q => q.use) ? `. Press ${me.items.indexOf(b.dataset.item) + 1} to use it` : ''}`
+        foot: far ? '' : `Click at home to sell ${it.stack ? 'one ' : ''}for ${sum(Math.round(it.cost * .7))} gold${Items.extrasOf(it).some(q => q.use) ? `. Press ${BAGKEYS[me.items.indexOf(b.dataset.item)]} to use it` : ''}`
       }
     : b.id === 'mug'
       ? sheetTip()
@@ -2486,6 +2522,9 @@ panel = Panel({
   get w() {
     return w;
   },
+  get room() {
+    return room;
+  },
   get me() {
     return me;
   },
@@ -2600,7 +2639,7 @@ function dial(code, kind) {
   const old = () => call !== calls;
   wire = Online.connect(
     `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`,
-    { name, champ: o.champ, spells: o.spells, code, mode: kind },
+    { name, champ: o.champ, chroma: worn(o.champ), spells: o.spells, code, mode: kind },
     {
       line(open, end) {
         if (old()) return;
@@ -2635,7 +2674,9 @@ function dial(code, kind) {
             if (same) return bar();
             say(
               room && room.arena
-                ? Items.SHELVES.length ? 'Testing arena. The shop works anywhere, press P' : 'Testing arena. ' + HINT
+                ? Items.SHELVES.length ? 'Testing arena. The shop works anywhere, press P' : room && room.duel
+                  ? 'Press Tab to pick another opponent'
+                  : 'Testing arena. ' + HINT
                 : HINT
             );
             play();
@@ -2662,7 +2703,7 @@ function dial(code, kind) {
         } else if (m.k === 'lobby') {
           const was = room && room.on;
           room = m;
-          const map = { City: 'city', 'Train map': 'train', 'Drawn map': 'drawn', 'One lane': 'lane' }[m.mapName];
+          const map = { City: 'city', 'Train map': 'train', 'Drawn map': 'drawn', 'One lane': 'lane', 'Bot arena': 'duel' }[m.mapName];
           if (map && !m.on) Works.map(Moba.cleanMap(MAPS[map])); // so it is ready when the match starts
           if (was && !m.on) {
             net = null;
@@ -2783,7 +2824,7 @@ function rooms() {
     j.disabled = full;
     j.onclick = () => dial(q.code);
     d.append(
-      el('b', '', `${q.host}'s ${q.mode === 'practice' ? 'practice' : 'match'}`),
+      el('b', '', `${q.host}'s ${q.duel ? 'bot arena' : q.mode === 'practice' ? 'practice' : 'match'}`),
       el('span', '', `${q.n} of ${q.max}${q.on ? ', playing' : ', waiting'}${q.lanes === 1 ? ', one lane' : ''}`),
       j
     );
@@ -2814,7 +2855,9 @@ function together() {
   $('go').hidden = room ? !host || room.on : !!window.ONLINE;
   /* online, the big button only starts a room's match. Playing alone is gone */
   $('go').textContent = room
-    ? prac
+    ? room.duel
+      ? 'Start fight'
+      : prac
       ? 'Start practice'
       : 'Start match'
     : w
@@ -2926,7 +2969,10 @@ function together() {
   const o0 = el('div', 'opts');
 
   if (host) {
-    if (!room.on) {
+    if (room.duel && !room.on) {
+      o0.append(pick('Opponent', [['', 'Surprise me'], ...Moba.ROSTER.map(k => [k, CHAMPS[k].name])], room.foe, k => set({ foe: k }), true));
+    }
+    if (!room.on && !room.duel) {
       o0.append(
         pick('Mode', [['match', 'Match'], ['practice', 'Practice']], room.mode, k => set({ mode: k })),
         pick(
@@ -2953,14 +2999,15 @@ function together() {
     if (prac) {
       o0.append(pick('Tools for', [[true, 'Everyone'], [false, 'Only me']], room.open, v => set({ open: v })));
     }
-    if (!room.on) o0.append(pick('Bots fill up to', [[0, 'No bots'], [1, '1v1'], [2, '2v2'], [3, '3v3']], room.bots, v => set({ bots: v })));
+    if (!room.on && !room.duel) o0.append(pick('Bots fill up to', [[0, 'No bots'], [1, '1v1'], [2, '2v2'], [3, '3v3']], room.bots, v => set({ bots: v })));
+    if (!room.on && room.bots) o0.append(pick('Bot difficulty', Object.entries(Bots.SKILL).map(([k, s]) => [k, s.name]), room.skill, v => set({ skill: v })));
     o0.append(pick('Show in the room list', yes, room.listed, v => set({ listed: v })));
   } else {
     o0.append(
       el(
         'p',
         '',
-        `${prac ? 'Practice' : 'Match'}. ${room.mapName}, ${room.lanes} ${room.lanes === 1 ? 'lane' : 'lanes'}.${prac ? (room.open ? ' Everyone can use the tools.' : ' Only the host can use the tools.') : ''}${room.bots ? ` Bots fill up to ${room.bots}v${room.bots}.` : ''}`
+        `${prac ? 'Practice' : 'Match'}. ${room.mapName}${room.duel ? '' : `, ${room.lanes} ${room.lanes === 1 ? 'lane' : 'lanes'}`}.${prac ? (room.open ? ' Everyone can use the tools.' : ' Only the host can use the tools.') : ''}${room.bots ? ` Bots fill up to ${room.bots}v${room.bots}, ${Bots.SKILL[room.skill].name.toLowerCase()}.` : ''}`
       )
     );
   }
@@ -3010,7 +3057,7 @@ function together() {
         d.replaceChildren(b);
         c.append(d);
       } else {
-        c.append(seat(null, i < room.bots ? 'Bot' : 'Empty'));
+        c.append(seat(null, (room.duel ? !i && !mine.length : i < room.bots) ? `Bot${room.foe ? ' ' + CHAMPS[room.foe].name : ''}, ${Bots.SKILL[room.skill].name.toLowerCase()}` : 'Empty'));
       }
     }
     teams.append(c);
@@ -3051,7 +3098,7 @@ function where() {
   const [t, s, c] =
     mode === 'play'
       ? [
-          room ? (room.arena ? 'Testing arena' : `${room.mapName === 'One lane' ? 'One lane, room' : prac ? 'Practice room' : 'Match'} ${room.code}`) : 'Practice alone',
+          room ? (room.arena ? 'Testing arena' : `${room.duel ? 'Bot arena, room' : room.mapName === 'One lane' ? 'One lane, room' : prac ? 'Practice room' : 'Match'} ${room.code}`) : 'Practice alone',
           '',
           room ? (room.arena ? 'tool' : 'ink') : 'slate'
         ]
@@ -3095,9 +3142,15 @@ function where() {
 /* the picked champion's abilities. Point at one to read it */
 function skills() {
   const s = $('skills');
-  if (s.dataset.k === o.champ) return;
-  s.dataset.k = o.champ;
+  const key = o.champ + worn(o.champ); // another weapon of Rook's has other words
+  if (s.dataset.k === key) return;
+  s.dataset.k = key;
   const c = CHAMPS[o.champ];
+  /* what she is played with from the start: some abilities come in two kinds, like in Tips.get */
+  const two = a => (c.kit[a + 'Kind'] || c.kit.vKind) === 2;
+  const said = ((c.worn && c.worn[worn(o.champ)]) || {}).text || {};
+  const words = a => (two(a) && (said[a + '2'] || c[a + '2'])) || said[a] || c[a];
+  const waits = a => ((two(a) && c.cd2 && c.cd2[a]) || c.cd[a])[0];
   const h = el('h3');
   const say = el('p');
   const row = el('div', 'sk');
@@ -3105,17 +3158,17 @@ function skills() {
 
   const read = (b, a) => {
     for (const q of row.children) q.classList.toggle('on', q === b);
-    h.replaceChildren(c[a][0], el('span', '', a === 'passive' ? 'Passive' : c.cd[a][0] + ' s' + (c.cost[a][0] ? `, ${c.cost[a][0]} mana` : '')));
-    say.textContent = c[a][1];
+    h.replaceChildren(words(a)[0], el('span', '', a === 'passive' ? 'Passive' : waits(a) + ' s' + (c.cost[a][0] ? `, ${c.cost[a][0]} mana` : '')));
+    say.textContent = words(a)[1];
   };
 
   row.append(
     ...['passive', 'q', 'w', 'e', 'r'].map(a => {
       const b = el('button');
       const p = el('i', 'pic');
-      p.style.backgroundImage = icon(o.champ + '.' + a);
+      p.style.backgroundImage = icon((two(a) && c.pics2 && c.pics2[a]) || o.champ + '.' + a);
       if (a !== 'passive') p.append(el('b', '', a.toUpperCase()));
-      b.setAttribute('aria-label', c[a][0]);
+      b.setAttribute('aria-label', words(a)[0]);
       b.append(p);
       b.onpointerenter = b.onfocus = b.onclick = () => read(b, a);
       return b;
@@ -3178,11 +3231,43 @@ function spells(fixed) {
   read(o.spells[0]);
 }
 
+/* Rook's weapon and coat in the menu, for a champion who has such a choice (chromas.js) */
+function colors(fixed) {
+  const s = $('chromas');
+  const k = o.champ;
+  const on = worn(k);
+  const key = k + on + (fixed ? 1 : 0);
+  if (s.dataset.k === key) return;
+  s.dataset.k = key;
+  if (!Chromas.has(k)) return s.replaceChildren();
+  const h = el('h3', '', 'Weapon');
+  h.append(el('span', '', Chromas.nameOf(k, on)));
+  const row = el('div', 'chr');
+  row.append(...Chromas.buttons(k, on, pickChroma, fixed));
+  s.replaceChildren(h, row);
+  if (!Chromas.LIST[k].coat) return;
+  const coat = el('div', 'chr');
+  coat.append(...Chromas.buttons(k, on, pickChroma, fixed, true));
+  s.append(el('h3', '', 'Coat'), coat);
+}
+
+function pickChroma(n) {
+  if (room && room.on && !room.arena && !room.duel) return;
+  if (w && me && !w.over && me.key === o.champ) {
+    ask({ k: 'pt', a: 'chroma', n }); // you are in a match behind this menu: it changes there too
+  } else {
+    o.chromas = { ...o.chromas, [o.champ]: n };
+    save();
+    if (room) wire.send({ k: 'chroma', v: n });
+  }
+  build();
+}
+
 function pickSpell(i, v) {
   const a = o.spells.slice();
   if (a[1 - i] === v) a[1 - i] = a[i];
   a[i] = v;
-  if (room && room.arena && room.on) {
+  if (room && (room.arena || room.duel) && room.on) {
     ask({ k: 'pt', a: 'spells', d: a[0], f: a[1] });
     return build();
   }
@@ -3195,14 +3280,14 @@ function pickSpell(i, v) {
 }
 
 function pickChamp(k) {
-  if (room && room.arena && room.on) {
+  if (room && (room.arena || room.duel) && room.on) {
     ask({ k: 'pt', a: 'champ', key: k });
     return build();
   }
   if (room && room.on) return;
   o.champ = k;
   save();
-  if (room) wire.send({ k: 'champ', v: k });
+  if (room) wire.send({ k: 'champ', v: k, c: worn(k) });
   build();
 }
 
@@ -3210,7 +3295,7 @@ function build() {
   // nobody changes champion in the middle of a match
   together();
   where();
-  const fixed = !!room && room.on && !room.arena;
+  const fixed = !!room && room.on && !room.arena && !room.duel;
 
   if (!$('cols').children.length) {
     for (const k of Moba.ROSTER) {
@@ -3230,6 +3315,7 @@ function build() {
   }
   Splash.set(o.champ, fixed);
   skills();
+  colors(fixed);
   spells(fixed);
 
   const list = room ? [['city', 'City']] : mapList();
@@ -3325,6 +3411,18 @@ function build() {
     })
   );
 
+  $('hpbars').replaceChildren(
+    ...Object.entries(HpBars.LOOKS).map(([k, l]) => {
+      const b = el('button', HpBars.lookOf(o.bars) === l ? 'on' : '', l.name);
+      b.type = 'button';
+      b.onclick = () => {
+        o.bars = k;
+        save();
+        build();
+      };
+      return b;
+    })
+  );
   $('cursors').replaceChildren(
     ...Object.entries(Clicks.CURSORS).map(([k, C]) => {
       const b = el('button', Clicks.cursorOf(o.cursor) === C ? 'on' : '', C.name);
@@ -3463,20 +3561,14 @@ const line = (a, b, c, lw) => {
 
 const lately = new WeakMap();
 
-function hp(u, x, y, z, wd, h, c, seg) {
+/* more: what only a champion's bar shows, for the looks in hpbars.js */
+function hp(u, x, y, z, W, H, c, seg, more) {
   const nr = near();
-  wd *= nr;
-  h = Math.max(2, h * nr);
+  const look = HpBars.lookOf(o.bars);
   const q = over(u, x, y, z);
-  const X = Math.round(q[0] - wd / 2);
+  const X = Math.round(q[0] - (W * nr) / 2);
   const Y = Math.round(q[1]);
-  g.fillStyle = '#000';
-  g.fillRect(X - 2, Y - 2, wd + 4, h + 4);
-  g.strokeStyle = seg ? C.fg : C.mut;
-  g.lineWidth = 1;
-  g.strokeRect(X - 1.5, Y - 1.5, wd + 3, h + 3);
   const sh = u.shield || 0;
-  const tot = Math.max(u.max, u.hp + sh);
   /* what was just lost stays white for a moment, then drains */
   let l = lately.get(u);
   if (!l) lately.set(u, (l = { v: u.hp, hp: u.hp, t: 0, at: w.t }));
@@ -3489,23 +3581,14 @@ function hp(u, x, y, z, wd, h, c, seg) {
   } else if ((l.t -= pass) <= 0) {
     l.v = Math.max(u.hp, l.v - (u.max * .5 + (l.v - u.hp) * 7) * pass);
   }
-  if (l.v > u.hp) {
-    g.fillStyle = '#ffffff';
-    g.fillRect(X, Y, wd * Math.min(1, l.v / tot), h);
-  }
-  g.fillStyle = C[c];
-  g.fillRect(X, Y, (wd * u.hp) / tot, h);
-  if (sh > 0) {
-    g.fillStyle = C.yel;
-    g.fillRect(X + (wd * u.hp) / tot, Y, (wd * sh) / tot, h);
-  }
-  if (seg) {
-    g.fillStyle = '#000';
-    const s = u.max > 4000 ? 500 : u.max > 2500 ? 200 : 100;
-    for (let i = s; i < u.max; i += s) {
-      g.fillRect(Math.round(X + (wd * i) / tot), Y, i % 1000 ? 1 : 2, i % 1000 ? h * .5 : h);
-    }
-  }
+  const s = u.max > 4000 ? 500 : u.max > 2500 ? 200 : 100; // health for each tick
+  const S = { w: W, h: H, hp: Math.max(0, u.hp), max: u.max, shield: sh, was: l.v, tone: c, seg: seg ? s : 0 };
+  g.save();
+  g.translate(X, Y);
+  g.scale(nr, nr);
+  if (more) look.champ(g, Object.assign(S, more));
+  else look.small(g, S);
+  g.restore();
   return [X, Y];
 }
 
@@ -3638,89 +3721,39 @@ function bars(u, x, y) {
     return;
   }
 
+  const look = HpBars.lookOf(o.bars);
+  const tone = mine ? 'grn' : u.team === 0 ? 'blu' : 'red';
+  const full = near() >= .9; // from far away only the bar itself
   const q = over(u, x, y, z);
-  if ((net || u.bot) && near() > .45) word(u.name, q[0], q[1] - 8);
-  const b = hp(u, x, y, z, 110, 10, mine ? 'grn' : u.team === 0 ? 'blu' : 'red', 1);
-  if (u.manaMax > 0) {
-    // mana, a thin line under it
-    const nr = near(), wd = 110 * nr, y0 = b[1] + Math.max(2, 10 * nr) + 2, h = Math.max(2, 4 * nr);
-    g.fillStyle = '#000';
-    g.fillRect(b[0] - 2, y0 - 1, wd + 4, h + 3);
-    g.fillStyle = '#86cbff';
-    g.fillRect(b[0], y0, wd * clamp(u.mana / u.manaMax, 0, 1), h);
-  }
-  {
-    const H = me && u.team !== me.team && !u.dead && w.hook && w.hook(me);
-    const ex = H && H.exec ? H.exec(me) : 0;
-    if (ex > 0) {
-      const nr = near();
-      const wd = 110 * nr;
-      const h = Math.max(2, 10 * nr);
-      const X = Math.round(b[0] + (wd * ex * u.max) / Math.max(u.max, u.hp + (u.shield || 0)));
-      g.fillStyle = '#e8e8e8';
-      g.fillRect(X - 2, b[1] - 3, 4, h + 6);
-      g.fillStyle = '#111';
-      g.fillRect(X - 1, b[1] - 2, 2, h + 4);
+  if ((net || u.bot) && near() > .45) word(u.name, q[0], q[1] - look.up);
 
-      if (u.hp < u.max * ex) {
-        const k = .6 + .4 * Math.sin(w.t * 9);
-        g.save();
-        g.shadowColor = '#ff1a2e';
-        g.shadowBlur = (8 + 10 * k) * nr;
-        g.strokeStyle = `rgba(255,40,56,${.75 + .25 * k})`;
-        g.lineWidth = Math.max(2, 3 * nr);
-        g.strokeRect(b[0] - 3, b[1] - 3, wd + 6, h + 6);
-        g.shadowBlur = 0;
-        g.globalAlpha = .25 + .2 * k;
-        g.fillStyle = '#ff2a3a';
-        g.fillRect(b[0], b[1], wd, h);
-        g.restore();
-      } /* in reach of the execute: the bar glows red, pulsing */
-    }
-  }
   /* an execute line, like Pyke's: Ike's R kills enemies below it */
-  if (near() < .9) return;
-  g.fillStyle = '#000';
-  g.fillRect(b[0] - 24, b[1] - 2, 21, 14);
-  g.font = '700 14px Overpass,Arial,sans-serif';
-  g.textAlign = 'center';
-  g.fillStyle = C.fg;
-  g.fillText(u.level, b[0] - 13.5, b[1] + 9.5);
+  const H = me && u.team !== me.team && !u.dead && w.hook && w.hook(me);
+  const exec = (H && H.exec && H.exec(me)) || 0;
+  const glow = u.hp < u.max * exec ? HpBars.pulse(w.t) : 0; // in reach of the execute: the bar glows red, pulsing
+
   /* every move with a cast time fills a bar until it goes off. It stays full and white for a blink, so even a quick one
-     can be seen */
-  const k = u.cast || u.eUp || u.wUp;
+     can be seen. eUp, wUp: Servo's E and W wind up while he moves, with the same quick bar */
+  const c = u.cast || u.eUp || u.wUp;
   const seen = casting.get(u);
-  const /* eUp, wUp: Servo's E and W wind up while he moves, with the same quick bar */ full =
-      k && k.d < 5 ? clamp((k.t + al * TICK) / k.d, 0, 1) : 0;
-  if (full) casting.set(u, { at: w.t, k: full });
-  const done = !full && seen && w.t - seen.at < .07 && seen.k > .85;
+  const cast = full && c && c.d < 5 ? clamp((c.t + al * TICK) / c.d, 0, 1) : 0;
+  if (cast) casting.set(u, { at: w.t, k: cast });
+  const done = full && !cast && !!seen && w.t - seen.at < .07 && seen.k > .85;
 
   // your own attack timer is above it and never hidden, so it is clear that a spell does not restart it
-  const low = mine ? 21 : 13;
-
-  if (full || done) {
-    g.fillStyle = '#000';
-    g.fillRect(b[0] - 2, b[1] + low, 114, 9);
-    g.fillStyle = done ? '#ffffff' : '#58c8ff';
-    g.fillRect(b[0], b[1] + low + 2, 110 * (done ? 1 : full), 5);
-  }
-
-  if (mine && u.atk > 0) {
+  let atk = null;
+  if (full && mine && u.atk > 0) {
     const was = timer.get(u) || { atk: 0, k: 0 };
     /* getting faster halfway never moves it back */
-    const k = Math.max(u.atk <= was.atk ? was.k : 0, 1 - clamp(u.atk * w.rate(u), 0, 1));
-    timer.set(u, { atk: u.atk, k });
-    g.fillStyle = '#000';
-    g.fillRect(b[0] - 1, b[1] + 13, 112, 5);
-    g.fillStyle = C.yel;
-    g.fillRect(b[0], b[1] + 14, 110 * k, 3);
+    atk = Math.max(u.atk <= was.atk ? was.k : 0, 1 - clamp(u.atk * w.rate(u), 0, 1));
+    timer.set(u, { atk: u.atk, k: atk });
   }
-  if (u.force > 0 && u.key === 'clobber') {
-    for (let i = 0; i < 10; i++) {
-      g.fillStyle = i < u.force ? (u.force >= 10 ? C.red : C.yel) : '#000a';
-      g.fillRect(b[0] + i * 11, b[1] - (net || u.bot ? 26 : 10), 9, 5);
-    }
-  }
+  const pips = u.key === 'clobber' && u.force > 0 ? u.force : 0;
+  /* Crow's shots, for everybody to count. load: how far a reload is, last: the special bullet waits in the last one */
+  const mag = full && u.key === 'crow' && !u.dead && !(u.crL > 0) /* then fx/crow-r.js counts */ ? u.crP > 0 && !Crow.six(u) ? { n: u.crP, of: Math.round(u.def.kit.qPMag), load: 0 } /* the pistol of her second Q */ : { n: u.crN ?? Crow.size(u), of: Crow.size(u), load: u.crT > 0 ? clamp(1 - u.crT / u.def.kit.pLoad, .01, 1) : 0 } : null;
+  const named = net || u.bot;
+
+  hp(u, x, y, z, 110, 10, tone, 1, { level: u.level, exec, ex: glow, cast, done, atk, pips, mag, mana: u.manaMax > 0 ? clamp(u.mana / u.manaMax, 0, 1) : null, named, full });
 }
 
 /* ---------- marks on the street, under everyone's feet ---------- */
@@ -3972,7 +4005,7 @@ function fogged(dt) {
       const T = fogT;
       T.fill(1);
       for (let c = 0; c < N; c++) {
-        if (v[c] && (!B[c] || S.has(B[c]))) {
+        if (v[c] && (!B[c] || S.has(B[c]) || w.scout[0][c])) {
           T[c] -= .5;
           if (c > 0) T[c - 1] -= .125;
           if (c < N - 1) T[c + 1] -= .125;
@@ -4033,15 +4066,15 @@ function draw(dt) {
   pen.begin(DD / F);
   pen.halo = true;
 
-  for (const s of [0, 1]) {
+  for (const s of w.map.duel ? [] : [0, 1]) {
     const p = w.map['pad' + s];
-    pen.circ(p.x, p.y, 260, 50);
+    pen.circ(p.x, p.y, w.map['padR' + s] > 620 ? 560 : 260, 50);
     pen.st(hue(s ? 'red' : 'blu'), 2, [8, 6]);
   }
 
   // the champions page asks for reach rings
   if ((o.range && !me.dead) || aim) {
-    pen.circ(mx, my, me.range + w.longer(me) + me.r, 60);
+    pen.circ(mx, my, me.range + w.longer(me) + (w.hook(me).more ? w.hook(me).more(me) : 0) + me.r, 60);
     pen.st(hue(aim ? 'red' : 'mut'), aim ? 3 : 1.5, aim ? null : [4, 4]);
   }
   if (tipOn && tipOn.reach && !me.dead) {
@@ -4188,6 +4221,8 @@ function draw(dt) {
   rings(L);
   W3.boulder.under(view.shots);
   W3.tarot.under(L, pos);
+  W3.crowKit.under(L, pos);
+  W3.jerryKit.under(L, pos);
 
   // Servo's lock-on (lock.js), only what this picture shows. Its arc also shows how far Snorkel reaches somebody she netted
   const farOne = w.hook(me).far && w.hook(me).far(me);
@@ -4281,6 +4316,7 @@ function draw(dt) {
     zones: view.zones,
     coins,
     vents: w.map.vents,
+    gates: w.map.gates,
     clock: w.t,
     ventEvery: w.rules.ventEvery,
     pos,
@@ -4470,17 +4506,18 @@ function minimap() {
     }
   }
 
+  /* what the screen shows, as a plain rectangle like League's. The camera is tilted, so it really sees more at the
+     top than at the bottom: top and bottom are exact, the width is the one at the middle of the screen */
+  const at = (sx, sy) => {
+    const q = G(sx, sy);
+    return T(q.x, q.y);
+  };
+  const left = at(0, VH / 2)[0];
+  const right = at(VW, VH / 2)[0];
+  const top = at(VW / 2, 0)[1];
+  const low = at(VW / 2, VH)[1];
   mg.beginPath();
-  [[0, 0], [VW, 0], [VW, VH], [0, VH]].forEach((v, i) => {
-    const q = G(v[0], v[1]);
-    const [x, y] = T(q.x, q.y);
-    if (i) {
-      mg.lineTo(x, y);
-    } else {
-      mg.moveTo(x, y);
-    }
-  });
-  mg.closePath();
+  mg.rect(left, top, right - left, low - top);
   mg.strokeStyle = C.fg;
   mg.lineWidth = 2;
   mg.stroke();
@@ -4553,8 +4590,12 @@ function hud(dt) {
   if (greyN < 4) greyN++;
   txt($('clock'), mmss(w.t));
   $('shopb').classList.toggle('lit', flash.gold > 0);
-  txt($('t0'), w.team[0].towers + '');
-  txt($('t1'), w.team[1].towers + '');
+  $('reset').hidden = !w.map.duel;
+  // the bot arena has no towers, so the top counts kills there
+  for (const t of [0, 1]) {
+    txt($('t' + t), (w.map.duel ? w.team[t].kills : w.team[t].towers) + '');
+    txt($('t' + t).parentNode.querySelector('small'), w.map.duel ? 'Kills' : 'Towers');
+  }
   txt(
     $('caught'),
     `Caught ${me.score.caught} of ${me.score.caught + me.score.missed}${me.streak > 2 ? `, streak ${me.streak}` : ''}`
@@ -4846,7 +4887,7 @@ function step(t) {
         backM = backM || PF.span('Making the map', () => Moba.loadMap(Moba.cleanMap(MAPS.city)));
         W3.map(backM);
       }
-      W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + $('rail').offsetWidth, dt, 0, $('splash').offsetWidth && $('splash').offsetWidth + 16);
+      W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + $('rail').offsetWidth, dt, 0, o.chromas, $('splash').offsetWidth && $('splash').offsetWidth + 16);
     }
     return;
   }
@@ -5025,6 +5066,11 @@ const start = d => {
   }
   $('open').onclick = () => dial('', 'match');
   $('lane').onclick = () => dial('', 'lane');
+  $('reset').onclick = () => {
+    $('reset').blur();
+    ask({ k: 'pt', a: 'reset' });
+  };
+  $('duel').onclick = () => dial('', 'duel');
   $('arena').onclick = () => {
     dialT = performance.now();
     open('Testing arena', 'tool', 'Joining', () => dial('ARENA'));
