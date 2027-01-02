@@ -269,7 +269,6 @@ window.Show = c => {
   }
   /* Gimbal's motion: the sliders that matter, and scripted moves that play the same way every time, to compare settings */
   const ANIM0 = { ...GimbalAnim.ANIM };
-  const LIDS0 = { ...GimbalLids.LIDS };
   const ANIMDIALS = [['stabHz', 'Held muzzle, spring (Hz)', .5, 8, .1], ['stabZeta', 'Held muzzle, damping', .3, 1, .01], ['stabMax', 'Held muzzle, most it lags', 10, 150, 1],
     ['aimHz0', 'Aim at 0 emitters (Hz)', 1, 15, .1], ['aimHz6', 'Aim at 6 emitters (Hz)', 1, 15, .1], ['kick', 'Recoil, units back', 0, 40, .5], ['kickPitch', 'Recoil, degrees up', 0, 20, .5],
     ['settle', 'Recoil settles in this share of a shot', .2, 1, .01], ['kickZeta', 'Recoil damping', .2, 1, .01], ['steerTime', 'Wheel steering, seconds for 90 degrees', .02, .4, .01], ['hdHz', 'Chassis heading, following travel (Hz)', .1, 2, .05], ['hdFight', 'Chassis heading in a fight (Hz)', .05, 2, .05], ['susp', 'Suspension strength', 0, 3, .05],
@@ -2177,28 +2176,6 @@ window.Show = c => {
             GimbalAnim.ANIM[k] = v;
           },
           () => ANIM0[k]
-        )
-      ),
-      el('h3', '', 'Eyelids'),
-      seg(
-        [[1, 'Eyelids on'], [0, 'off']],
-        () => GimbalLids.LIDS.on,
-        v => {
-          GimbalLids.LIDS.on = v;
-        }
-      ),
-      ...[['much', 'How strong his expressions are', 0, 1.3, .05], ['every', 'Seconds between blinks', .5, 10, .1], ['blink', 'Seconds a blink takes', .08, .6, .01], ['hz', 'Lid speed (Hz)', 1, 14, .1], ['z', 'Lid damping', .2, 1, .01]].map(([k, n, a, b, st]) =>
-        kit.dial(
-          n,
-          a,
-          b,
-          st,
-          '',
-          () => GimbalLids.LIDS[k],
-          v => {
-            GimbalLids.LIDS[k] = v;
-          },
-          () => LIDS0[k]
         )
       ),
       el('h3', '', 'Scripted moves'),
