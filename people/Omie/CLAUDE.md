@@ -85,8 +85,8 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2027-01-02: Eon's clean model is back, omar liked it better than the detailed one. All his new moves stay. `people/Omie/designs/eon/base.glb` is that model without clips
 - 2027-01-02: The ink line round everybody is thinner and softer (1.4 pixels at 70%, it was 3 at full). One line for the whole picture now: Ink line width, strength and color under Outlines in Effects. What a model says in `ink: { width }` no longer matters, only whether it has one
-- 2027-01-02: Eon has more detail on the same build: locks of hair, piping on the jacket, a collar, a shoulder guard and gold band on his bow arm, boot straps, clean cloth edges. Made by `python3 tools/eon_finesse.py` from `people/Omie/designs/eon/base.glb`, the new pieces are in `tools/eon_pieces.py`. Change colors there, `recolor_eon.py` is only for a fresh model from prep
 - 2027-01-02: Eon's W has its own move (`w`: he spins up into the air, shoots, lands low) and Q throws him back into a long line he holds. His run is a sheet of numbers on top of the recording (`EON` in `tools/motion/eon.py`): another champion gets another sheet, so they do not all run the same
 - 2027-01-02: Eon stands at once when he stops. The stopping move is gone, it took over half a second
 - 2027-01-02: Eon is a champion to play now. New passive: landing Q, W or R loads a star on his bow, and his next basic attack fires it for bonus damage (it was attack speed stacks). All his effects but the Q bolt are new, in style 2 (`public/fx/eon-cel.js`), and gold always means the star. His clothes are lighter (`python3 tools/recolor_eon.py`, run it again after `npm run prep`). For any champion: `s.more` in `loosed` is damage on top of a ranged basic attack that never crits. `npm test eon`
