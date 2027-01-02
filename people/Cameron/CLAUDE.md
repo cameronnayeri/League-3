@@ -139,6 +139,8 @@ Rook with only a revolver: Cameron compares her with the Rook who has the repeat
 
 Crow: Cameron looks at her new shot (flash, bullet, hit, smoke, shells). Cameron places the repeater in her hands in `/hold`. The crow on her hat and her abilities are still to come.
 
+Shared lane coins: Cameron tries them with a carry and a support and says if a support last hitting by accident is a problem, and what a support should earn instead.
+
 Coins: Cameron looks at the new flying coins (kills, last hits, dragon, the catch coin, a win) and says which numbers to change.
 
 Particles: champion and theme effects are paused. Cameron looks at the drawn tests in the Style test (`/?effects=styles`, style 1): dust slam, sand spray, energy shot, lightning burst, lightning strike, fire into smoke, water splash, angular slash, energy orb, beam and fire burst. The orb and the big beam last: their middle is a loop, `hold` in `drawn()` says how long it goes on. They are drawn by code in `people/Cameron/drawn/`, `bake.js` there turns them into picture sheets (`public/assets/fx/drawn-*.png`), and `public/fx/drawn.js` plays those. After changing one: `NODE_PATH=$(npm root -g) node people/Cameron/drawn/bake.js dust` (or `sand`, `dash`, `shot`, `lightning`, `strike`, `smoke`, `splash`, `angle`, `orb`, `beam`, `fire`). The dust of Clobber's and Ike's dashes in style 2 is `dash` in `dust.js` there. The dust slam aimed toward the camera comes from the particle studio's generator (`studio/` there).
@@ -415,6 +417,10 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - Every effect has to read when it is cast in any direction. Cast toward, in the style test, shows all eight.
 - **Every ability in style 2 and 5:** the rules, the reference pictures and how to add one are in `people/Cameron/PARTICLES.md`. The switch (Current, Style 2, Style 5) is in the testing tools under Practice and in the Workshop. `public/fx/paints.js` has the drawing tools, `public/fx/restyle.js` the switch and all hooks, `public/fx/<champion>-cel.js` and `-laser.js` the drawings. `node tools/look.js` makes pictures of any effect in any look and direction.
 
+## Coins in a shared lane
+
+- `shareOut()` in `engine.js`: shared means a second living teammate within the experience range of the minion. `t.claim` on a minion is who aimed a basic attack at it last, set in `swing()` when the attack leaves. `rules.gold.claim` (Gold catch in Numbers) at 0 brings back a coin for each. Checked by `npm test coins`.
+
 ## Minions
 
 - They follow League's rules, written above `spawnWave()` in `engine.js`: `hunt()` picks who they go for, `column()` keeps them in their lane, `around1()` leads them around towers, `stride()` gets them loose when they are stuck. `test/minions.js` plays matches on every map and counts who stands still and who walks past a tower.
@@ -437,6 +443,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-02: Coins in a shared lane: attack a minion and its coin is yours. With a teammate around, a minion nobody last hits pays only whoever aimed a basic attack at it last, in full, and nobody when nobody did. Abilities claim nothing. Last hits still pay the hitter at once, and then there is no coin for the other one. Alone in a lane nothing changed
 - 2027-01-02: A basic attack on a monster no longer shows you to the other team. Attacking the dragon, baron or a camp did, for a second each time, on the street and on the small map, from any distance. Attacking a champion, a tower or from smoke still does (`shows()` in `engine.js`, `test/hidden.js`)
 - 2027-01-02: Every key can be changed under Controls, side mouse buttons too, and the browser remembers it. A key that is taken swaps
 - 2027-01-02: With a point to spend, the bar shows which ability to level next: a gold frame and a wide gold plus. The others keep a small gray plus
