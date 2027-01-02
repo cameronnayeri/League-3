@@ -2358,7 +2358,7 @@ function tip() {
     const foot =
       t.foot ||
       (can
-        ? `Click or press Shift and ${t.key} to ${t.rank ? 'level it up' : 'learn it'}`
+        ? `${w.advise(me) === b.dataset.a ? 'Suggested next. ' : ''}Click or press Shift and ${t.key} to ${t.rank ? 'level it up' : 'learn it'}`
         : t.key === 'R' && !t.rank && me.level < 6
           ? 'Opens at level 6'
           : '');
@@ -4444,6 +4444,7 @@ function hud(dt) {
     $('state').hidden = !t;
   }
 
+  const next = w.advise(me); // where the game would put the point
   for (const b of $('row').children) {
     if (!b.dataset.a || b.dataset.a === 'passive') continue;
     {
@@ -4479,7 +4480,7 @@ function hud(dt) {
           : rank && cd <= 0 && !(gp > 0) && !(spell && w.need(me, k))
             ? ' rdy'
             : '') +
-      (can ? ' up' : '') +
+      (can ? (k === next ? ' up next' : ' can') : '') +
       (can && !(cd > 0) && !re && !q.t ? ' plus' : '') +
       ((rank && (gp > 0 || (cd > 0 && !re))) || greyN < 4 ? ' cd' : '');
     /* cd: on cooldown, the whole picture goes grey */

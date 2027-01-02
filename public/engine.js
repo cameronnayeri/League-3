@@ -1449,6 +1449,12 @@ function World(mapSettings, opt = {}) {
     u.rank[k] < maxRank(k) &&
     (k === 'r' ? u.level >= [6, 11, 16][u.rank.r] : u.rank[k] < Math.ceil(u.level / 2));
   w.canRank = canRank;
+  /* the ability the game suggests for the next point, or nothing: the big one whenever it opens, each of the others once, then
+     they are filled up one after the other. The order is LEARN in champs.js. The bar shows it, and bots follow it */
+  w.advise = u => {
+    const f = [...(u.def.learn || 'qwe')];
+    return canRank(u, 'r') ? 'r' : f.find(k => !u.rank[k] && canRank(u, k)) || f.find(k => canRank(u, k));
+  };
 
   /* ---------- damage and dying ---------- */
   const NONE = {};
@@ -4482,7 +4488,7 @@ function World(mapSettings, opt = {}) {
     return true;
   }
   /* only the server has bots. How they think is in bots.js */
-  const bots = CL || !BOTS ? null : BOTS.Brain({ w, rules, obey, busy, foes, speed, rate, rangeTo, hook, take, canRank, CAST, ITEMS, lampFor, march });
+  const bots = CL || !BOTS ? null : BOTS.Brain({ w, rules, obey, busy, foes, speed, rate, rangeTo, hook, take, CAST, ITEMS, lampFor, march });
   function brain(u) {
     if (u.mode !== 'walk') return bots && bots.think(u);
     if ((u.wait -= TICK) > 0 || u.dead) return;

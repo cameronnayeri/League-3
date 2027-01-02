@@ -37,7 +37,7 @@ const CALM = new Set(['toot', 'tp', 'lamp', 'scout']); // zones that hurt nobody
 
 /* X: what the engine hands over, see the call in engine.js */
 const Brain = X => {
-  const { w, rules, obey, busy, foes, speed, rate, rangeTo, hook, take, canRank, CAST, ITEMS, lampFor, march } = X;
+  const { w, rules, obey, busy, foes, speed, rate, rangeTo, hook, take, CAST, ITEMS, lampFor, march } = X;
   const gapOf = (a, b) => dist(a, b) - a.r - b.r, ranged = u => u.def.range > 300;
   const skillOf = u => SKILL[u.skill] || SKILL.medium;
 
@@ -315,13 +315,13 @@ const Brain = X => {
   }
 
   /* ---------- how each champion is played ---------- */
-  /* first: the order to learn in, the first three get one point each. hurts: what a key does in all, for weighing. fight: in a fight. poke: from a
+  /* hurts: what a key does in all, for weighing. fight: in a fight. poke: from a
      safe distance. flee: to get away. farm: on a wave or a camp, list l. True means a key was pressed */
   const clobR = B => { const { u } = B; if (!B.ready('r')) return false; const t = w.champs.filter(q => foes(u, q) && q.rT > 0 && q.rBy === u && w.sees(u.team, q) && dist(u, q) < 1700).sort((a, b) => a.hp - b.hp)[0]; if (!t) return false; const does = B.num('r') + B.num('r2'), tower = B.towers.find(b => dist(t, b) < reachOf(b, u)); if (tough(t) > does * 1.2 && (tower || t.hp > t.max * .75 && B.edge < 1.3 || tough(t) < u.ad * 1.5)) return false; return B.press('r', t); };
   const PLAY = {
     clobber: {
       finish(B, m) { const { u } = B; return !(w.again(u, 'q') > 0 && u.st === 2) && !(u.qbuf > 0) && u.atk > .25 && gapOf(u, m) < u.range && m.hp < u.ad + B.num('q') && B.ready('q') && B.press('q', m); },
-      first: 'qew', hurts: { q: (u, d) => d('q') * 3.5, w: () => 0, r: (u, d) => (d('r') + d('r2')) * .8 },
+      hurts: { q: (u, d) => d('q') * 3.5, w: () => 0, r: (u, d) => (d('r') + d('r2')) * .8 },
       fight(B) {
         const { u, t, K, S } = B, far = dist(u, t);
         if (clobR(B)) return true;
@@ -342,7 +342,7 @@ const Brain = X => {
     },
     snorkel: {
       finish(B, m) { const { u, K } = B; return !B.t && m.hp < B.num('q') && dist(u, m) < K.qLen - 40 && B.clear(m, K.qWide, m) && B.ready('q') && B.press('q', m); },
-      first: 'qew', hurts: { q: (u, d) => d('q') * 2, r: (u, d) => d('r') + d('r3') + 60 * (u.rank.r || 1) },
+      hurts: { q: (u, d) => d('q') * 2, r: (u, d) => d('r') + d('r3') + 60 * (u.rank.r || 1) },
       fight(B) { return this.water(B, true); },
       poke(B) { return this.water(B, false); },
       water(B, all) {
@@ -364,7 +364,7 @@ const Brain = X => {
     },
     nue: {
       finish(B, m) { const { u, K } = B; return (!B.t || B.edge > 1.1) && m.hp < B.num('q') && gapOf(u, m) < K.qLen - 20 && !B.under(m) && B.ready('q') && B.press('q', m); },
-      first: 'qew', hurts: { w: (u, d) => d('w') + u.ad * 1.5 },
+      hurts: { w: (u, d) => d('w') + u.ad * 1.5 },
       fight(B) {
         const { u, t, K } = B, far = dist(u, t), held = Math.max(t.stun || 0, t.root || 0);
         /* the storm: onto several, onto somebody held, to finish, or to get out of a bad spot for a moment */
@@ -380,7 +380,7 @@ const Brain = X => {
       farm(B, l) { const { u, K } = B; if (B.ready('q')) for (const m of l) { const d = dist(u, m); if (d > K.qLen + 40 || d < 60) continue; const dx = (m.x - u.x) / d, dy = (m.y - u.y) / d, n = l.filter(q => { const on = (q.x - u.x) * dx + (q.y - u.y) * dy; return on > 0 && on < K.qLen + 60 && Math.abs((q.x - u.x) * dy - (q.y - u.y) * dx) < u.r + q.r; }).length; if (n > 2 || q1(m)) { if (!B.under({ x: u.x + dx * K.qLen, y: u.y + dy * K.qLen }) && !(B.t && B.edge < 1.1)) return B.press('q', m); } } return B.ready('w') && l.filter(m => gapOf(u, m) < K.wSize - 40).length > (B.foe.length ? 9 : 2) && B.press('w'); }
     },
     servo: {
-      first: 'wqe', hurts: { q: (u, d) => d('q') * Math.max(3, u.em || 0) + u.ad * .5, r: u => dps(u) * 1.5 },
+      hurts: { q: (u, d) => d('q') * Math.max(3, u.em || 0) + u.ad * .5, r: u => dps(u) * 1.5 },
       fight(B) {
         const { u, t, K } = B, lit = u.em || 0, tar = w.zones.find(z => z.k === 'servotar' && z.own === u && !z.done && inZone(t, z, 20));
         if (B.ready('r') && B.d < rangeTo(u, t) + 40 && (lit > 2 || B.near(t, 350).length > 1) && tough(t) > u.ad * 3) { if (B.press('r', t)) return true; }
@@ -396,7 +396,7 @@ const Brain = X => {
     },
     ike: {
       finish(B, m) { const { u, K } = B; return K.vKind === 2 && u.atk > .2 && gapOf(u, m) < u.range + K.qReach - 20 && m.hp < u.ad && B.ready('q') && B.press('q', m); },
-      first: 'qwe', hurts: { q: (u, d) => u.def.kit.vKind === 2 ? d('q2') * 3 + u.ad : d('q'), w: (u, d) => u.def.kit.vKind === 2 ? d('w2') * 1.3 : d('w'), e: (u, d) => u.def.kit.vKind === 2 ? d('e3') + 50 + 9 * u.level + u.ad * .6 : d('e2') + d('e') * 3, r: (u, d) => d('r') + 60 },
+      hurts: { q: (u, d) => u.def.kit.vKind === 2 ? d('q2') * 3 + u.ad : d('q'), w: (u, d) => u.def.kit.vKind === 2 ? d('w2') * 1.3 : d('w'), e: (u, d) => u.def.kit.vKind === 2 ? d('e3') + 50 + 9 * u.level + u.ad * .6 : d('e2') + d('e') * 3, r: (u, d) => d('r') + 60 },
       fight(B) {
         const { u, t, K } = B, full = t.ike && t.ike.by === u && t.ike.n >= 3, kill = tough(t) < B.num('r') * 1.02 + (full ? K.pDmg + K.pUp * u.level + u.ad * .6 : 0) + t.max * K.rExec / 100;
         if (B.ready('r') && B.d < K.rRange && (kill || tough(t) < burst(u) * .9 && B.d > 200) && (!B.under(t) || B.dive)) { if (B.press('r', { x: t.x, y: t.y, id: t.id })) return true; }
@@ -421,7 +421,7 @@ const Brain = X => {
       farm(B, l) { const { u } = B; return B.ready('q') && !B.foe.length && u.atk > .15 && l.filter(m => gapOf(u, m) < u.range + 100).length > 2 && B.press('q', l[0]); }
     },
     drunk: {
-      first: 'qew', support: 1, hurts: { q: (u, d) => d('q2'), w: () => 60, r: (u, d) => u.def.kit.rKind === 2 ? d('r2') * .7 : d('r') },
+      support: 1, hurts: { q: (u, d) => d('q2'), w: () => 60, r: (u, d) => u.def.kit.rKind === 2 ? d('r2') * .7 : d('r') },
       fight(B) {
         const { u, t, K } = B, pal = B.pal.filter(p => dist(u, p) - p.r < K.wRange - 30);
         if (B.ready('r') && (B.near(u, K.rSize - 40).length > 1 || B.d < K.rSize - 70 && (B.edge > 1 || u.hp < u.max * .4) && t.hp > t.max * .25)) { if (B.press('r')) return true; }
@@ -446,7 +446,7 @@ const Brain = X => {
     },
     crow: {
       finish(B, m) { const { u, K } = B; return K.qKind !== 2 && m.hp < B.num('q') && gapOf(u, m) < (K.qLen || 550) - 10 && !hook(u).gun.special(u) && B.ready('q') && B.press('q', m); },
-      first: 'qew', hurts: { q: (u, d) => u.def.kit.qKind === 2 ? (d('q2') - u.ad * .4) * 3 : d('q') * 1.2, r: (u, d) => d('r') * 1.9 },
+      hurts: { q: (u, d) => u.def.kit.qKind === 2 ? (d('q2') - u.ad * .4) * 3 : d('q') * 1.2, r: (u, d) => d('r') * 1.9 },
       fight(B) {
         const { u, t, K } = B, gun = hook(u).gun, left = gun.left(u), armed = gun.armed(u), last = gun.special(u), soon = armed && !last;
         /* the last bullet goes in when it will be what ends it */
@@ -706,9 +706,8 @@ const Brain = X => {
   }
   const price = u => { const i = wants(u); return i && ITEMS[i] ? w.deal(u, i).cost : 1e9; };
   function learn(u) {
-    const f = (PLAY[u.key] && PLAY[u.key].first) || 'qwe';
     while (u.pts > 0) {
-      const k = canRank(u, 'r') ? 'r' : [...f].find(k => !u.rank[k] && canRank(u, k)) || [...f].find(k => canRank(u, k));
+      const k = w.advise(u); // the same order the bar suggests to players (LEARN in champs.js)
       if (!k) return;
       u.pts--; u.rank[k]++;
     }
