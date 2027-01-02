@@ -15,7 +15,7 @@ const mk = (map = 'train') => {
   const full = w.rules.hgT;
   go(3);
   ok('it waits while you stand in the fountain', u.hg === full);
-  ok('the fountain and homeguard do not add up', w.speed(u) < u.ms * 1.55);
+  ok('the fountain adds nothing to homeguard', Math.abs((w.speed(u) - Math.min(w.speed(u), u.ms * (1 + w.rules.hgUp / 100)))) < .01);
   out(); go(.1);
   const fast = w.speed(u), slow = (u.hg = 0, w.speed(u));
   ok('faster right after leaving', fast > slow * 1.3 && fast < slow * 1.5, fast + ' ' + slow);

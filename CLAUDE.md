@@ -300,7 +300,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - **In a kit:** a new way to slow, stun or push an enemy has to ask `warded(t)` (Spell shield). Heal with `heal()` or multiply by `takes(t)`. Something good for an ally that is not `heal`, `shield`, `zip`, `pep` or `bold` calls `aid(u, t)`. `w.hid(u)` also covers items that make somebody invisible, and `u.statue` cannot be targeted.
 - **New stats for items:** `hreg` and `breg` (% of base health and mana regen) and `msp` (% move speed). `plain: 1` on damage marks a basic attack of a minion, monster or tower.
 - **Shop:** one tier at a time. The strip at the bottom shows what an item is built from and goes into, and a right click keeps it there.
-- **Bots buy nothing yet:** no champion has a `plan`. Clug brings their lists next.
+- **Bots buy items:** `plan` in a champion's block is six items in order, `['msar', 'msmrten']` is armor or magic resist by who they face. An active in a plan needs a line in `PRESS` in `bots.js`. `test/botshop.js` checks it.
 - `test/build.js`, `tank.js`, `power.js`, `crit.js` and `support.js` check all of it. Tests that need an item which never changes use `test/stock/items.js`. Pictures of the parts come from `people/Clug/icons/items.js`. The details are in `people/Clug/CLAUDE.md`.
 
 ## New from Cameron, January 2
@@ -311,7 +311,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - **Bots** are new: Beginner, Intermediate and Advanced (`skill` in `addBot`). They only know what a player would see. They keep mana for R and go home without mana. `node tools/botmatch.js` plays them against each other without a picture.
 - **Bot Arena:** a tiny room, 1 against 1 with a bot (`test/duel.js`).
 - **Trinket** on key 4: a circle that shows a place to your team for 10 s, in smoke too (`trinket()` in `engine.js`). Bag slots are on 1, 2, 3, 5, 6 and 7.
-- **Homeguard:** everybody runs faster out of the fountain at the start and after a respawn, until they fight (`u.hg`).
+- **Homeguard:** everybody runs faster out of the fountain at the start and after a respawn, until they fight (`u.hg`). The fountain itself makes nobody faster: 340 for melee and 330 for ranged champions, also in the testing arena (`test/movespeed.js`).
 - **Minions and towers** pick targets like in League. The rules are written above `spawnWave()` in `engine.js`.
 - **Train map:** a base wall with a gate only your own team walks through (`gate` shapes), two nexus towers, baron in the top pit and the dragon in the middle.
 - **Health bars** have four looks: Framed, Slash, Cutout and Plain. A new look is one block in `LOOKS`.

@@ -15,7 +15,7 @@ Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His
 
 Also a new champion with tarot cards (people/Clug/designs/tarot.md), working name Tarot, key `tarot`. She can be played on this branch with all her abilities: rules and numbers in public/tarot.js, her cards in public/fx/tarot.js with Clug's own pictures (people/Clug/tarot/cards.js adds the border and the name). Her Q and R are new since 2026-12-28. Her passive is new since 2027-01-01. She only has an idle. Next: Clug tries the new Q and R and tunes the sliders, new art for four of the cards, later the rest of her moves from Mixamo, her real effects, sounds and a name. Raw pictures go in people/Clug/art/tarot/.
 
-The item shop is complete for a first try since 2027-01-02: 2 potions, 3 items to start with, 14 tier 1 parts, 34 tier 2 items and 6 boots, and 58 tier 3 items, all but the potions with stand in names (Tier 3 HP AR #1 and so on). 400, 1200 and 3000 gold. Bots do not buy any yet. Next: Clug plays with them and tunes the numbers, later real names and pictures.
+The item shop is complete for a first try since 2027-01-02: 2 potions, 3 items to start with, 14 tier 1 parts, 34 tier 2 items and 6 boots, and 58 tier 3 items, all but the potions with stand in names (Tier 3 HP AR #1 and so on). 400, 1200 and 3000 gold. Every bot buys a build of its own (`plan` in each champion's block). Next: Clug plays with them and tunes the numbers, later real names and pictures.
 
 ## Needs from others
 
@@ -25,6 +25,10 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2027-01-02: The shared CLAUDE.md and the patch list are up to date about what bots buy and the fountain, for the pull request into main
+- 2027-01-02: main is in this branch up to pull request 38 (Rook, Jerry's new kit, smarter bots, trinket, health bars). One file had conflicts, engine.js: the old bots are gone there, so their shopping moved into Cameron's new `public/bots.js`, and Rook has a build too. The fountain's speed stays gone, Cameron's Homeguard (faster on the way out at the start and after a respawn) stays
+- 2027-01-02: The fountain no longer makes anybody faster (it was 40%). In the testing arena that was always on, because the whole arena counts as home, so the stats said 464 and 453. Now it is 340 for melee and 330 for ranged champions everywhere. `test/movespeed.js` checks it
+- 2027-01-02: Bots buy items. Every champion has a `plan` of six in their block: boots and five tier 3 items that fit what they scale with. `['msar', 'msmrten']` in it means the first against a team with mostly physical damage, the second against mostly magic. They begin with a tier 1 item and potions, buy the biggest part they can pay for, go home when they have enough for a good one, and sell the first item when the bag is full. They also drink potions and use their actives: `PRESS` in bots.js says when, so a new active in a plan needs a line there. `test/botshop.js` checks it
 - 2027-01-02: The shared CLAUDE.md is up to date about items, parts and potions, for the pull request into main
 - 2027-01-02: main is in this branch up to pull request 36 (Cameron's splash arts and menu portraits for Servo, Boulder and Tarot), without conflicts
 - 2027-01-02: Insight (Tier 3 AP Mana #1 and AP Haste Mana #1) gives back 20% of max mana on a level up, a kill or an assist. It was 20% of missing mana and only on a level up

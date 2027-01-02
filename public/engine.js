@@ -1443,8 +1443,7 @@ function World(mapSettings, opt = {}) {
         1 +
         (u.buffs.rush ? RUSH.up : 0) +
         (u.buffs.zip ? (u.zipBy || 0) / 100 : 0);
-      const hg = fleet(u);
-      v *= u.home && !M.duel ? Math.max(1.4, 1 + hg) : 1 + hg; // in the fountain the stronger one counts
+      v *= 1 + fleet(u); // the fountain itself makes nobody faster
       if (hook(u).speed) v = hook(u).speed(u, v);
     }
     v *= 1 - drag(u);
