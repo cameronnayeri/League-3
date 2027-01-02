@@ -1052,7 +1052,18 @@ function react(e) {
     /* an active item was used */
     case 'use':
       S('buff', e.u);
-      ring(e.u.x, e.u.y, 150, e.u.team ? 'red' : 'blu');
+      ring(e.u.x, e.u.y, ((e.s === 'rally' || e.s === 'whirl' || e.s === 'gust') && e.u.eff && e.u.eff[e.s] && e.u.eff[e.s].reach) || 150, e.u.team ? 'red' : 'blu');
+      return;
+    /* an item did something by itself that everybody should notice: words over their head */
+    case 'perk':
+      S('wall', e.u, 1, .6);
+      ring(e.u.x, e.u.y, 110, '#c79bff');
+      fx.push({ k: 'num', x: e.u.x, y: e.u.y, z: 190, s: e.s, c: 'mend', t: 0 });
+      return;
+    /* Rebirth: they fall down, and get up again */
+    case 'felled':
+      S('crash', e.u);
+      ring(e.u.x, e.u.y, 200, '#ffc72c');
       return;
     case 'mend':
       fx.push({
@@ -1569,6 +1580,7 @@ cv.addEventListener('pointerdown', e => {
     }
     if (b) {
       if (e.button === 0) b.click();
+      else if (e.button === 2 && b.matches('#shop [data-item]')) pin(b);
       return;
     }
     if (t.includes(mini)) {
@@ -1706,6 +1718,8 @@ document.documentElement.addEventListener('pointerleave', () => {
 });
 addEventListener('contextmenu', e => {
   if (e.target.id !== 'paste') e.preventDefault();
+  const b = e.target.closest && e.target.closest('#shop [data-item]');
+  if (b) pin(b);
 });
 addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
@@ -1947,11 +1961,14 @@ $('go').onclick = () => (room ? begin() : open('Practice', 'slate', 'Building th
 $('resume').onclick = play;
 
 /* ---------- panels ---------- */
-/* The shop: a row is a chain from tier 1 to tier 4 (SHELVES in items.js), an arrow is an upgrade. Nothing ever moves,
-   picking a stat only fades what does not give it, so every item can be found by where it is */
+/* The shop: one tier at a time (SHELVES in items.js). Nothing ever moves inside a tier, picking a stat only fades what does not give it, so every
+   item can be found by where it is. The strip at the bottom shows what the item under the cursor is built from and what it goes into. A right
+   click keeps an item down there (shopPin), and its parts are outlined in every tier until it is let go */
 const sum = v => Math.ceil(v).toLocaleString('en-US');
 let shopStat = '',
   shopAt = '',
+  shopPin = '',
+  shopTier = 1,
   shopQ = '';
 
 // what can be bought right now. The shop is drawn again when this changes
@@ -1959,6 +1976,8 @@ const shopKey = () => {
   const here = me.home || me.dead;
   return (
     (here ? 1 : 0) +
+    me.items.join() +
+    JSON.stringify(me.packs) +
     Object.keys(items())
       .map(k => {
         const q = w.deal(me, k);
@@ -2005,25 +2024,31 @@ function shop(open) {
     stats.append(b);
   }
 
+  const tiers = el('div', 'tiers');
+  for (const t of [...new Set(Items.SHELVES.map(q => q[2]))]) {
+    const b = el('button', shopTier === t ? 'on' : '', 'Tier ' + t);
+    b.onclick = () => {
+      b.blur();
+      shopTier = t;
+      shop(true);
+      $('shop').querySelector('.shelves').scrollTop = 0;
+    };
+    tiers.append(b);
+  }
+
   const cell = k => {
     const i = all[k];
     const q = w.deal(me, k);
+    const many = w.count(me, k);
     const b = el(
       'button',
-      `it ${kindOf(i)}${q.own ? ' own' : q.over ? ' done' : q.why || me.gold < q.cost || !here ? ' poor' : ' can'}${shopStat && !i[shopStat] ? ' fade' : ''}${i.from ? ' up' : ''}`
+      `it ${kindOf(i)}${q.own ? ' own' : q.why || me.gold < q.cost || !here ? ' poor' : ' can'}${shopStat && !i[shopStat] ? ' fade' : ''}`
     );
     b.dataset.item = k;
-    b.append(
-      itemPic(k),
-      el('b', '', i.name),
-      el(
-        'span',
-        'p' + (!q.own && !q.over && q.slot >= 0 ? ' less' : ''),
-        q.own ? 'Owned' : q.over ? 'Built in' : sum(q.cost)
-      )
-    );
-
-    b.setAttribute('aria-label', `${i.name}, ${q.own ? 'owned' : sum(q.cost) + ' gold'}. ${Moba.noteOf(i)}`);
+    b.append(itemPic(k), el('b', '', i.name), el('span', 'p' + (!q.own && q.uses.length ? ' less' : ''), q.own ? 'Owned' : sum(q.cost)));
+    /* parts can be bought again: how many they have */
+    if (many && !q.own) b.append(el('em', '', many + ''));
+    b.setAttribute('aria-label', `${i.name}, ${q.own ? 'owned' : sum(q.cost) + ' gold'}${many && !q.own ? `, you have ${many}` : ''}. ${Moba.noteOf(i)}`);
     b.onclick = () => {
       b.blur();
       send({ k: 'buy', item: k });
@@ -2033,32 +2058,41 @@ function shop(open) {
   };
 
   const grid = el('div', 'shelves');
-  grid.append(el('i'));
-  for (const t of [1, 2, 3, 4]) {
-    const h = el('div', 'tier');
-    h.append(el('b', '', 'Tier ' + t), el('span', '', sum(all[Items.SHELVES[0][1][0][t - 1]].cost)));
-    grid.append(h);
-  }
-
-  for (const [name, rows] of Items.SHELVES) {
+  for (const [name, rows, tier] of Items.SHELVES) {
+    if (tier !== shopTier) continue;
     const h = el('div', 'shelf');
     h.style.gridRow = 'span ' + rows.length;
     h.append(el('span', '', name));
     grid.append(h);
-    for (const r of rows) grid.append(...r.map(cell));
+    for (const r of rows) grid.append(...[0, 1, 2, 3].map(n => r[n] ? cell(r[n]) : el('i')));
   }
 
   const info = el('div');
   info.id = 'about';
+  const was = s.querySelector('.shelves'); // buying something does not scroll the shop back up
 
   s.replaceChildren(
     top,
     ...(here ? [] : [el('p', 'away', 'You have to be home to buy. Press B to go home.')]),
+    tiers,
     stats,
     grid,
     info
   );
+  if (was) grid.scrollTop = was.scrollTop;
   about(shopAt);
+}
+
+/* a right click in the shop: this item stays in the strip at the bottom, the same one again lets it go */
+function pin(b) {
+  const k = b.dataset.item;
+  shopPin = shopPin === k ? '' : k;
+  const t = items()[k].tier;
+  if (shopPin && b.closest('#about') && t !== shopTier) {
+    shopTier = t;
+    shop(true);
+  }
+  about(k);
 }
 
 /* the strip at the bottom of the shop: everything about the item under the cursor, or the last one that was */
@@ -2066,8 +2100,9 @@ function about(k) {
   const box = $('about');
   if (!box) return;
   const all = items();
-  shopAt = k = all[k] ? k : '';
-  const kin = k ? [k, ...Items.below(all, k), ...Object.keys(all).filter(q => Items.below(all, q).includes(k))] : [];
+  if (!all[shopPin]) shopPin = '';
+  shopAt = k = shopPin || (all[k] ? k : '');
+  const kin = k ? [k, ...Items.below(all, k), ...Items.above(all, k)] : [];
   for (const b of $('shop').querySelectorAll('.it')) {
     b.classList.toggle('at', b.dataset.item === k);
     b.classList.toggle('kin', kin.length > 1 && kin.includes(b.dataset.item));
@@ -2075,41 +2110,62 @@ function about(k) {
 
   if (!k) {
     return box.replaceChildren(
-      el('p', 'mut', 'Point at an item to see what it does. Click to buy it. Click an item in your bag to sell it.')
+      el('p', 'mut', 'Point at an item to see what it does and what it is built from. Click to buy it. Right click keeps it here, so you can click its parts. Click an item in your bag to sell it.')
     );
   }
   const i = all[k];
   const q = w.deal(me, k);
-  const up = Object.keys(all).find(v => all[v].from === k);
   const head = el('div', 'ah');
   const tx = el('div');
   const price = el('div', 'ap');
 
   tx.append(el('b', '', i.name), el('p', 'gives', Moba.noteOf(i)), ...perks(i));
-  const path = [i.from && `Built from ${all[i.from].name}`, up && `Upgrades into ${all[up].name}`]
-    .filter(Boolean)
-    .join('. ');
-  if (path) tx.append(el('p', 'mut', path));
 
-  if (q.slot >= 0 && !q.why) price.append(el('s', '', sum(i.cost)));
+  /* what it is built from, with names, and what it goes into, pictures only */
+  const step = (v, name, have) => {
+    const b = el('button', have ? 'have' : '');
+    b.dataset.item = v;
+    b.append(itemPic(v), ...(name ? [el('span', '', all[v].name.replace(/^Tier \d /, ''))] : []));
+    b.title = all[v].name;
+    b.setAttribute('aria-label', `Buy ${all[v].name}`);
+    b.onclick = () => {
+      b.blur();
+      send({ k: 'buy', item: v });
+    };
+    return b;
+  };
+  const parts = Items.partsOf(i);
+  const into = Items.above(all, k);
+  const way = el('div', 'way');
+  if (parts.length) {
+    const bag = me.items.slice();
+    const own = v => bag.includes(v) && !!bag.splice(bag.indexOf(v), 1);
+    way.append(el('span', '', 'Built from'), ...parts.map(v => step(v, 1, own(v))), el('span', '', `and ${sum(i.cost - parts.reduce((a, v) => a + all[v].cost, 0))} gold`));
+  }
+  if (into.length) way.append(el('span', '', 'Goes into'), ...into.map(v => step(v, 0, me.items.includes(v))));
+
+  if (q.uses.length && !q.why) price.append(el('s', '', sum(i.cost)));
   price.append(
-    el('b', '', sum(q.own || q.over ? i.cost : q.cost)),
+    el('b', '', sum(q.own ? i.cost : q.cost)),
     el(
       'span',
       'mut',
       q.own
         ? 'You have it'
-        : q.over
-          ? 'Built in'
+        : q.pair
+          ? 'You have boots'
           : me.gold < q.cost
             ? `${sum(q.cost - me.gold)} short`
             : q.why
-              ? 'Bag is full'
+              ? q.many
+                ? `You have ${i.stack}`
+                : 'Bag is full'
               : 'Click to buy'
     )
   );
+  if (shopPin) price.append(el('span', 'pin', 'Kept here. Right click it again to let go'));
   head.append(itemPic(k), tx, price);
-  box.replaceChildren(head);
+  box.replaceChildren(head, ...(way.firstChild ? [way] : []));
 }
 
 const perks = i =>
@@ -2185,7 +2241,7 @@ function bar() {
       const it = items()[k];
       const b = el('button', it ? 'slot full' : 'slot');
       if (it) {
-        b.append(itemPic(k), el('s'), el('em'));
+        b.append(itemPic(k), el('s'), el('em', it.stack ? 'many' : ''));
         if (Items.extrasOf(it).some(q => q.use)) b.append(el('kbd', '', i + 1 + ''));
         b.dataset.item = k;
       }
@@ -2222,13 +2278,13 @@ function useSlot(i, click) {
     return;
   }
   if (Items.extrasOf(it).some(q => q.use)) {
-    send({ k: 'use', slot: i });
+    send({ k: 'use', slot: i, ...G(mouse.x, mouse.y) });
   } else {
     say(`${it.name} works by itself`);
   }
 }
 
-/* cooldowns, drawn on the bag */
+/* cooldowns, stacks and what is ready, drawn on the bag */
 function bagLive() {
   const all = items();
   [...$('bag').children].forEach((b, i) => {
@@ -2236,9 +2292,12 @@ function bagLive() {
     const it = all[k];
     if (!it || !b.children[1]) return;
     const cd = me.icd[k] || 0;
+    /* stacks, and whether it is going or ready. For potions how many there are, and whether one is working */
+    const q = it.stack ? { n: w.count(me, k), on: (it.sip ? me.potH : me.potM) > 0 } : (me.tally && me.tally[k]) || { n: 0, on: false };
     const of = Math.max(.1, ...Object.keys(Items.EXTRAS).map(x => (it[x] && it[x].cd) || 0));
     css(b.children[1], 'height', (clamp(cd / of, 0, 1) * 100).toFixed(0) + '%');
-    txt(b.children[2], cd > 0 && of >= 5 ? Math.ceil(cd) + '' : '');
+    txt(b.children[2], cd > 0 && of >= 5 ? Math.ceil(cd) + '' : q.n ? q.n + '' : '');
+    if (b.classList.contains('lit') !== q.on) b.classList.toggle('lit', q.on);
   });
 }
 
@@ -2291,7 +2350,7 @@ function tip() {
   const b = own ? $('mug') : far ? far.e : hit && hit.closest('[data-a],[data-item]');
   tipOn = null;
   if (b && b.closest('#shop')) {
-    if (shopAt !== b.dataset.item) about(b.dataset.item);
+    if (!shopPin && !b.closest('#about') && shopAt !== b.dataset.item) about(b.dataset.item);
     box.hidden = true;
     box.dataset.k = '';
     return;
@@ -2311,7 +2370,7 @@ function tip() {
         text: Moba.noteOf(it),
         rank: 1,
         rows: [],
-        foot: far ? '' : `Click at home to sell for ${sum(Math.round(it.cost * .7))} gold${Items.extrasOf(it).some(q => q.use) ? `. Press ${me.items.indexOf(b.dataset.item) + 1} to use it` : ''}`
+        foot: far ? '' : `Click at home to sell ${it.stack ? 'one ' : ''}for ${sum(Math.round(it.cost * .7))} gold${Items.extrasOf(it).some(q => q.use) ? `. Press ${me.items.indexOf(b.dataset.item) + 1} to use it` : ''}`
       }
     : b.id === 'mug'
       ? sheetTip()
@@ -3729,6 +3788,42 @@ function feet(u, x, y, t) {
     }
   }
 
+  /* what their items reach, and the ally they take damage for */
+  if (u.kind === 'champ' && !u.dead) {
+    if (u.blz > 0) {
+      pen.circ(x, y, u.blz, 60);
+      pen.st('#ff9a3c', 2, [10, 8]);
+    }
+    if (u.nmb > 0) {
+      pen.circ(x, y, u.nmb, 70);
+      pen.st('#9fd4ff', 2, [10, 8]);
+    }
+    if (u.ward) {
+      pen.circ(x, y, r + 30, 6, 0, t * .6, t * .6 + 6.283);
+      pen.st('#c79bff', 4);
+    }
+    if (u.statue > 0) {
+      pen.circ(x, y, r + 26, 36);
+      pen.fill('#ffc72c', .35);
+      pen.st('#ffc72c', 6);
+    }
+    if (u.rise > 0) {
+      const of = Math.max(u.rise, (u.eff && u.eff.rebirth && u.eff.rebirth.dur) || 4);
+      pen.circ(x, y, 120, 60);
+      pen.fill('#ffc72c', .18);
+      pen.circ(x, y, 120, 60, 0, 1.57, 1.57 + 6.283 * (1 - u.rise / of));
+      pen.st('#ffc72c', 7);
+    }
+    if (u.poison) {
+      pen.circ(x, y, r + 24, 24);
+      pen.st('#6fbf3a', 3, [6, 6]);
+    }
+    const pal = u.bondTo && u.team === 0 && w.champs.find(q => q.id === u.bondTo);
+    if (pal && !pal.dead) {
+      pen.line(x, y, pal.x, pal.y, C.yel, 3);
+    }
+  }
+
   if (u.slow > 0) {
     pen.circ(x, y, r + 14, 28);
     pen.st(C.yel, 3, [4, 4]);
@@ -3951,7 +4046,7 @@ function draw(dt) {
 
   // the champions page asks for reach rings
   if ((o.range && !me.dead) || aim) {
-    pen.circ(mx, my, me.range + me.r, 60);
+    pen.circ(mx, my, me.range + w.longer(me) + me.r, 60);
     pen.st(hue(aim ? 'red' : 'mut'), aim ? 3 : 1.5, aim ? null : [4, 4]);
   }
   if (tipOn && tipOn.reach && !me.dead) {

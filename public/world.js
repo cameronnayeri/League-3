@@ -549,6 +549,23 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     if (z.k === 'gimbaltar') return true; // drawn in frame(), with the surfaces on the street
     /* where Teleport lands, everyone sees it */
     switch (z.k) {
+      case 'mercy': // only a clock, the spark that flies is a shot
+        return true;
+      /* Downpour, an item: fills up until it heals */
+      case 'font': {
+        pen.circ(z.x, z.y, z.r, 60);
+        pen.fill('#3fbf6a', .1);
+        pen.st(col, 4, [10, 7]);
+        pen.circ(z.x, z.y, z.r * k, 60);
+        pen.fill('#3fbf6a', .16);
+        pen.st('#d9ffe4', 3);
+        const a = z.r * .16, b = z.r * .05;
+        for (const [x, y, w, h] of [[-b, -a, 2 * b, 2 * a], [-a, -b, a - b, 2 * b], [b, -b, a - b, 2 * b]]) {
+          pen.poly([[z.x + x, z.y + y], [z.x + x + w, z.y + y], [z.x + x + w, z.y + y + h], [z.x + x, z.y + y + h]]);
+          pen.fill('#d9ffe4', .55);
+        }
+        return true;
+      }
       case 'tp': {
         const T = NOW;
         if (env.FDT > 0 && Math.random() < .5) {
@@ -1255,6 +1272,12 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     /* invisible: he and his team see him see through. It fades in and out instead of switching */
     s.hid = clamp((s.hid || 0) + (HID && HID(u) ? dt : -dt) / .15, 0, 1);
     if (s.hid > 0) look.see = 1 - .62 * s.hid;
+    /* a Statue (an item): all gold and in the pose they were in */
+    if (u.statue > 0 && !u.dead) {
+      look.flash = .8;
+      look.flashColor = GOLDEN;
+      dt = 0;
+    }
     const hid = !!(HID && HID(u));
     if (hid && !s.hidden) env.vanished(u, x, y);
     s.hidden = hid;
@@ -1363,7 +1386,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       if (u.dead) s.act = null;
     }
     /* a move that goes on as long as he is untouchable, with spectral arms flying out of him (fx/fists.js) */
-    const loop = u.inv > 0 && !env.tarot.isFool(u) && (Cast.LIST[u.key].look || {}).hold;
+    const loop = u.inv > 0 && !(u.statue > 0) && !env.tarot.isFool(u) && (Cast.LIST[u.key].look || {}).hold;
     if (loop && s.fresh !== 1 && !(s.act && s.act.clip === 'slam')) {
       s.act = null;
       if (s.clip !== loop) {
@@ -1437,6 +1460,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       tips
     });
   }
+  const GOLDEN = { r: .9, g: .52, b: .06 };
   const MOVE = {};
   const sample = (c, t) => Gfx.sample(MOVE[c] || (MOVE[c] = Gfx.clipOf(Models.minion, c, Anims)), t);
   const SIZE = { melee: 1, caster: .88, cannon: 1.3, super: 1.7 };
@@ -1955,7 +1979,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           continue;
         }
         if (u.kind === 'champ') {
-          if (u.dead) fallen(u, x, y, dt, items);
+          if (u.dead || u.rise > 0) fallen(u, x, y, dt, items); // rise: gets up again, see Rebirth in items.js
           else champion(u, x, y, dt, items);
           env.ghosting(u, x, y, dt, items, n0);
           if (env.tarot.fooled(u, x, y, items, n0)) continue; // the tarot champion's W: a card stands there in their place

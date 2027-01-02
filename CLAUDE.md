@@ -44,7 +44,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 | `public/champs.js` | Every champion, one block each: numbers, abilities, bot, sounds. The guide is at the top. The engine, the ability cards and the sliders are made from it |
 | `public/boulder.js`, `public/fx/boulder.js` | Boulder, Clug's: his rules, numbers and cards, and how he looks (`W3.boulder`). `champs.js` adds him from there |
 | `public/tarot.js`, `public/fx/tarot.js` | Tarot, Clug's: her rules, numbers and cards, and her stand-in effects (`W3.tarot`) and button pictures |
-| `public/items.js` | The shop. All items are gone while new ones are made: `EXTRAS`, `ITEMS` and `SHELVES` are empty and ready for them. What an active does goes in `useItem()` in `engine.js` |
+| `public/items.js` | The shop: every item, what it is built from, its passive or active, and where it stands. What an active does goes in `useItem()` in `engine.js` |
 | `public/target.js` | The target frame: a left click on anybody shows their health, stats, items, buffs and debuffs |
 | `public/mapgen.js`, `public/maps.js` | The map generator, terrain edits, drawn maps, and the maps: `train`, the one new rooms start on, `city`, `lane`, one straight lane, and `arena`, the testing room |
 | `public/editor.html`, `public/maker.html` | The map editor (`/editor`): draw a map with curves, shapes and brushes. The older map maker is at `/maker` |
@@ -110,7 +110,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - M opens and closes the menu, also in full screen. The site runs on plain http, so the browser keeps Esc for itself there. L turns full screen on and off, in the menu and in a match (not while typing in a box).
 - The testing arena removes people who are away in the fountain for 45 seconds (`AFK` in `server.js`).
 - `public/ui.css` is the look of every menu, in the game and in the Workshop (`show.js`). Plain and utilitarian: flat white panels, no rounded corners, no decoration. Each color has one job, listed at the top of the file, and whatever is picked is black. `page.html` has only the layout now. The typeface is Overpass (OFL).
-- A new champion needs a picture for the menus, `public/assets/face/<key>.jpg`, 176 pixels square, cut from a screenshot of the home screen. A new item needs `public/assets/item/<key>.svg` and its key in `ART` in `game.js`. Without one it shows two letters.
+- A new champion needs a picture for the menus, `public/assets/face/<key>.jpg`, 176 pixels square, cut from a screenshot of the home screen. A new item needs `public/assets/item/<key>.svg`.
 - Tab opens and closes the testing tools, and the browser remembers if they were open. O opens and closes the scores. An item's color in the shop comes from what it gives (`kindOf` in `game.js`).
 
 ## Champions, effects and sounds
@@ -224,7 +224,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 
 ## New from Cameron, December 22
 
-- **Items:** `from` in `items.js` makes a chain: an item costs less when you own the lower one and takes its slot. Damage from a basic attack has to say so (`basic` in the options of `damage()`), also for a champion with their own `fire`, or crit and on hit items do nothing. Bots buy from `plan` in `champs.js`: use keys that are in `items.js`, or they stop shopping.
+- **Items:** how they are built is under New from Clug, January 2. Damage from a basic attack has to say so (`basic` in the options of `damage()`), also for a champion with their own `fire`, or crit and on hit items do nothing. Bots buy from `plan` in `champs.js`: use keys that are in `items.js`, or they stop shopping.
 - **Oil and tar:** Smokey's oil (`public/oil.js`) reads its material out of Gimbal's `tar.js` and swaps the outline. If you change `tar.js`, run `npm test oil`.
 - **Shader names:** `public/blade.js` (metal, blood, dust) uses the shared functions in `glsl.js` too. A new function there must not have a name that a surface already uses, or that surface goes blank. Only a real browser shows it, the tests do not.
 - **Knocks:** `ease` on a knock starts fast and slows down. Knocks move in steps of 30 units so they stop right at a wall. `on` and `done` run once a step of the game.
@@ -282,9 +282,20 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - **New stats:** `ap`, `mr`, `mpen` and `hsp` (heal and shield power), and flat armor pen `fpen` and magic pen `fmpen`. The order of all pen is in `stops()` in `engine.js`. In a kit, name the caster: `heal(t, v, u)` and `shield(t, v, s, u)`. Crits deal 200%. Life steal works only on basic attacks, unless an ability says `steals`.
 - **Mana:** `mana`, `manaG`, `mreg` and `mregG` in a champion's block, and `cost: { q: [at rank 1, more per rank] }` for each ability. `w.cost(u, k)` and `w.short(u, k)` in the engine.
 - **Target frame:** something new that can be on a champion gets a line in `states()` in `net.js` and in `STATES` in `target.js`, a new stat one in `stats()` in `net.js` and in `sheet()` in `game.js`.
-- **No items for now:** the shop says No items yet, gold and the six slots stay. Tests use made up items from `test/stock/items.js`. In a merge, keep the empty `items.js`.
 - **Base move speed** (`ms`) is 330 for ranged champions and 340 for melee ones. A new champion gets one of the two.
 - `test/stats.js`, `test/mana.js`, `test/mana-online.js` and `test/target.js` check this. The details are in `people/Clug/CLAUDE.md`.
+
+## New from Clug, January 2
+
+- **Items are back:** 14 tier 1 parts (400 gold), 34 tier 2 items and 6 boots (1200), 58 tier 3 items (3000), 3 to start with (400, nothing is built from them) and 2 potions (50). The names are stand ins that say what they give. Every number is a slider under Items tier 1 to 3. `WORTH` in `items.js` says what a point of each stat is worth.
+- **Building:** `from: ['a', 'b']` in `items.js`, the same part twice is fine. Parts somebody owns come off the price, also parts of parts, and the new item takes their slots (`w.deal()` in `engine.js`). Parts can be owned more than once, everything else once. `boots: 1` means one pair each.
+- **Potions:** `stack: 5` lets that many share one slot, `u.packs` has how many, read it with `w.count(u, k)`. Nothing else stacks.
+- **Passives and actives** are in `EXTRAS`. Passives run in `wear()` (every step), `pained()` (hurt), `landed()` (basic attack hit) and `dealt()` (any damage). `u.eff` has the ones somebody owns, `u.tally` what the bag slot shows. Of two with the same one the stronger counts.
+- **In a kit:** a new way to slow, stun or push an enemy has to ask `warded(t)` (Spell shield). Heal with `heal()` or multiply by `takes(t)`. Something good for an ally that is not `heal`, `shield`, `zip`, `pep` or `bold` calls `aid(u, t)`. `w.hid(u)` also covers items that make somebody invisible, and `u.statue` cannot be targeted.
+- **New stats for items:** `hreg` and `breg` (% of base health and mana regen) and `msp` (% move speed). `plain: 1` on damage marks a basic attack of a minion, monster or tower.
+- **Shop:** one tier at a time. The strip at the bottom shows what an item is built from and goes into, and a right click keeps it there.
+- **Bots buy nothing yet:** no champion has a `plan`.
+- `test/build.js`, `tank.js`, `power.js`, `crit.js` and `support.js` check all of it. Tests that need an item which never changes use `test/stock/items.js`. Pictures of the parts come from `people/Clug/icons/items.js`. The details are in `people/Clug/CLAUDE.md`.
 
 ## Decided so far
 
