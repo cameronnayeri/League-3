@@ -1,6 +1,6 @@
 'use strict';
 /* How Crow's W, the flashbang, looks and sounds. What belongs in here is explained at the top of public/fx/crow-kit.js, its rules are in public/crow/w.js.
-   Yellow with dark ink, so it is not mistaken for her blue shots, after the flash clips Cameron picked. Everything but the thin line behind the ball is drawn: people/Cameron/drawn/crowflash.js,
+   Yellow, and dark smoke takes over from the light, after the flash clips Cameron picked. Everything but the thin line behind the ball is drawn: people/Cameron/drawn/crowflash.js,
    whose top says what each sheet is and which clip it follows. This file plays them at the right place and time. The whole screen never goes white.
    The same in every style. Drawing only, on the game's clock */
 (window.CrowFx ||= {}).w = env => {
@@ -8,11 +8,11 @@
   fx("Rook's flashbang", [
     ['cf.size', 'Size of the bang (1 is as wide as it stuns)', .88, .3, 2, .02, ' x'],
     ['cf.burn', 'The burnt spot stays', 1.3, 0, 5, .1, ' s'],
-    ['cf.dust', 'Dust and smoke (0 is off)', 1, 0, 1, 1, ''],
+    ['cf.dust', 'Dust (0 is off)', 1, 0, 1, 1, ''],
     ['cf.light', 'Light on the street and houses', 2.2, 0, 6, .1, ' x']
   ]);
   env.drawnFor('crow', ['crowwring', 'crowwburn'], { low: 1 });
-  env.drawnFor('crow', ['crowwball', 'crowwbang', 'crowwdust', 'crowwrise']);
+  env.drawnFor('crow', ['crowwball', 'crowwbang', 'crowwdust']);
   const LINE = D.palette('crow flashbang', { DEEP: '#ffa400', LIT: '#ffe02e', CORE: '#fffce2' });
   let on = [], tosses = [], lines = [], later = [];
   env.wipe.push(() => { on = []; tosses = []; lines = []; later = []; });
@@ -30,7 +30,7 @@
     wait(.04, () => show('crowwring', { x, y, z: 5, lie: 1, size }));
     /* whole for most of its time, then drawing by drawing fainter */
     if (soot > 0) wait(.08, () => show('crowwburn', { x, y, z: 5, lie: 1, size, pick: 1, at: () => { const t = env.NOW - from, d = t < soot * .6 ? 0 : Math.floor((t - soot * .6) / (soot * .4) * 8); return d > 7 ? false : { x, y, z: 5, d }; } }));
-    if (F('cf.dust')) { wait(.08, () => { show('crowwdust', { x, y, z: 5, big: 1, size }); show('crowwdust', { x, y, z: 5, near: 40, size }); }); wait(.2, () => show('crowwrise', { x, y, z: 6, size })); }
+    if (F('cf.dust')) wait(.08, () => show('crowwdust', { x, y, z: 5, size }));
   }
 
   /* the ball on its way, straight and flat */

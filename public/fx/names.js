@@ -387,5 +387,5 @@ B('R', [['Lush ropes', 'A ring of liquor runs out, ropes tie up every enemy near
   ['Lush poison', 'A heavy flood of liquor rolls out of her. It wells up round every enemy it reaches, hangs on them and drips into a puddle, for as long as the poison lasts.', p => { p.move('ult', .1); p.show('drunkr', { v: 'ring', r: p.kit.rSize, kind: 2 }); p.show('drunkpoison', { v: 'none', t: p.foe, d: 5 }); }, { far: 330, lasts: 6.5 }],
   ['Lush poison on the run', 'The same on somebody who walks away: the puddle gets small and they leave splats behind.', p => { p.show('drunkpoison', { v: 'none', t: p.foe, d: 4 }); p.at(.8, () => p.foeWalk(0, 700, 2.4)); }, { far: 200, lasts: 5 }]]); }
 /* ---------- Rook ---------- */
-rows('crow', 'W', [['Flashbang', 'A black ball with a yellow light goes off: a few uneven rays, a yellow star with ink behind it, pieces like crescents, a ring as wide as it stuns, then dust round a burnt spot.', p => p.cast('w'), { far: 260, lasts: 1.8, group: "Rook's flashbang" }]]);
+rows('crow', 'W', [['Flashbang', 'A black ball with a yellow light goes off: a few pale planks of light, a yellow ball cut by torn blades, then thick hoops that dark smoke eats up. The ring on the street is as wide as it stuns.', p => p.cast('w'), { far: 260, lasts: 1.8, group: "Rook's flashbang" }]]);
 return {}; };

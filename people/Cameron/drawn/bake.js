@@ -80,7 +80,7 @@ const FX = {
   crowpfire: { small: 22, big: 22, px: 2, far: 0, ways: [2], fps: 20, loop: { small: [3, 16], big: [3, 16] }, use: ['kit', 'smokey', 'crowgun'] }, crowpfume: { small: 22, big: 22, px: 1.3, far: 0, ways: [2], fps: 20, use: ['kit', 'smokey', 'crowgun'] },
   crowsfire: { small: 22, big: 22, px: 2, far: 0, ways: [2], fps: 20, loop: { small: [3, 16], big: [3, 16] }, use: ['kit', 'smokey', 'crowgun'] }, crowsfume: { small: 22, big: 22, px: 1.3, far: 0, ways: [2], fps: 20, use: ['kit', 'smokey', 'crowgun'] },
   /* her W, the flashbang (crowflash.js) */
-  ...Object.fromEntries(Object.entries({ crowwball: [4, 0, [0, 3], 1.4], crowwbang: [13], crowwring: [9], crowwburn: [8], crowwdust: [16, 16], crowwrise: [17] }).map(([k, [small, big = 0, loop, px = 1.2]]) => [k, { small, big, px, far: 0, ways: [2], ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'crowflash'] }])),
+  ...Object.fromEntries(Object.entries({ crowwball: [4, 0, [0, 3], 1.4], crowwbang: [16], crowwring: [8], crowwburn: [8], crowwdust: [14] }).map(([k, [small, big = 0, loop, px = 1.2]]) => [k, { small, big, px, far: 0, ways: [2], ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'studio/cres', 'studio/dust', 'crowflash'] }])),
   /* Jerry's new Q (jerryq.js) */
   ...Object.fromEntries(Object.entries({ jqoil: [12, [0, 11]], jqrest: [20, [0, 19]], jqhit: [10], jqlit: [10], jqfire: [8, [0, 7]], jqboom: [13] }).map(([k, [small, loop]]) => [k, { small, px: 1.2, far: 0, ways: [2], ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'smokey', 'jerryq'] }])),
   /* her R, the last bullet (crowlast.js) */
