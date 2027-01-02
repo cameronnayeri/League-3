@@ -9,12 +9,14 @@ const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, 
 
 /* ---------- numbers to tune ---------- */
 const RULES = {
-  startGold: 500, trickle: 2, firstWave: 20, trickleFrom: 30, waveEvery: 30, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, charmSlow: 50, ventEvery: 12, ventUp: 5, recall: 6, sight: 500, chase: 750,
-  settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, cost: 100, mregen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, hgUp: 50, hgT: 8, bounty: 300, crit: 200, tenMax: 60, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
+  startGold: 500, trickle: 2, firstWave: 20, trickleFrom: 30, waveEvery: 35, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, charmSlow: 50, ventEvery: 12, ventUp: 5, recall: 6, sight: 500, chase: 750,
+  settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, cost: 100, mregen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, hgUp: 50, hgT: 8, bounty: 300, crit: 200, clash: 150, tenMax: 60, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
   gold: { dist: 25, extra: 50, spread: 60, lead: 30, fly: 1, gap: .74, size: 80, keep: 50, near: 1.5, join: .4, claim: 1 } }; // gold: the catch mechanic. lead: how much of the way you run meanwhile is added
+/* A tower hits a minion for its plain damage (see building()), so the health here decides how a last hit under a tower feels: two shots and
+   one basic attack for a melee minion, one shot and one or two for a caster. Towers get 5% of their damage more every 90 s, so grow is 5% of hp */
 const MINION = {
-  melee: { hp: 480, ad: 12, range: 60, as: 1.1, r: 40, ms: 325, gold: 21, xp: 60, grow: 20 }, caster: { hp: 300, ad: 23, range: 500, as: .667, r: 36, ms: 325, gold: 14, xp: 30, grow: 12, shot: 900 },
-  cannon: { hp: 900, ad: 40, range: 300, as: .9, r: 52, ms: 325, gold: 60, xp: 90, grow: 50, shot: 1100 }, super: { hp: 1600, ad: 180, range: 120, as: .8, r: 60, ms: 325, gold: 60, xp: 95, grow: 90 } };
+  melee: { hp: 405, ad: 12, range: 60, as: 1.1, r: 40, ms: 325, gold: 24, xp: 70, grow: 20 }, caster: { hp: 245, ad: 23, range: 500, as: .667, r: 36, ms: 325, gold: 16, xp: 35, grow: 12, shot: 900 },
+  cannon: { hp: 900, ad: 40, range: 300, as: .9, r: 52, ms: 325, gold: 70, xp: 105, grow: 45, shot: 1100 }, super: { hp: 1600, ad: 180, range: 120, as: .8, r: 60, ms: 325, gold: 70, xp: 110, grow: 80 } };
 const MONSTER = {
   wolf: { name: 'Wolf', hp: 720, ad: 22, range: 80, as: .7, r: 58, ms: 390, gold: 52, xp: 80, tall: 80 }, pup: { name: 'Pup', hp: 260, ad: 8, range: 60, as: .8, r: 38, ms: 400, gold: 14, xp: 22, tall: 50 },
   stone: { name: 'Stone', hp: 420, ad: 13, range: 70, as: .6, r: 48, ms: 340, gold: 27, xp: 42, tall: 70 },
@@ -22,7 +24,8 @@ const MONSTER = {
   dragon: { name: 'Dragon', hp: 4000, ad: 82, range: 250, as: .5, r: 130, ms: 300, gold: 200, xp: 260, tall: 190, boss: 1 }, baron: { name: 'Baron', hp: 9000, ad: 170, range: 420, as: .6, r: 170, ms: 0, gold: 560, xp: 600, tall: 320, boss: 1 } };
 const CAMP = { wolves: { of: ['wolf', 'pup', 'pup'], first: 25, again: 90 }, stones: { of: ['stone', 'stone', 'stone'], first: 25, again: 90 }, ember: { of: ['ember'], first: 35, again: 180 }, flow: { of: ['flow'], first: 35, again: 180 },
   dragon: { of: ['dragon'], first: 120, again: 240 }, pit: { of: ['dragon'], first: 120, again: 240 }, baron: { of: ['baron'], first: 360, again: 360 } };
-const BUILDING = { tower: { name: 'Tower', hp: 2400, ad: 165, range: 600, as: .83, r: 88, gold: 250 }, inhib: { name: 'Inhibitor tower', hp: 2800, ad: 190, range: 600, as: .83, r: 100, gold: 200 }, nexus: { name: 'Nexus', hp: 4000, ad: 0, range: 0, as: 1, r: 150, gold: 0 } };
+const BUILDING = { tower: { name: 'Tower', hp: 4200, ad: 180, range: 600, as: .83, r: 88, gold: 250 }, inhib: { name: 'Inhibitor tower', hp: 7000, ad: 180, range: 600, as: .83, r: 100, gold: 200 },
+  guard: { name: 'Nexus tower', hp: 7000, ad: 180, range: 600, as: .83, r: 88, gold: 250 }, nexus: { name: 'Nexus', hp: 7000, ad: 0, range: 0, as: 1, r: 150, gold: 0 } };
 const at = (a, r) => a[clamp(r, 1, a.length) - 1];
 const CHAMPS = CAST.champs;
 const BLINK = { cd: 240, len: 400 };
@@ -54,7 +57,7 @@ const maxRank = k => (k === 'r' ? 3 : 5);
 const TUNE = new Map();
 const tune = (id, group, name, min, max, step, unit = '') => TUNE.set(id, { id, group, name, min, max, step, unit });
 
-for (const [k, n] of [['tower', 'Tower'], ['inhib', 'Inhibitor tower']]) {
+for (const [k, n] of [['tower', 'Tower'], ['inhib', 'Inhibitor tower'], ['guard', 'Nexus tower']]) {
   const B = 'BUILDING.' + k;
   tune(B + '.range', 'Towers', n + ' range', 200, 2000, 10, ' units');
   tune(B + '.ad', 'Towers', n + ' damage', 0, 800, 5);
@@ -71,13 +74,14 @@ tune('BUILDING.nexus.hp', 'Towers', 'Nexus health', 100, 20000, 100);
 tune('rules.firstWave', 'Minions', 'First wave after', 0, 120, 1, ' s');
 tune('rules.waveEvery', 'Minions', 'Wave every', 5, 120, 1, ' s');
 tune('rules.cannonEvery', 'Minions', 'Cannon every', 1, 10, 1, ' waves');
+tune('rules.clash', 'Minions', 'Damage to each other', 10, 500, 5, '%');
 tune('rules.grow', 'Minions', 'Growth over time', 0, 500, 10, '%');
 tune('rules.sight', 'Minions', 'Notice enemies within', 100, 1500, 25, ' units');
 tune('rules.chase', 'Minions', 'Chase up to', 100, 2500, 25, ' units');
 
 for (const [k, n] of [['melee', 'Melee'], ['caster', 'Caster'], ['cannon', 'Cannon'], ['super', 'Super']]) {
   const B = 'MINION.' + k;
-  tune(B + '.hp', 'Minions', n + ' health', 10, 6000, 10);
+  tune(B + '.hp', 'Minions', n + ' health', 10, 6000, 5);
   tune(B + '.ad', 'Minions', n + ' damage', 0, 500, 1);
   tune(B + '.ms', 'Minions', n + ' speed', 100, 900, 5);
   tune(B + '.range', 'Minions', n + ' range', 40, 1200, 10, ' units');
@@ -1204,11 +1208,11 @@ function World(mapSettings, opt = {}) {
 
   function build() {
     for (const t of M.towers) {
-      const b = BUILDING[t.kind];
+      const b = BUILDING[t.guard ? 'guard' : t.kind];
       const u = unit({
         kind: 'building',
         type: t.kind,
-        name: t.guard ? 'Nexus tower' : b.name,
+        name: b.name,
         team: t.team,
         x: t.x,
         y: t.y,
@@ -4213,7 +4217,7 @@ function World(mapSettings, opt = {}) {
           const side = (i % 2 ? 1 : -1) * 42;
           const front = 260 + (kinds.length - 1 - i) * 65; // the last one still stands clear of the nexus
           const q = nearFree(n, a.x + gx * front - gy * side, a.y + gy * front + gx * side);
-          const up = Math.floor(w.t / 90);
+          const up = w.t / 90;
           unit({
             kind: 'minion',
             type,
@@ -4412,7 +4416,7 @@ function World(mapSettings, opt = {}) {
     u.atk = 1 / u.as - s.d;
     u.miss = 0;
     const bar = w.team[u.team].baron > 0 ? 1.5 : 1;
-    const n0 = u.ad * bar * (s.t0.kind === 'champ' ? .7 : s.t0.kind === 'building' ? .75 : 1);
+    const n0 = u.ad * bar * (s.t0.kind === 'champ' ? .7 : s.t0.kind === 'building' ? .75 : rules.clash / 100);
     if (u.k.shot) {
       w.shots.push({
         k: 'minion',
@@ -4555,10 +4559,8 @@ function World(mapSettings, opt = {}) {
     if (u.tgt && u.atk <= 0) {
       const t = u.tgt;
       u.atk = 1 / u.as;
-      const n0 =
-        t.kind === 'champ'
-          ? u.ad * (1 + (rules.heat / 100) * Math.min(3, u.heat++)) * (1 + w.t / 1800)
-          : t.max * ({ melee: .45, caster: .7, cannon: .15, super: .08 }[t.type] || .3) + 5;
+      /* the same damage for everybody. What a minion has left after it comes from its health */
+      const n0 = u.ad * (1 + w.t / 1800) * (t.kind === 'champ' ? 1 + (rules.heat / 100) * Math.min(3, u.heat++) : 1);
       w.shots.push({
         k: 'tower',
         by: u,
@@ -4568,7 +4570,7 @@ function World(mapSettings, opt = {}) {
         z: 330,
         f: t,
         v: 1300,
-        n: n0 * (t.kind === 'champ' ? 1 : 1),
+        n: n0,
         pure: t.kind !== 'champ'
       });
       emit('tshot', { t: u, at: t });
@@ -5449,7 +5451,7 @@ function World(mapSettings, opt = {}) {
 
     if (kind === 'BUILDING' || kind === 'MINION' || kind === 'MONSTER') {
       for (const u of w.units) {
-        if (u.kind === kind.toLowerCase() && u.type === type) {
+        if (u.kind === kind.toLowerCase() && (u.guard ? 'guard' : u.type) === type) {
           if (k === 'hp') {
             const f = u.hp / u.max;
             u.max = Math.max(1, Math.round(u.max * ratio));
@@ -5518,7 +5520,7 @@ function World(mapSettings, opt = {}) {
     if (!sameT) {
       const bs = w.units.filter(u => u.kind === 'building');
       const alike =
-        bs.length === M.towers.length && M.towers.every((t, i) => t.kind === bs[i].type && t.team === bs[i].team);
+        bs.length === M.towers.length && M.towers.every((t, i) => t.kind === bs[i].type && t.team === bs[i].team && !!t.guard === bs[i].guard);
       if (alike) {
         M.towers.forEach((t, i) => {
           const u = bs[i];

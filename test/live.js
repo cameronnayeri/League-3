@@ -25,7 +25,7 @@ const ids=w.ids();[r1,t1]=T(()=>w.remap({...w.doc,lane:900,seed:99,edits:[]}));o
 
   for (let i = 0; i < 60 * 20; i++) w.tick();
 
-  const tw = w.units.find(q => q.type === 'tower');
+  const tw = w.units.find(q => q.type === 'tower' && !q.guard);
   w.set('BUILDING.tower.range', 1200);
   w.set('BUILDING.tower.hp', 4800);
   ok('tower range and health change live', tw.range === 1200 && tw.max === 4800 && Math.abs(tw.hp - 4800) < 1);
