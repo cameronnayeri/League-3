@@ -35,7 +35,7 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', mp3: 'audio/mpeg', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'holds.js', 'bots.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'keys.js', 'clicks.js', 'pings.js', 'target.js', 'aims.js', 'hpbars.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'held.js', 'hold-page.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'music.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'holds.js', 'bots.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'keys.js', 'clicks.js', 'pings.js', 'target.js', 'shop.js', 'recap.js', 'aims.js', 'hpbars.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'held.js', 'hold-page.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'music.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
@@ -602,13 +602,19 @@ function feed(r, p, evs) {
           c.score.caught,
           c.score.missed,
           Math.round(c.score.earned),
-          r.all.get(c.pid) && r.all.get(c.pid).ping
+          r.all.get(c.pid) && r.all.get(c.pid).ping,
+          c.score.assists
         ])
     });
     if (st !== p.st) {
       p.st = st;
       m.st = JSON.parse(st);
     }
+  }
+
+  if (w.over && p.recap !== w) {
+    p.recap = w; // once, for the screen after the match
+    m.rc = w.recap();
   }
 
   /* enemy ult cooldowns, only for a team with a Tarot. A message of its own, so the seconds do not send all the scores again */

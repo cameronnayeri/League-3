@@ -336,6 +336,9 @@ function Match(go, settings, send) {
 
     if ('ul' in m) M.ults = m.ul;
 
+    /* the match is over: everything for the recap, with you on team 0 */
+    if (m.rc) M.recap = { ...m.rc, you: go.you, win: side(m.rc.win), team: flip ? [m.rc.team[1], m.rc.team[0]] : m.rc.team, all: m.rc.all.map(q => ({ ...q, team: side(q.team) })) };
+
     if (m.st) {
       Object.assign(w.opt, m.st.opt);
       w.bare[0] = !!m.st.bare;
@@ -360,12 +363,13 @@ function Match(go, settings, send) {
         caught: q[8],
         missed: q[9],
         earned: q[10],
-        ping: q[11]
+        ping: q[11],
+        assists: q[12]
       }));
       if (M.me) {
         const q = M.score.find(v => v.id === go.you);
         if (q) {
-          Object.assign(M.me.score, { kills: q.kills, deaths: q.deaths, caught: q.caught, missed: q.missed, earned: q.earned, minions: q.minions });
+          Object.assign(M.me.score, { kills: q.kills, deaths: q.deaths, assists: q.assists, caught: q.caught, missed: q.missed, earned: q.earned, minions: q.minions });
         }
       }
     }

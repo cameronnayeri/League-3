@@ -11,7 +11,7 @@ const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, 
 const RULES = {
   startGold: 500, trickle: 2, firstWave: 20, trickleFrom: 30, waveEvery: 30, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, charmSlow: 50, ventEvery: 12, ventUp: 5, recall: 6, sight: 500, chase: 750,
   settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, cost: 100, mregen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, hgUp: 50, hgT: 8, bounty: 300, crit: 200, tenMax: 60, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
-  gold: { dist: 25, extra: 50, spread: 60, lead: 30, fly: 1, gap: .74, size: 80, keep: 50, near: 1.5, join: .4 } }; // gold: the catch mechanic. lead: how much of the way you run meanwhile is added
+  gold: { dist: 25, extra: 50, spread: 60, lead: 30, fly: 1, gap: .74, size: 80, keep: 50, near: 1.5, join: .4, claim: 1 } }; // gold: the catch mechanic. lead: how much of the way you run meanwhile is added
 const MINION = {
   melee: { hp: 480, ad: 12, range: 60, as: 1.1, r: 40, ms: 325, gold: 21, xp: 60, grow: 20 }, caster: { hp: 300, ad: 23, range: 500, as: .667, r: 36, ms: 325, gold: 14, xp: 30, grow: 12, shot: 900 },
   cannon: { hp: 900, ad: 40, range: 300, as: .9, r: 52, ms: 325, gold: 60, xp: 90, grow: 50, shot: 1100 }, super: { hp: 1600, ad: 180, range: 120, as: .8, r: 60, ms: 325, gold: 60, xp: 95, grow: 90 } };
@@ -85,7 +85,7 @@ for (const [k, n] of [['melee', 'Melee'], ['caster', 'Caster'], ['cannon', 'Cann
   tune(B + '.xp', 'Minions', n + ' experience', 0, 500, 1);
 }
 tune('rules.startGold', 'Gold and levels', 'Starting gold', 0, 5000, 50); tune('rules.trickle', 'Gold and levels', 'Gold a second', 0, 50, .5); tune('rules.move', 'All champions', 'Move speed of everyone', 20, 300, 1, '%'); tune('rules.crit', 'All champions', 'Crit damage', 100, 500, 5, '%'); tune('rules.tenMax', 'All champions', 'Most tenacity', 0, 95, 5, '%'); tune('rules.bounty', 'Gold and levels', 'Gold for a kill', 0, 1500, 10); tune('rules.xp', 'Gold and levels', 'Experience', 0, 1000, 10, '%'); tune('rules.xpRange', 'Gold and levels', 'Experience range', 300, 4000, 50, ' units');
-tune('rules.gold.dist', 'Gold catch', 'Lands this far away', 0, 800, 5, ' units'); tune('rules.gold.extra', 'Gold catch', 'Plus up to', 0, 600, 5, ' units'); tune('rules.gold.lead', 'Gold catch', 'Further ahead when you run', 0, 100, 5, '%'); tune('rules.gold.spread', 'Gold catch', 'Spread ahead of you', 0, 180, 5, ' degrees'); tune('rules.gold.fly', 'Gold catch', 'Time in the air', .2, 5, .05, ' s'); tune('rules.gold.size', 'Gold catch', 'Circle size', 30, 400, 5, ' units'); tune('rules.gold.keep', 'Gold catch', 'Kept without a catch', 0, 100, 5, '%'); tune('rules.gold.gap', 'Gold catch', 'Gap between landings', 0, 2, .02, ' s'); tune('rules.gold.near', 'Gold catch', 'Coin range, times your attack range', .5, 6, .1, ' x'); tune('rules.gold.join', 'Gold catch', 'Joins a coin still flying this long (0 is never)', 0, 2, .05, ' s');
+tune('rules.gold.dist', 'Gold catch', 'Lands this far away', 0, 800, 5, ' units'); tune('rules.gold.extra', 'Gold catch', 'Plus up to', 0, 600, 5, ' units'); tune('rules.gold.lead', 'Gold catch', 'Further ahead when you run', 0, 100, 5, '%'); tune('rules.gold.spread', 'Gold catch', 'Spread ahead of you', 0, 180, 5, ' degrees'); tune('rules.gold.fly', 'Gold catch', 'Time in the air', .2, 5, .05, ' s'); tune('rules.gold.size', 'Gold catch', 'Circle size', 30, 400, 5, ' units'); tune('rules.gold.keep', 'Gold catch', 'Kept without a catch', 0, 100, 5, '%'); tune('rules.gold.gap', 'Gold catch', 'Gap between landings', 0, 2, .02, ' s'); tune('rules.gold.near', 'Gold catch', 'Coin range, times your attack range', .5, 6, .1, ' x'); tune('rules.gold.claim', 'Gold catch', 'In a shared lane only for who attacked it (1 is on)', 0, 1, 1); tune('rules.gold.join', 'Gold catch', 'Joins a coin still flying this long (0 is never)', 0, 2, .05, ' s');
 tune('rules.settle', 'All champions', 'Wait to attack after a spell', 0, 1, .01, ' s'); tune('rules.hurt', 'All champions', 'Body size that shots can hit', 20, 200, 5, '%'); tune('rules.ghost', 'All champions', 'Walk through units (1 is on)', 0, 1, 1); tune('rules.charmSlow', 'All champions', 'Charm slows by', 0, 100, 5, '%'); tune('rules.auto', 'All champions', 'Auto attack when standing still (1 is on)', 0, 1, 1); tune('rules.spell', 'All champions', 'Ability damage', 0, 500, 5, '%'); tune('rules.cool', 'All champions', 'Cooldowns', 0, 300, 5, '%'); tune('rules.regen', 'All champions', 'Healing over time', 0, 2000, 10, '%'); tune('rules.cost', 'All champions', 'Mana costs (0 is free)', 0, 300, 5, '%'); tune('rules.mregen', 'All champions', 'Mana over time', 0, 2000, 10, '%'); tune('rules.calm', 'All champions', 'Fountain and training healing waits after damage', 0, 15, .5, ' s'); tune('rules.respawn', 'All champions', 'Respawn time', 0, 60, 1, ' s'); tune('rules.respawnLv', 'All champions', 'Respawn added per level', 0, 10, .1, ' s'); tune('rules.hgUp', 'All champions', 'Homeguard: speed when leaving the fountain', 0, 200, 5, '%'); tune('rules.hgT', 'All champions', 'Homeguard: fades over', 0, 30, .5, ' s'); tune('rules.recall', 'All champions', 'Recall time', .5, 20, .5, ' s'); tune('SIGHTS.champ', 'All champions', 'Champion sight', 200, 4000, 50, ' units'); tune('SIGHTS.minion', 'All champions', 'Minion sight', 200, 3000, 50, ' units');
 tune('TRINKET.dur', 'Trinket', 'Shows the place for', .5, 60, .5, ' s'); tune('TRINKET.size', 'Trinket', 'Circle size', 100, 1500, 25, ' units'); tune('TRINKET.range', 'Trinket', 'Range', 100, 4000, 25, ' units'); tune('TRINKET.cd', 'Trinket', 'Cooldown', 1, 300, 1, ' s'); tune('TRINKET.show', 'Trinket', 'Enemies it catches stay revealed for', 0, 20, .5, ' s');
 { const G = 'Summoner spells', T = (id, n, a, b, st, u) => tune(id, G, n, a, b, st, u), S = (k, f, n, a, b, st, u) => T(`SPELLS.${k}.${f}`, n, a, b, st, u);
@@ -1315,7 +1315,7 @@ function World(mapSettings, opt = {}) {
       marks: null,
       sz: 1,
       dummy: !!o.dummy,
-      score: { kills: 0, deaths: 0, caught: 0, missed: 0, minions: 0, monsters: 0, earned: 0 },
+      score: { kills: 0, deaths: 0, assists: 0, dmg: 0, taken: 0, healed: 0, caught: 0, missed: 0, minions: 0, monsters: 0, earned: 0 },
       lastLand: 0,
       respawn: 0
     });
@@ -1546,10 +1546,18 @@ function World(mapSettings, opt = {}) {
   const stealOf = (src, o) => (o.basic || o.leech ? 1 : o.steal && src.def.steals ? (src.def.steals[o.steal] || 0) / 100 : 0);
   /* a heal or shield of this size, cast by that champion: their heal and shield power makes it bigger */
   const boon = (by, v) => v * (1 + ((by && by.hsp) || 0) / 100);
+  /* for the recap: v is health given back, or damage a shield stopped. Helping somebody else also counts for an assist */
+  const helped = (by, t, v) => {
+    if (CL || !(v > 0) || !by || !by.score || t.kind !== 'champ') return;
+    by.score.healed += v;
+    if (by !== t) (t.helpedBy = t.helpedBy || new Map()).set(by, w.t);
+  };
   /* health from a heal, not from regen: what is too much becomes a shield with Overflow */
-  const gain = (t, v) => {
+  const gain = (t, v, by = t) => {
     const over = t.hp + v - t.max;
+    const was = t.hp;
     t.hp = Math.min(t.max, t.hp + v);
+    helped(by, t, t.hp - was);
     const X = t.eff && t.eff.brim;
     if (CL || !X || !(over > 0)) return;
     let q = t.shields.find(q => q.brim);
@@ -1572,7 +1580,7 @@ function World(mapSettings, opt = {}) {
     aid(by, t);
     v = boon(by, v) * takes(t);
     const was = t.hp;
-    gain(t, v);
+    gain(t, v, by);
     if (t.hp - was >= 3) emit('mend', { u: t, n: t.hp - was });
   };
   /* how much of a heal reaches them, 1 is all of it. Every heal goes through this */
@@ -1638,6 +1646,7 @@ function World(mapSettings, opt = {}) {
       return 0;
     }
 
+    let stopped = 0; // by shields
     let met = 0; // what reached them, before any shield: that is damage dealt for the items of whoever did it
     let crit = 0;
     if (src && src.crit > 0 && t.kind !== 'building' && o.basic && Math.random() * 100 < src.crit) {
@@ -1701,7 +1710,9 @@ function World(mapSettings, opt = {}) {
         emit('perk', { u: t, s: mag ? 'Magic shield' : 'Shield' });
       }
       if (d > 0 && src && src.kind === 'champ') met = d;
+      const all = d;
       if (d > 0 && t.shields.length) d = absorb(t, d, src, magic);
+      stopped = all - d;
       if (t.eff.trade && d > 0) t.mana = Math.min(t.manaMax, t.mana + (Math.min(d, t.hp) * t.eff.trade.mana) / 100);
     } else met = d = !o.pure && isMagic(src, o) ? finish(src, t, d, 0) : d;
 
@@ -1712,6 +1723,12 @@ function World(mapSettings, opt = {}) {
     }
     /* Collect: what would leave them nearly dead kills them */
     if (d > 0 && t.kind === 'champ' && src && src.eff && src.eff.collect && !o.shared && !o.spare && t.hp > d && t.hp - d < (t.max * src.eff.collect.below) / 100) d = t.hp;
+    /* for the recap: what it really took, with what shields stopped, and nothing past the last bit of health */
+    if (t.kind === 'champ' && !t.dummy) {
+      const real = stopped + Math.max(0, Math.min(d, t.hp));
+      t.score.taken += real;
+      if (src && src.kind === 'champ' && src.team !== t.team) src.score.dmg += real;
+    }
     t.hp -= d;
     t.hit = 0;
     if (src && src.kind === 'champ') {
@@ -1801,11 +1818,12 @@ function World(mapSettings, opt = {}) {
   const sumShield = u => {
     u.shield = u.shields.reduce((a, q) => a + q.n, 0);
   };
-  const guard = (u, v, s, own = 0, magic = 0) => {
+  const guard = (u, v, s, own = 0, magic = 0, by = u) => {
     if (CL || u.dead || !(v > 0) || !(s > 0)) return;
     if (u.eff && u.eff.lush) v *= 1 + u.eff.lush.up / 100;
     if (u.poison) v *= 1 - u.poison.by;
-    u.shields.push({ n: v, left: s, own, magic });
+    u.shields.push({ n: v, left: s, own, magic, ...(by !== u ? { by } : {}) });
+    if (by !== u) (u.helpedBy = u.helpedBy || new Map()).set(by, w.t);
     sumShield(u);
   };
   /* damage goes into the shield that ends soonest, then the next. Gives back what is left for the health */
@@ -1815,6 +1833,7 @@ function World(mapSettings, opt = {}) {
       if (q.magic && !magic) continue;
       const s = Math.min(d, q.n);
       q.n -= s;
+      helped(q.by || t, t, s);
       d -= s;
       if (q.n <= 1e-6) {
         q.n = 0;
@@ -2088,7 +2107,7 @@ function World(mapSettings, opt = {}) {
     if (x === 'rally') {
       for (const q of w.champs) {
         if (q.team === u.team && !q.dead && dist(q, u) <= X.reach + q.r) {
-          guard(q, boon(u, X.n + X.lv * (u.level - 1)), X.dur);
+          guard(q, boon(u, X.n + X.lv * (u.level - 1)), X.dur, 0, 0, u);
           aid(u, q);
         }
       }
@@ -2261,6 +2280,13 @@ function World(mapSettings, opt = {}) {
       emit('loot', { u: last, t, g, x: t.x, y: t.y, m: 1 });
     }
 
+    /* a shared lane, so somebody of the same team is around too: one minion pays one of them. A last hit is all there is, without one
+       the coin is for whoever aimed a basic attack at it last, and nobody gets it when nobody did. So a support who leaves
+       the wave alone takes nothing from the carry. Abilities claim nothing */
+    if (rules.gold.claim && t.kind === 'minion' && near.length > 1) {
+      if (!last && near.includes(t.claim)) toss(t.claim, t, k.gold, k);
+      return;
+    }
     for (const c of pay) if (c !== last) toss(c, t, k.gold * (pay.length > 1 ? .7 : 1), k);
   }
   /* Rebirth: on the ground like a dead body (u.rise, seconds left), and up again at the end of it, see champ(). Nobody gets a kill */
@@ -2381,7 +2407,12 @@ function World(mapSettings, opt = {}) {
         if (q.eff.siege) q.siege = 1;
         insight(q);
       }
-      t.hurtBy = null;
+      /* an assist on the scoreboard, also for whoever died meanwhile and for whoever healed or shielded the killer */
+      if (!CL && !t.dummy) {
+        const lately = (m, q) => !!m && w.t - m.get(q) <= 10;
+        for (const q of w.champs) if (q !== killer && q.team !== t.team && (lately(t.hurtBy, q) || (killer && lately(killer.helpedBy, q)))) q.score.assists++;
+      }
+      t.hurtBy = t.helpedBy = null;
       if (killer) {
         killer.score.kills++;
         w.team[killer.team].kills++;
@@ -2931,7 +2962,7 @@ function World(mapSettings, opt = {}) {
         if (CL || q.dead) continue;
         aid(u, q);
         const was = q.hp;
-        gain(q, v * takes(q));
+        gain(q, v * takes(q), u);
         if (q.hp - was >= 1) emit('mend', { u: q, n: q.hp - was });
       }
       return;
@@ -3591,6 +3622,7 @@ function World(mapSettings, opt = {}) {
     if (s.t < s.d - 1e-9) return;
     u.wind = null;
     u.atk = Math.max(0, 1 / rate(u) - s.t);
+    if (t.kind === 'minion') t.claim = u; // its coin is theirs in a shared lane, see shareOut()
     const H = hook(u);
     if (H.fire) {
       shows(u, t);
@@ -3874,7 +3906,7 @@ function World(mapSettings, opt = {}) {
       pals: (u, x, y, r) =>
         w.champs.filter(q => q.team === u.team && !q.dead && Math.hypot(q.x - x, q.y - y) < r + q.r),
       /* v of shield for s seconds, beside any other. by: who casts it, for their heal and shield power. Without it, t themselves */
-      shield: (t, v, s, by = t) => (aid(by, t), guard(t, boon(by, v), s)),
+      shield: (t, v, s, by = t) => (aid(by, t), guard(t, boon(by, v), s, 0, 0, by)),
       aid, // aid(u, t): u did something good to t that is no heal, shield, zip(), pep() or bold()
       /* the same, and it tells the kit when damage breaks it: broke(u, src). Not when it runs out */
       ward: (u, v, s) => guard(u, boon(u, v), s, 1),
@@ -5026,6 +5058,19 @@ function World(mapSettings, opt = {}) {
     return u;
   };
   /* someone leaves the match for good */
+  /* what the recap after a match shows, a line for everybody. Only sent once it is over: it has the items of both teams */
+  w.recap = () => ({
+    t: w.t,
+    win: w.over ? w.over.win : -1,
+    team: w.team.map(q => ({ towers: q.towers, dragons: q.dragons, kills: q.kills })),
+    all: w.champs
+      .filter(c => !c.dummy)
+      .map(c => {
+        const s = {};
+        for (const k in c.score) s[k] = Math.round(c.score[k]);
+        return { id: c.id, name: c.name, key: c.key, team: c.team, level: c.level, items: c.items.slice(), packs: { ...c.packs }, ...s };
+      })
+  });
   w.leave = u => {
     w.units = w.units.filter(q => q !== u);
     w.champs = w.champs.filter(q => q !== u);
@@ -5325,6 +5370,8 @@ function World(mapSettings, opt = {}) {
     /* for the tests: a shield, and damage with nobody behind it that armor does not change */
     shield: (u, v, s) => guard(u, v, s),
     hurt: (u, v) => damage(null, u, v, { pure: 1 }),
+    hit: (by, u, v) => damage(by, u, v, { pure: 1 }),
+    mend: (u, v, by) => mend(u, v, by),
     gold(u, g) {
       give(u, g);
     },

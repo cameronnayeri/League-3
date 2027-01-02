@@ -17,6 +17,11 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - The number goes up by itself. Never edit `public/patch/Cameron.json` by hand and never push with plain `git push`, or the number stays behind. If somebody else pushed first, the tool takes the next number, so there is nothing to merge.
 - Pushes with only notes, tests or tools get no number, because the game does not change.
 
+## The shop
+
+- `public/shop.js` is the whole shop window. Recommended comes from `plan` in `champs.js`, what bots buy. The tabs are the tiers of `SHELVES` in `items.js`. `gives()` and `perks()` in it also make the card over the item slots.
+- Item names are placeholders: League's own where an item does much the same, plain ones where nothing matches. Only `name` in `items.js` changed, the keys stay.
+
 ## Snorkel's mark and net
 
 - `snQ` (mark of the first Q) and `snE` (net) sit on the target: `{ by: her id, t: seconds left }`. The engine lets them run out, `net.js` sends them, `fx/soaked.js` draws them: the mark is water racing round the body (`marked()`), the second Q bursts it (`popped()`), the net is the yellow sight. The big attack is a lance of water (`lance()`, `broke()` when it hits), the third shot of R a torpedo with rings (`torpedo()`, `struck()` from `pr3hit`). The jets `ab` and `r` are only the light behind them. The water shapes come from `env.water` in `fx/nets.js`: any effect can draw with it at no extra cost. `spikes()` and `ring()` are on `env.water` too. Sliders: Snorkel: Q mark, Snorkel: big netted attack, Snorkel: R sniper shot. `test/snorkel.js` checks it and prints the combo damage by level.
@@ -129,6 +134,8 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
+Shop: Cameron tries the new shop (P) and says what should be different. The item names are placeholders.
+Recap after a match: Cameron looks at it after the next finished match and says what is missing.
 Changing keys: Cameron tries it (Controls in the menu) and says if swapping a key that is taken feels right.
 Suggested ability to level: Cameron looks at the gold plus in the bar and says if an order is wrong. The orders are Claude's picks.
 Bot champions: Cameron tries picking them in the lobby.
@@ -138,6 +145,8 @@ Trinket: Cameron tries it (key 4) and says if the circle, its size, reach and co
 Rook with only a revolver: Cameron compares her with the Rook who has the repeater (Weapon, under the champion). The gun is the third revolver model, not picked yet, and her reload still sounds like the repeater's.
 
 Crow: Cameron looks at her new shot (flash, bullet, hit, smoke, shells). Cameron places the repeater in her hands in `/hold`. The crow on her hat and her abilities are still to come.
+
+Shared lane coins: Cameron tries them with a carry and a support and says if a support last hitting by accident is a problem, and what a support should earn instead.
 
 Coins: Cameron looks at the new flying coins (kills, last hits, dragon, the catch coin, a win) and says which numbers to change.
 
@@ -416,6 +425,10 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - Every effect has to read when it is cast in any direction. Cast toward, in the style test, shows all eight.
 - **Every ability in style 2 and 5:** the rules, the reference pictures and how to add one are in `people/Cameron/PARTICLES.md`. The switch (Current, Style 2, Style 5) is in the testing tools under Practice and in the Workshop. `public/fx/paints.js` has the drawing tools, `public/fx/restyle.js` the switch and all hooks, `public/fx/<champion>-cel.js` and `-laser.js` the drawings. `node tools/look.js` makes pictures of any effect in any look and direction.
 
+## Coins in a shared lane
+
+- `shareOut()` in `engine.js`: shared means a second living teammate within the experience range of the minion. `t.claim` on a minion is who aimed a basic attack at it last, set in `swing()` when the attack leaves. `rules.gold.claim` (Gold catch in Numbers) at 0 brings back a coin for each. Checked by `npm test coins`.
+
 ## Minions
 
 - They follow League's rules, written above `spawnWave()` in `engine.js`: `hunt()` picks who they go for, `column()` keeps them in their lane, `around1()` leads them around towers, `stride()` gets them loose when they are stuck. `test/minions.js` plays matches on every map and counts who stands still and who walks past a tower.
@@ -436,9 +449,19 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - `mid` on a lane shape makes it that much wider in the middle of the map (`wideAt()` in `mapgen.js`, `wide` on a path has the width at each point). The bottom lane has 220.
 - The fountain is found by `loadMap()` in `engine.js`: up to 1260 units behind the nexus, as far as there is room. Only the fountain heals, within `padR` (720 in a round fountain of its own, else 620).
 
+## The recap after a match
+
+- `public/recap.js` shows it 3.5 s after the nexus falls, on top of the menu: kills, deaths and assists, damage to champions, damage taken, healing, minions, gold and items. See the recap under Victory or Defeat opens it again until the next match.
+- Counted in `u.score` in the engine (`dmg`, `taken`, `healed`, `assists`), listed by `w.recap()`, sent once by the server as `rc` when the match is over, because it has the enemy's items. A heal has to go through `gain()` or `mend()` with who gave it, a shield through `guard()`, or it does not count.
+- Assists count for anybody who hurt them in the last 10 s, or healed or shielded the killer. They are on the scoreboard (O) too. Check with `npm test recap`.
+
 ## Log
 
 - 2027-01-02: Pings for your team: G, V or Alt and left click, on the street and on the small map, with a wheel while you hold it. Silent for now
+- 2027-01-02: The shop looks and works more like League: Recommended, Basic, Epic and Legendary tabs, a box to find an item, buttons for each stat, and the tree of parts on the right. A click picks an item, a right click or double click buys it. Every item has a name now, League's own where it does much the same. The item slots are bigger, and pointing at one shows all it does
+- 2027-01-02: Coins in a shared lane: attack a minion and its coin is yours. With a teammate around, a minion nobody last hits pays only whoever aimed a basic attack at it last, in full, and nobody when nobody did. Abilities claim nothing. Last hits still pay the hitter at once, and then there is no coin for the other one. Alone in a lane nothing changed
+- 2027-01-02: A recap comes up after every match, with everybody's kills, assists, damage, damage taken, healing, minions, gold and items. The scoreboard (O) counts assists now
+- 2027-01-02: Drinking a health potion has its own sound, Cameron's pick from the board: one small quiet glug and a warm note (`sip` in `sound.js`, pack `assets/potion.sfx`). Mana potions and other items keep the old one
 - 2027-01-02: Everything from main is in this branch: Clug's items built from parts, mana, magic damage, the target frame, Tarot's new kit and bots that shop. The HP bars show mana, Rook and Jerry's new kit cost mana. Music, chromas, style 5 and style 2 for Tarot and Teleport stay. Tarot's Chariot, Tower and Hanged Man have no style 2 drawing yet
 - 2027-01-02: A basic attack on a monster no longer shows you to the other team. Attacking the dragon, baron or a camp did, for a second each time, on the street and on the small map, from any distance. Attacking a champion, a tower or from smoke still does (`shows()` in `engine.js`, `test/hidden.js`)
 - 2027-01-02: Every key can be changed under Controls, side mouse buttons too, and the browser remembers it. A key that is taken swaps
