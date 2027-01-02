@@ -1037,7 +1037,13 @@ function react(e) {
     /* an active item was used */
     case 'use':
       S('buff', e.u);
-      ring(e.u.x, e.u.y, (e.u.eff && e.u.eff[e.s] && e.s === 'rally' && e.u.eff.rally.reach) || 150, e.u.team ? 'red' : 'blu');
+      ring(e.u.x, e.u.y, ((e.s === 'rally' || e.s === 'whirl') && e.u.eff && e.u.eff[e.s] && e.u.eff[e.s].reach) || 150, e.u.team ? 'red' : 'blu');
+      return;
+    /* an item did something by itself that everybody should notice: words over their head */
+    case 'perk':
+      S('wall', e.u, 1, .6);
+      ring(e.u.x, e.u.y, 110, '#c79bff');
+      fx.push({ k: 'num', x: e.u.x, y: e.u.y, z: 190, s: e.s, c: 'mend', t: 0 });
       return;
     case 'mend':
       fx.push({
@@ -3738,6 +3744,19 @@ function feet(u, x, y, t) {
     if (u.nmb > 0) {
       pen.circ(x, y, u.nmb, 70);
       pen.st('#9fd4ff', 2, [10, 8]);
+    }
+    if (u.ward) {
+      pen.circ(x, y, r + 30, 6, 0, t * .6, t * .6 + 6.283);
+      pen.st('#c79bff', 4);
+    }
+    if (u.statue > 0) {
+      pen.circ(x, y, r + 26, 36);
+      pen.fill('#ffc72c', .35);
+      pen.st('#ffc72c', 6);
+    }
+    if (u.poison) {
+      pen.circ(x, y, r + 24, 24);
+      pen.st('#6fbf3a', 3, [6, 6]);
     }
     const pal = u.bondTo && u.team === 0 && w.champs.find(q => q.id === u.bondTo);
     if (pal && !pal.dead) {

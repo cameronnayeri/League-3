@@ -1222,6 +1222,12 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     /* invisible: he and his team see him see through. It fades in and out instead of switching */
     s.hid = clamp((s.hid || 0) + (HID && HID(u) ? dt : -dt) / .15, 0, 1);
     if (s.hid > 0) look.see = 1 - .62 * s.hid;
+    /* a Statue (an item): all gold and in the pose they were in */
+    if (u.statue > 0 && !u.dead) {
+      look.flash = .8;
+      look.flashColor = GOLDEN;
+      dt = 0;
+    }
     const hid = !!(HID && HID(u));
     if (hid && !s.hidden) env.vanished(u, x, y);
     s.hidden = hid;
@@ -1330,7 +1336,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       if (u.dead) s.act = null;
     }
     /* a move that goes on as long as he is untouchable, with spectral arms flying out of him (fx/fists.js) */
-    const loop = u.inv > 0 && !env.tarot.isFool(u) && (Cast.LIST[u.key].look || {}).hold;
+    const loop = u.inv > 0 && !(u.statue > 0) && !env.tarot.isFool(u) && (Cast.LIST[u.key].look || {}).hold;
     if (loop && s.fresh !== 1 && !(s.act && s.act.clip === 'slam')) {
       s.act = null;
       if (s.clip !== loop) {
@@ -1404,6 +1410,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       tips
     });
   }
+  const GOLDEN = { r: .9, g: .52, b: .06 };
   const MOVE = {};
   const sample = (c, t) => Gfx.sample(MOVE[c] || (MOVE[c] = Gfx.clipOf(Models.minion, c, Anims)), t);
   const SIZE = { melee: 1, caster: .88, cannon: 1.3, super: 1.7 };

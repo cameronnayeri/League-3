@@ -35,11 +35,13 @@ const STATS = {
    stat is worth, from League's chart. hreg is for 1% of base health regen, msp for 1% move speed (the average on League's wiki, it was
    not on the chart). Life steal, tenacity, crit, attack speed, pen and hsp are for 1% too. regen and mreg, a flat amount a second, have no price */
 const WORTH = { ad: 35, haste: 50, ap: 20, armor: 20, mr: 20, hp: 8 / 3, mana: 1, hreg: 3, crit: 40, as: 25, ms: 12, pen: 41.666667, hsp: 50, fpen: 30, steal: 53.55, fmpen: 46.666667, mpen: 46.15, ten: 10.333334, msp: 65.105 };
-const worthOf = i => Object.keys(WORTH).reduce((a, k) => a + (i[k] || 0) * WORTH[k], 0);
+/* Rend and Erode count as the armor pen or magic pen they are at full stacks */
+const worthOf = i => Object.keys(WORTH).reduce((a, k) => a + (i[k] || 0) * WORTH[k], 0) + (i.rend ? i.rend.by * i.rend.max * WORTH.pen : 0) + (i.erode ? i.erode.by * i.erode.max * WORTH.mpen : 0);
 /* Passives and actives.
    key: { name, use: 1 if it is an active, p: its numbers as [name of the slider, highest, step, unit], say: v => the words, from the numbers as they are now }
    u.eff[key] has the numbers of one somebody owns, and in which item it sits. What it does goes in engine.js: an active in useItem(), a passive
-   where its moment happens: wear() for every step, pained() when they are hurt, landed() when their basic attack hits.
+   where its moment happens: wear() for every step, pained() when they are hurt, landed() when their basic attack hits, dealt() for any damage
+   they do.
    Two items with the same extra do not stack: it works once */
 const EXTRAS = {
   blaze: { name: 'Blaze', p: { n: ['damage at level 1', 200, 1, ''], lv: ['damage added per level', 30, .1, ''], every: ['every', 5, .1, ' s'], reach: ['reach', 1500, 25, ' units'] }, say: v => `Every ${v.every} s, enemies within ${v.reach} units take ${v.n} magic damage, and ${v.lv} more for each level after the first. Two of these do not stack.` },
@@ -54,7 +56,21 @@ const EXTRAS = {
   harden: { name: 'Harden', p: { max: ['stacks', 50, 1, ''], up: ['more bonus armor and magic resist', 200, 1, '%'], dur: ['stacks last', 30, .5, ' s'] }, say: v => `Each basic attack or ability that hurts you gives a stack, up to ${v.max}. At ${v.max} your bonus armor and magic resist are ${v.up}% higher. Any damage keeps the stacks for ${v.dur} s more.` },
   rested: { name: 'Well rested', p: { wait: ['wait', 60, .5, ' s'], by: ['health a second', 20, .5, '% max health'] }, say: v => `After ${v.wait} s without taking damage, regain ${v.by}% of your max health a second until you are hurt.` },
   bond: { name: 'Bond', use: 1, p: { by: ['damage taken for them', 100, 1, '%'], reach: ['reach', 5000, 50, ' units'], cd: ['cooldown', 300, 1, ' s'] }, say: v => `Bind yourself to the ally closest to your cursor until one of you dies. Within ${v.reach} units you take ${v.by}% of their damage for them. ${v.cd} s cooldown.` },
-  rally: { name: 'Rally', use: 1, p: { n: ['shield at level 1', 1000, 5, ''], lv: ['shield added per level', 100, 1, ''], reach: ['reach', 3000, 50, ' units'], dur: ['time', 20, .5, ' s'], cd: ['cooldown', 600, 5, ' s'] }, say: v => `You and allies within ${v.reach} units get a shield of ${v.n}, and ${v.lv} more for each of your levels after the first, for ${v.dur} s. ${v.cd} s cooldown.` } };
+  rally: { name: 'Rally', use: 1, p: { n: ['shield at level 1', 1000, 5, ''], lv: ['shield added per level', 100, 1, ''], reach: ['reach', 3000, 50, ' units'], dur: ['time', 20, .5, ' s'], cd: ['cooldown', 600, 5, ' s'] }, say: v => `You and allies within ${v.reach} units get a shield of ${v.n}, and ${v.lv} more for each of your levels after the first, for ${v.dur} s. ${v.cd} s cooldown.` },
+  whirl: { name: 'Whirl', use: 1, p: { n: ['damage', 500, 5, ''], miss: ['missing health healed', 100, 1, '%'], ad: ['damage stat healed', 200, 5, '%'], reach: ['reach', 1000, 25, ' units'], cd: ['cooldown', 300, 1, ' s'] }, say: v => `Swing in a circle around you for ${v.n} physical damage. For each enemy champion hit, heal ${v.miss}% of your missing health plus ${v.ad}% of your damage stat. ${v.cd} s cooldown.` },
+  venom: { name: 'Venom', use: 1, p: { dur: ['time', 30, .5, ' s'], by: ['smaller shields', 100, 5, '%'], last: ['venom lasts', 30, .5, ' s'], cd: ['cooldown', 300, 1, ' s'] }, say: v => `For ${v.dur} s, damaging an enemy champion gives them venom for ${v.last} s: shields they get are ${v.by}% smaller. If they had no venom yet, the shields they already have shrink by ${v.by}% too. ${v.cd} s cooldown.` },
+  rend: { name: 'Rend', p: { by: ['less armor a stack', 50, .5, '%'], max: ['stacks', 50, 1, ''], dur: ['stacks last', 30, .5, ' s'], gap: ['time between stacks', 10, .1, ' s'] }, say: v => `Your physical damage gives enemy champions a stack for ${v.dur} s, at most one every ${v.gap} s. Each takes ${v.by}% of their armor, up to ${v.max} stacks.` },
+  cleave: { name: 'Cleave', p: { by: ['damage to the others', 200, 5, '%'], reach: ['reach', 1000, 25, ' units'] }, say: v => `Your basic attacks also deal ${v.by}% of their damage to enemies within ${v.reach} units of whoever you hit.` },
+  chase: { name: 'Chase', p: { ms: ['move speed', 200, 5, ''], dur: ['time', 20, .5, ' s'] }, say: v => `Your basic attacks give you ${v.ms} move speed for ${v.dur} s.` },
+  surge: { name: 'Surge', p: { by: ['more ability damage a stack', 50, .5, '%'], max: ['stacks', 50, 1, ''], dur: ['stacks last', 30, .5, ' s'], heal: ['heal at full stacks', 50, .5, '% max health'] }, say: v => `Hitting an enemy with an ability gives a stack for ${v.dur} s, once for each ability. Each makes your abilities deal ${v.by}% more damage, up to ${v.max} stacks. Another one at ${v.max} stacks heals ${v.heal}% of your max health.` },
+  blight: { name: 'Blight', use: 1, p: { dur: ['time', 30, .5, ' s'], cut: ['less healing', 100, 5, '%'], last: ['less healing lasts', 30, .5, ' s'], cd: ['cooldown', 300, 1, ' s'] }, say: v => `For ${v.dur} s, your magic damage also gives enemy champions ${v.cut}% less healing for ${v.last} s. ${v.cd} s cooldown.` },
+  glide: { name: 'Glide', p: { ms: ['move speed', 200, 5, ''], dur: ['time', 20, .5, ' s'] }, say: v => `Dealing magic damage gives you ${v.ms} move speed for ${v.dur} s.` },
+  trade: { name: 'Trade', p: { hp: ['mana spent comes back as health', 200, 5, '%'], mana: ['damage taken comes back as mana', 200, 5, '%'] }, say: v => `Heal ${v.hp}% of the mana you spend. ${v.mana}% of the damage you take comes back as mana.` },
+  erode: { name: 'Erode', p: { by: ['less magic resist a stack', 50, .5, '%'], max: ['stacks', 50, 1, ''], dur: ['stacks last', 30, .5, ' s'], gap: ['time between stacks', 10, .1, ' s'] }, say: v => `Your magic damage gives enemy champions a stack for ${v.dur} s, at most one every ${v.gap} s. Each takes ${v.by}% of their magic resist, up to ${v.max} stacks.` },
+  delay: { name: 'Delay', use: 1, p: { dur: ['time', 30, .5, ' s'], by: ['physical damage held back', 100, 5, '%'], less: ['less of it after a kill or assist', 100, 5, '%'], cd: ['cooldown', 300, 1, ' s'] }, say: v => `For ${v.dur} s you take ${v.by}% less physical damage. When it ends you take all that was held back, or ${v.less}% less of it if you got a kill or an assist meanwhile. ${v.cd} s cooldown.` },
+  lifeline: { name: 'Lifeline', p: { below: ['works below', 100, 5, '% health'], n: ['shield', 2000, 10, ''], ad: ['bonus damage stat as shield', 500, 10, '%'], dur: ['time', 20, .5, ' s'], cd: ['cooldown', 300, 5, ' s'] }, say: v => `Damage that would take you below ${v.below}% health first gives you a shield of ${v.n} plus ${v.ad}% of your bonus damage stat for ${v.dur} s. It only stops magic damage. ${v.cd} s cooldown.` },
+  statue: { name: 'Statue', use: 1, p: { dur: ['time', 10, .1, ' s'], cd: ['cooldown', 600, 5, ' s'] }, say: v => `For ${v.dur} s nothing can target or hurt you, and you can do nothing. Stops whatever you were casting. ${v.cd} s cooldown.` },
+  ward: { name: 'Spell shield', p: { wait: ['wait', 120, 1, ' s'] }, say: v => `After ${v.wait} s without taking damage, the next enemy ability that hits you does nothing to you.` } };
 /* key: { name, tier, cost, from, stats, extras }, see the top. The names are Clug's stand ins: tier, stats, and a number for items with the same stats */
 const T3 = { tier: 3, cost: 3000 }, BLAZE = { n: 6, lv: .5, every: .5, reach: 325 };
 const ITEMS = {
@@ -71,11 +87,29 @@ const ITEMS = {
   hparmr2: { name: 'Tier 3 HP AR MR #2', ...T3, mr: 75, armor: 65, hp: 300, harden: { max: 8, up: 25, dur: 4 } },
   hpreg1: { name: 'Tier 3 HP Regen #1', ...T3, hp: 675, hreg: 600, rested: { wait: 8, by: 2 } },
   hparmrhaste1: { name: 'Tier 3 HP AR MR Haste #1', ...T3, hp: 450, armor: 40, mr: 40, haste: 16, bond: { by: 10, reach: 1200, cd: 30 } },
-  hparmrhaste2: { name: 'Tier 3 HP AR MR Haste #2', ...T3, hp: 525, armor: 35, mr: 35, haste: 16, rally: { n: 90, lv: 12, reach: 700, dur: 3, cd: 60 } } };
+  hparmrhaste2: { name: 'Tier 3 HP AR MR Haste #2', ...T3, hp: 525, armor: 35, mr: 35, haste: 16, rally: { n: 90, lv: 12, reach: 700, dur: 3, cd: 60 } },
+  /* ---------- damage ---------- */
+  hpad1: { name: 'Tier 3 HP AD #1', ...T3, ad: 51, hp: 680, whirl: { n: 50, miss: 10, ad: 25, reach: 300, cd: 15 } },
+  hpadhaste1: { name: 'Tier 3 HP AD Haste #1', ...T3, ad: 37, hp: 490, haste: 20, venom: { dur: 6, by: 50, last: 3, cd: 30 } },
+  hpad2: { name: 'Tier 3 HP AD #2', ...T3, ad: 34, hp: 435, rend: { by: 5, max: 6, dur: 5, gap: 1 } },
+  hpadas1: { name: 'Tier 3 HP AD AS #1', ...T3, ad: 33, hp: 450, as: 50, cleave: { by: 40, reach: 250 } },
+  hpadms1: { name: 'Tier 3 HP AD %MS #1', ...T3, ad: 48, hp: 620, msp: 4, chase: { ms: 10, dur: 2 } },
+  adar1: { name: 'Tier 3 AD AR #1', ...T3, ad: 51, armor: 91, delay: { dur: 6, by: 30, less: 50, cd: 45 } },
+  admrten1: { name: 'Tier 3 AD MR Tenacity #1', ...T3, ad: 47, mr: 82, ten: 30, lifeline: { below: 30, n: 150, ad: 150, dur: 4, cd: 60 } },
+  /* ---------- ability power ---------- */
+  hpap1: { name: 'Tier 3 HP AP #1', ...T3, ap: 90, hp: 675, surge: { by: 3, max: 4, dur: 6, heal: 2 } },
+  hpaphaste1: { name: 'Tier 3 HP AP Haste #1', ...T3, ap: 65, hp: 490, haste: 20, blight: { dur: 6, cut: 50, last: 4, cd: 30 } },
+  hpaphastems1: { name: 'Tier 3 HP AP Haste %MS #1', ...T3, ap: 59, hp: 435, haste: 20, msp: 4, glide: { ms: 10, dur: 2 } },
+  hpmanaap1: { name: 'Tier 3 HP Mana AP #1', ...T3, ap: 60, hp: 450, mana: 1200, trade: { hp: 30, mana: 10 } },
+  hpap2: { name: 'Tier 3 HP AP #2', ...T3, ap: 55, hp: 420, erode: { by: 5, max: 6, dur: 5, gap: 1 } },
+  apar1: { name: 'Tier 3 AP AR #1', ...T3, ap: 90, armor: 90, statue: { dur: 2.5, cd: 90 } },
+  apmrten1: { name: 'Tier 3 AP MR Tenacity #1', ...T3, ap: 83, mr: 82, ten: 30, ward: { wait: 30 } } };
 /* how the shop lays them out: [name, rows], up to four items a row. Once items are built from others a row is tier 1 to tier 4, and the tiers stand
    over them. While it is empty the shop says that there are no items yet */
 const SHELVES = [
-  ['Tank', [['hpar1', 'hparhastereg1', 'hparms1', 'arhastemana1'], ['hpmr1', 'hpmrreg1', 'mrmsten1', 'mrhastemana1'], ['hparmr1', 'hparmr2', 'hparmrhaste1', 'hparmrhaste2'], ['hpreg1']]]];
+  ['Tank', [['hpar1', 'hparhastereg1', 'hparms1', 'arhastemana1'], ['hpmr1', 'hpmrreg1', 'mrmsten1', 'mrhastemana1'], ['hparmr1', 'hparmr2', 'hparmrhaste1', 'hparmrhaste2'], ['hpreg1']]],
+  ['Damage', [['hpad1', 'hpad2', 'hpadhaste1', 'hpadas1'], ['hpadms1', 'adar1', 'admrten1']]],
+  ['Power', [['hpap1', 'hpap2', 'hpaphaste1', 'hpaphastems1'], ['hpmanaap1', 'apar1', 'apmrten1']]]];
 /* what an item gives, worded from its current numbers */
 const statsOf = i => Object.keys(STATS).filter(k => i[k]).map(k => STATS[k][5](i[k])), extrasOf = i => Object.keys(EXTRAS).filter(k => i[k]).map(k => ({ k, name: EXTRAS[k].name, use: !!EXTRAS[k].use, text: EXTRAS[k].say(i[k]) }));
 const noteOf = i => statsOf(i).join(', '), mainOf = i => Object.keys(i).find(k => STATS[k]) || 'ad';

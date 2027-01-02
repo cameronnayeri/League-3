@@ -467,6 +467,9 @@ function Match(go, settings, send) {
     u.blz = a[c.blz] || 0;
     u.nmb = a[c.nmb] || 0;
     u.bondTo = a[c.bd] || 0;
+    u.statue = a[c.sta] || 0;
+    u.ward = a[c.wrd] || 0;
+    u.poison = a[c.psn] ? { by: 0, left: 1 } : null;
   }
 
   function other(u, a) {
