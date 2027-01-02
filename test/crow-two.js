@@ -22,6 +22,7 @@ const mk = ({ chroma = 0, x = 300, rank = 1, set = {} } = {}) => {
   ok('without R one shot an attack', t.first().length > 1 && !t.second().length);
   t.u.crN = 1; t.ev.length = 0; t.key('r'); t.go(.05);
   ok('R takes them out, fills her gun and starts the cooldown', t.u.crD > 7.8 && t.u.crN === 5 && t.u.cd.r > 50 && t.of('crowtwo').length === 1, [t.u.crD, t.u.crN, t.u.cd.r].join());
+  ok('and she attacks 20% faster', Math.abs(t.w.rate(t.u) - t.u.as - t.u.def.as * .2) < 1e-6, t.w.rate(t.u), t.u.as);
   t.ev.length = 0; t.key('r'); t.go(.05);
   ok('R again does nothing', !t.of('crowtwo').length && t.u.crD > 0);
   t.go(4);
@@ -33,6 +34,7 @@ const mk = ({ chroma = 0, x = 300, rank = 1, set = {} } = {}) => {
   ok('for 75% of the damage', Math.abs(k - .75) < .01, n.slice(0, 2).join());
   t.go(6);
   ok('over after its time, and attacks are single again', !(t.u.crD > 0) && t.of('crowtwoaway').length === 1);
+  ok('and the attack speed is gone', Math.abs(t.w.rate(t.u) - t.u.as) < 1e-6);
   t.go(2); t.ev.length = 0; t.go(4);
   ok('no second shot any more', t.first().length > 1 && !t.second().length);
 }

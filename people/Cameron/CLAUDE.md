@@ -465,6 +465,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-02: Rook's second revolver is made of blue light: see-through with bright edges, bands of light running along it, a soft glow and a little light on the street
+- 2027-01-02: Rook attacks 20% faster while she has both revolvers out (R attack speed with two revolvers, in Numbers)
 - 2027-01-02: Rook's E starts the time of her two revolvers over, once for each R, and as often as she likes at R's highest rank. With both guns out, both barrels point straight ahead, standing, walking and shooting
 - 2027-01-02: Rook has a new R, Two of a kind: she takes out a second revolver for 8, 10 or 12 s and fills her gun, and every basic attack is two shots, the second 0.12 s later from her other hand. It deals 75% of the first, can crit by itself and triggers on-hit effects, with Quick draw too. Last bullet is a switch under Practice
 - 2027-01-02: No limit on pings any more. The scores have a Mute pings button for each teammate
