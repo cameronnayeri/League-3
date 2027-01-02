@@ -811,7 +811,7 @@ function react(e) {
         if (w && w.over && me) {
           $('ttl').textContent = e.team ? 'Defeat' : 'Victory';
           $('sub').textContent =
-            `${Math.floor(w.t / 60)} minutes, level ${me.level}, ${Math.round(me.score.earned)} gold, caught ${me.score.caught} of ${me.score.caught + me.score.missed}.`;
+            `${Math.floor(w.t / 60)} minutes, level ${me.level}, ${Math.round(me.score.earned)} gold, ${w.num.rules.gold.coins > 0 ? `caught ${me.score.caught} of ${me.score.caught + me.score.missed}` : `${me.score.minions} minions`}.`;
           if (net || room) {
             const t = $('ttl').textContent;
             const s = $('sub').textContent;
@@ -2578,6 +2578,8 @@ function scores(on) {
   const rows = net ? net.score : w.champs.filter(c => c === me || !c.dummy).map(c => ({ id: c.id, name: c.name, key: c.key, team: c.team, level: c.level, ...c.score }));
   const ults = net ? net.ults : w.ults(me.team); // only when somebody on your team is Tarot
   s.classList.toggle('ults', !!ults);
+  const toss = w.num.rules.gold.coins > 0; // coins to catch, off for now
+  s.classList.toggle('nocoins', !toss);
   const mine = net && room ? room.all.find(p => p.id === room.you) : null;
 
   const out = [];
@@ -2585,7 +2587,7 @@ function scores(on) {
     const l = rows.filter(q => q.team === team);
     if (!l.length && !net) continue;
     const h = el('div', 'sc hd' + (team ? ' r' : ''));
-    for (const t of ['', team ? 'Red team' : 'Blue team', 'Level', 'Kills', 'Deaths', 'Minions', 'Caught', 'Ping']) {
+    for (const t of ['', team ? 'Red team' : 'Blue team', 'Level', 'Kills', 'Deaths', 'Minions', ...(toss ? ['Caught'] : []), 'Ping']) {
       h.append(el('span', '', t));
     }
     if (ults) h.children[1].after(el('span', 'ult', team === me.team ? '' : 'Ult'));
@@ -2603,7 +2605,7 @@ function scores(on) {
         el('span', 'k', p.kills),
         el('span', 'd', p.deaths)
       );
-      for (const v of [p.minions, `${p.caught} of ${p.caught + p.missed}`, p.ping != null ? p.ping + ' ms' : '']) {
+      for (const v of [p.minions, ...(toss ? [`${p.caught} of ${p.caught + p.missed}`] : []), p.ping != null ? p.ping + ' ms' : '']) {
         r.append(el('span', '', v));
       }
       if (ults) r.children[1].after(ults[p.id] != null ? ultOf(p.key, ults[p.id]) : el('span', 'ult'));
@@ -4598,7 +4600,7 @@ function hud(dt) {
   }
   txt(
     $('caught'),
-    `Caught ${me.score.caught} of ${me.score.caught + me.score.missed}${me.streak > 2 ? `, streak ${me.streak}` : ''}`
+    !(w.num.rules.gold.coins > 0) ? '' : `Caught ${me.score.caught} of ${me.score.caught + me.score.missed}${me.streak > 2 ? `, streak ${me.streak}` : ''}`
   );
   txt($('kda'), w.team[0].dragons ? `Dragons ${w.team[0].dragons}` : '');
 

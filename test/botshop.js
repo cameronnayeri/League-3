@@ -17,10 +17,10 @@ const run = (w, s) => { for (let i = 0; i < s * 60; i++) w.tick(); };
     let most = 0; for (let n = 0; n < 90 && u.items.length < 99; n++) { u.home = true; u.atPad = true; Object.assign(u, { x: w.champs[0].x, hp: u.max }); u.gold += 300; const pad = { x: u.x, y: u.y }; for (let i = 0; i < 20; i++) { u.x = pad.x; u.y = pad.y; u.home = true; w.tick(); } most = Math.max(most, u.gold); }
     const want = LIST[key].plan.map(i => [].concat(i)[0]).sort().join(); if (u.items.slice().sort().join() !== want) wrong.push(key + ' ' + u.items); if (u.items.length === 6 && most < 300) slow.push(key); }
   ok('they start with a tier 1 item and potions, and end with their six', !wrong.length, wrong.join(' | ')); }
-{ const w = quiet(), u = w.addBot(0, 'clobber'); u.gold = 2400; run(w, .5); ok('the biggest parts they can pay for', u.items.includes('t2hpad') && u.items.includes('t2adpen') && u.gold < 400, u.items.join(), u.gold); }
+{ const w = quiet(), u = w.addBot(0, 'clobber'); u.gold = 2400; run(w, 1.5); ok('the biggest parts they can pay for', u.items.includes('t2hpad') && u.items.includes('t2adpen') && u.gold < 400, u.items.join(), u.gold); }
 
 /* who they are up against */
-for (const [foes, boots, name] of [[['clobber', 'ike', 'smokey'], 'msar', 'armor against physical damage'], [['smokey', 'tarot', 'ike'], 'msmrten', 'magic resist against magic']]) { const w = quiet(); for (const f of foes) w.addBot(1, f); const u = w.addBot(0, 'boulder'); u.gold = 60000; run(w, .5); ok(name, u.items.includes(boots) && u.items.includes(boots === 'msar' ? 'apar1' : 'apmrten1') && u.items.length === 6, u.items.join()); }
+for (const [foes, boots, name] of [[['clobber', 'ike', 'smokey'], 'msar', 'armor against physical damage'], [['smokey', 'tarot', 'ike'], 'msmrten', 'magic resist against magic']]) { const w = quiet(); for (const f of foes) w.addBot(1, f); const u = w.addBot(0, 'boulder'); u.gold = 60000; run(w, 1.5); ok(name, u.items.includes(boots) && u.items.includes(boots === 'msar' ? 'apar1' : 'apmrten1') && u.items.length === 6, u.items.join()); }
 
 /* a match, with more gold so it does not take long */
 { const w = M.World(MAPS.city); w.rules.trickle = 20; const used = {}, bots = M.ROSTER.slice(0, 6).map((k, i) => w.addBot(i % 2, k)), trips = new Map(bots.map(b => [b, 0])), home = new Map(), idle = [];

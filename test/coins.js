@@ -6,6 +6,7 @@ const mk = () => {
   const u = w.join('me', 0, 'eon');
   w.nextWave = 1e9;
   w.set('rules.trickle', 0);
+  w.set('rules.gold.coins', 1); // off in the game for now, see sharegold.js
   for (const c of w.camps) c.next = 1e9;
   Object.assign(u, {x:-500,px:-500,y:Y,py:Y});
   w.tick();
