@@ -32,7 +32,7 @@ const lost = d => HP - d.low;
   ok('it hits everybody on the way and pushes nobody', lost(a) > 0 && lost(b) > 0 && Math.abs(a.x - x[0]) < 3 && Math.abs(b.x - x[1]) < 3, lost(a) | 0, lost(b) | 0); }
 /* ---------- the call and the home run ---------- */
 { const t = mk(), a = t.foe(X + 500, Y); t.drive(900, 0, .45); t.lie(); const h1 = lost(a); t.s('q', 0); t.go(1.2); ok('Q again calls it back through them, and he has it', lost(a) > h1 && !t.ball() && t.n('bbcatch').length === 1, lost(a) - h1 | 0); ok('a called ball hits softer than the crack', lost(a) - h1 < h1, h1 | 0); }
-const round = (pre) => { const t = mk(); pre && pre(t); t.crack(900); t.lie(); t.s('w', 900); t.go(.65); t.s('q', 0); t.go(2, () => { const z = t.ball(); return z.how === 'back' && !(z.hold > 0) && Math.hypot(z.x - t.u.x, z.y - t.u.y) < 330; }); t.s('w', 900); t.go(.3, () => t.n('bbrocket').length); return t; };
+const round = (pre, set) => { const t = mk(set); pre && pre(t); if (!set) t.foe(X + 450, Y + 20); t.crack(900); t.lie(); t.s('w', 900); t.go(.65); t.s('q', 0); t.go(2, () => { const z = t.ball(); return z.how === 'back' && !(z.hold > 0) && Math.hypot(z.x - t.u.x, z.y - t.u.y) < 330; }); t.s('w', 900); t.go(.3, () => t.n('bbrocket').length); return t; };
 { let a; const t = round(t => { a = t.foe(X + 600, Y); }), was = lost(a); t.go(1.5);
   ok('a called ball that meets the bat is the home run, and it blows up at the end', t.n('bbrocket').length === 1 && t.n('bbboom').length === 1 && lost(a) > was);
   ok('that ends the round: no ball, and Q waits for a new one', !t.ball() && t.u.cd.q > 3, t.u.cd.q); t.s('q', 300); t.go(.3); ok('no toss before that', !t.ball()); t.go(5); t.s('q', 300); t.go(.2); ok('and a toss after it', !!t.ball()); }
@@ -56,4 +56,5 @@ const round = (pre) => { const t = mk(); pre && pre(t); t.crack(900); t.lie(); t
     for (let d = 150; d <= 1200; d += 25) { const inw = W.inWall(X + dx * d, Y + dy * d); if (inw && !wallAt) wallAt = d; if (wallAt && !inw && d > wallAt + 120) { free = d; break; } }
     if (!free || free - wallAt > 500) continue; n++; const t = mk(); t.crack(dx * (free + 60), dy * (free + 60)); t.go(3); const z = t.ball(); if (z && Math.hypot(z.x - X, z.y - Y) > free - 40 && !t.w.inWall(z.x, z.y)) over++; }
   ok('wound up, a ball hit in the air goes over a wall and lies on the other side', n > 0 && over === n, over, n); }
+{ const t = round(null, {}); const z = t.ball(); ok('a called ball that met nobody is still hit, but it is no home run and he keeps the ball', !t.n('bbrocket').length && z && z.how === 'shot', z && z.how); }
 { const t = mk(), a = t.foe(X + 600, Y); t.crack(600); t.lie(); ok('the ball alone only marks', t.n('bbmark').length === 1 && !t.n('bbtwo').length); t.put(t.u, a.x - 90, Y); t.go(.05); t.s('w', 900); t.s('w', 900); t.go(.3); ok('the bat on them after it pays', t.n('bbtwo').length === 1); }

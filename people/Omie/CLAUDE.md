@@ -81,6 +81,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2027-01-02: Fungo's home run has to be earned (`kEarn`, `z.cold`): a called ball can always be hit, but only one that went through a champion on its way back lights up and is the home run. Otherwise it is a normal hit and he keeps the ball.
 - 2027-01-02: Fungo's ult no longer stops a ball that is moving (`rMove`, `z.ult`, `snap()`): the ring travels with the ball and snaps where the ball is when the count is over, so he times it. If he catches it first it snaps around him. On a lying ball or in his mitt as before.
 - 2027-01-02: Fungo, after Omie played it: a ball hit in the air flies in an arc and comes down at the cursor (`wArc`, `arcOf()`, `aFall`, `aLand`), over heads and over walls, and hits who is there. Only a ball on the street, or a hand above it, is the flat line through everybody. Whoever stands right at the ball when the bat meets it is hit by it too. The wind up matters much more: 300 to 1400 far, 45% to 150% as hard, 80 to 170 wide where it lands, 0.8 s to wind up all the way (`lNear`, `lFar`, `fLeast`, `fMost`, `aLandTap`). The ball is bigger (`qSize` 32). The home run stays as it is.
 - 2027-01-01: Fungo's slide has its own move, `slide` in moves/beebo.json: feet first, leaning back on his hip, one hand on his helmet (`move(u, 'slide', .2)`, checked by the scene `slides` in test/beebo.js). Two hits has its own sound: the crack played higher (`bbtwo`) with the coin's chime on top (`bbping`), both in `REC` in sound.js.
