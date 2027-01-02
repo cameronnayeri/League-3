@@ -75,9 +75,13 @@ const EXTRAS = {
   vanish: { name: 'Vanish', p: { dur: ['time', 20, .25, ' s'] }, say: v => `A kill or assist makes you invisible for ${v.dur} s.` },
   hone: { name: 'Hone', p: { up: ['more bonus damage', 200, 1, '%'] }, say: v => `Your bonus damage is ${v.up}% higher.` },
   underdog: { name: 'Underdog', p: { by: ['more ability damage', 100, 1, '%'] }, say: v => `Your abilities deal ${v.by}% more damage to enemies with more max health than you.` },
-  siege: { name: 'Siege', p: { by: ['target max health as damage', 100, 1, '%'] }, say: v => `After a kill or assist, your next basic attack on a tower, the dragon or baron also deals ${v.by}% of its max health.` } };
+  siege: { name: 'Siege', p: { by: ['target max health as damage', 100, 1, '%'] }, say: v => `After a kill or assist, your next basic attack on a tower, the dragon or baron also deals ${v.by}% of its max health.` },
+  finisher: { name: 'Finisher', p: { below: ['works below', 100, 5, '% health'], by: ['more magic damage', 100, 1, '%'] }, say: v => `Your magic damage is ${v.by}% higher against enemies below ${v.below}% health. Of a hit that takes them below it, only the part below it counts.` },
+  scout: { name: 'Scout', p: { far: ['further away than', 3000, 50, ' units'], dur: ['time', 30, .5, ' s'] }, say: v => `Magic damage to an enemy champion more than ${v.far} units away reveals them for ${v.dur} s.` },
+  insight: { name: 'Insight', p: { by: ['missing mana back', 100, 5, '%'] }, say: v => `Leveling up gives back ${v.by}% of your missing mana.` },
+  amplify: { name: 'Amplify', p: { up: ['more ability power', 200, 1, '%'] }, say: v => `All your ability power is ${v.up}% higher.` } };
 /* key: { name, tier, cost, from, stats, extras }, see the top. The names are Clug's stand ins: tier, stats, and a number for items with the same stats */
-const T3 = { tier: 3, cost: 3000 }, BLAZE = { n: 6, lv: .5, every: .5, reach: 325 }, VENOM = { dur: 6, by: 50, last: 3, cd: 30 };
+const T3 = { tier: 3, cost: 3000 }, BLAZE = { n: 6, lv: .5, every: .5, reach: 325 }, VENOM = { dur: 6, by: 50, last: 3, cd: 30 }, BLIGHT = { dur: 6, cut: 50, last: 4, cd: 30 };
 const ITEMS = {
   /* ---------- tank. Haste stops at 20 and move speed at 4% for now, the rest of the gold goes to the other stats ---------- */
   hpar1: { name: 'Tier 3 HP AR #1', ...T3, hp: 675, armor: 90, blaze: { ...BLAZE } },
@@ -98,7 +102,7 @@ const ITEMS = {
   hpadhaste1: { name: 'Tier 3 HP AD Haste #1', ...T3, ad: 37, hp: 490, haste: 20, venom: { ...VENOM } },
   hpad2: { name: 'Tier 3 HP AD #2', ...T3, ad: 34, hp: 435, rend: { by: 5, max: 6, dur: 5, gap: 1 } },
   hpadas1: { name: 'Tier 3 HP AD AS #1', ...T3, ad: 33, hp: 450, as: 50, cleave: { by: 40, reach: 250 } },
-  hpadms1: { name: 'Tier 3 HP AD %MS #1', ...T3, ad: 48, hp: 620, msp: 4, chase: { ms: 10, dur: 2 } },
+  hpadms1: { name: 'Tier 3 HP AD %MS #1', ...T3, ad: 48, hp: 620, msp: 4, chase: { ms: 10, dur: 4 } },
   adar1: { name: 'Tier 3 AD AR #1', ...T3, ad: 51, armor: 91, delay: { dur: 6, by: 30, less: 50, cd: 45 } },
   admrten1: { name: 'Tier 3 AD MR Tenacity #1', ...T3, ad: 47, mr: 82, ten: 30, lifeline: { below: 30, n: 150, ad: 150, dur: 4, cd: 60 } },
   /* L is lethality, which is flat armor pen */
@@ -110,18 +114,27 @@ const ITEMS = {
   adpen1: { name: 'Tier 3 AD %ARpen #1', ...T3, ad: 52, pen: 43, underdog: { by: 5 } },
   /* ---------- ability power ---------- */
   hpap1: { name: 'Tier 3 HP AP #1', ...T3, ap: 90, hp: 675, surge: { by: 3, max: 4, dur: 6, heal: 2 } },
-  hpaphaste1: { name: 'Tier 3 HP AP Haste #1', ...T3, ap: 65, hp: 490, haste: 20, blight: { dur: 6, cut: 50, last: 4, cd: 30 } },
-  hpaphastems1: { name: 'Tier 3 HP AP Haste %MS #1', ...T3, ap: 59, hp: 435, haste: 20, msp: 4, glide: { ms: 10, dur: 2 } },
+  hpaphaste1: { name: 'Tier 3 HP AP Haste #1', ...T3, ap: 65, hp: 490, haste: 20, blight: { ...BLIGHT } },
+  hpaphastems1: { name: 'Tier 3 HP AP Haste %MS #1', ...T3, ap: 59, hp: 435, haste: 20, msp: 4, glide: { ms: 10, dur: 4 } },
   hpmanaap1: { name: 'Tier 3 HP Mana AP #1', ...T3, ap: 60, hp: 450, mana: 1200, trade: { hp: 30, mana: 10 } },
   hpap2: { name: 'Tier 3 HP AP #2', ...T3, ap: 55, hp: 420, erode: { by: 5, max: 6, dur: 5, gap: 1 } },
   apar1: { name: 'Tier 3 AP AR #1', ...T3, ap: 90, armor: 90, statue: { dur: 2.5, cd: 90 } },
-  apmrten1: { name: 'Tier 3 AP MR Tenacity #1', ...T3, ap: 83, mr: 82, ten: 30, ward: { wait: 30 } } };
+  apmrten1: { name: 'Tier 3 AP MR Tenacity #1', ...T3, ap: 83, mr: 82, ten: 30, ward: { wait: 30 } },
+  /* MP is flat magic pen */
+  apmp1: { name: 'Tier 3 AP MP #1', ...T3, ap: 89, fmpen: 39, finisher: { below: 30, by: 10 } },
+  apmp2: { name: 'Tier 3 AP MP #2', ...T3, ap: 89, fmpen: 39, scout: { far: 600, dur: 4 } },
+  apmana1: { name: 'Tier 3 AP Mana #1', ...T3, ap: 110, mana: 1400, insight: { by: 20 } },
+  apms1: { name: 'Tier 3 AP %MS #1', ...T3, ap: 167, msp: 4, glide: { ms: 10, dur: 4 } },
+  aphaste1: { name: 'Tier 3 AP Haste #1', ...T3, ap: 130, haste: 20, blight: { ...BLIGHT } },
+  aphastemana1: { name: 'Tier 3 AP Haste Mana #1', ...T3, ap: 65, haste: 20, mana: 1300, insight: { by: 20 } },
+  ap1: { name: 'Tier 3 AP #1', ...T3, ap: 180, amplify: { up: 20 } },
+  apmpen1: { name: 'Tier 3 AP %Mpen #1', ...T3, ap: 90, mpen: 39, underdog: { by: 5 } } };
 /* how the shop lays them out: [name, rows], up to four items a row. Once items are built from others a row is tier 1 to tier 4, and the tiers stand
    over them. While it is empty the shop says that there are no items yet */
 const SHELVES = [
   ['Tank', [['hpar1', 'hparhastereg1', 'hparms1', 'arhastemana1'], ['hpmr1', 'hpmrreg1', 'mrmsten1', 'mrhastemana1'], ['hparmr1', 'hparmr2', 'hparmrhaste1', 'hparmrhaste2'], ['hpreg1']]],
   ['Damage', [['hpad1', 'hpad2', 'hpadhaste1', 'hpadas1'], ['hpadms1', 'adar1', 'admrten1', 'adpen1'], ['adl1', 'adl2', 'adlhaste1', 'adlhaste2'], ['adlms1']]],
-  ['Power', [['hpap1', 'hpap2', 'hpaphaste1', 'hpaphastems1'], ['hpmanaap1', 'apar1', 'apmrten1']]]];
+  ['Power', [['hpap1', 'hpap2', 'hpaphaste1', 'hpaphastems1'], ['hpmanaap1', 'apar1', 'apmrten1', 'ap1'], ['apmp1', 'apmp2', 'apmpen1', 'apms1'], ['apmana1', 'aphaste1', 'aphastemana1']]]];
 /* what an item gives, worded from its current numbers */
 const statsOf = i => Object.keys(STATS).filter(k => i[k]).map(k => STATS[k][5](i[k])), extrasOf = i => Object.keys(EXTRAS).filter(k => i[k]).map(k => ({ k, name: EXTRAS[k].name, use: !!EXTRAS[k].use, text: EXTRAS[k].say(i[k]) }));
 const noteOf = i => statsOf(i).join(', '), mainOf = i => Object.keys(i).find(k => STATS[k]) || 'ad';

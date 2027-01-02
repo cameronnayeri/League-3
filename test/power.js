@@ -32,7 +32,7 @@ const mk = (items = [], { key = 'clobber', foe = 'clobber', theirs = [] } = {}) 
 { const m = mk(['hpadas1']); m.put(m.e2, 200, 150); m.hitBy(m.u, m.e); const main = m.nums.find(q => q[0] === m.e)[1], side = m.nums.find(q => q[0] === m.e2); ok('the one beside them takes 40%', side && near(side[1], main * .4, .5), main, side && side[1]); ok('and only once each', m.nums.length === 2); m.put(m.e2, 900); m.nums.length = 0; m.hitBy(m.u, m.e); ok('not far away', m.nums.length === 1); }
 
 /* Chase and Glide */
-{ const m = mk(['hpadms1']), ms = m.u.ms; m.hitBy(m.u, m.e); ok('a basic attack gives 10 move speed', near(m.u.ms - ms, 10.4, .01)); m.hitBy(m.u, m.e); ok('more do not add up', near(m.u.ms - ms, 10.4, .01)); m.run(2.1); ok('for 2 s', near(m.u.ms, ms, .01));
+{ const m = mk(['hpadms1']), ms = m.u.ms; m.hitBy(m.u, m.e); ok('a basic attack gives 10 move speed', near(m.u.ms - ms, 10.4, .01)); m.hitBy(m.u, m.e); ok('more do not add up', near(m.u.ms - ms, 10.4, .01)); m.run(4.1); ok('for 4 s', near(m.u.ms, ms, .01));
   const q = mk(['hpaphastems1'], { key: 'smokey' }), v = q.u.ms; q.hitBy(q.u, q.e); ok('not for physical damage', near(q.u.ms, v, .01)); q.cast(q.u, 'q', q.e, .5); ok('magic damage gives 10 move speed', near(q.u.ms - v, 10.4, .01), q.u.ms - v); }
 
 /* Surge */
@@ -75,6 +75,13 @@ const mk = (items = [], { key = 'clobber', foe = 'clobber', theirs = [] } = {}) 
   const go = () => { Object.assign(u, { x: s.x, y: s.y, atk: 0, hp: u.max }); const was = t.hp; city.send('me', { k: 'attack', id: t.id }); for (let i = 0; i < 300 && t.hp >= was; i++) city.tick(); city.send('me', { k: 'stop' }); city.tick(); return was - t.hp; };
   const plain = go(); ok('a tower takes a normal hit first', plain > 0 && plain < t.max * .1, plain); u.siege = 1; const big = go(); ok('then 15% of its max health more', near(big - plain, t.max * .15, 12), big, t.max); ok('once', go() < t.max * .1 && !u.siege); u.siege = 1; t.hp = t.max * .1; go(); ok('it can bring the tower down, once', t.gone && city.team[0].towers === 1, city.team[0].towers);
   const k = mk(['adlhaste1', 'adlhaste2'], { key: 'eon' }); k.hitBy(k.u, k.e); k.e.hp = 1; k.put(k.a, 0, 150); k.hitBy(k.a, k.e); ok('an assist counts too', k.e.dead && k.u.siege === 1 && k.u.hidT > 0); }
+
+/* Finisher, Scout, Insight, Amplify */
+{ const hit = (items, hp, shield = 0) => { const q = mk(items, { key: 'boulder' }); q.e.def = { ...q.e.def, hp: 1000 }; q.w.refresh(q.e); q.u.ap = 100; q.u.fmpen = 0; q.e.hp = hp; if (shield) q.e.shields.push({ n: shield, left: 9, own: 0 }); q.cast(q.u, 'q', q.e, 1); return [q.nums[0][1]]; }, max = 1000, n = hit([], max)[0], low = max * .3;
+  ok('nothing above 30% health', near(hit(['apmp1'], max)[0], n, .01)); ok('10% more below it', near(hit(['apmp1'], low - 1)[0], n * 1.1, .1), n); ok('half the hit below it: 5% more', near(hit(['apmp1'], low + n / 2)[0], n * 1.05, .1), hit(['apmp1'], low + n / 2)[0]); ok('shields go first', near(hit(['apmp1'], low + 10, n / 2)[0], n / 2 + (n / 2 - 10) * .1, .1)); }
+{ const m = mk(['apmp2'], { key: 'smokey' }); m.cast(m.u, 'q', m.e, .5); ok('no reveal close by', !(m.e.revT > 0) && m.nums.length > 0); m.put(m.e, 680); m.nums.length = 0; m.u.cd.q = 0; m.cast(m.u, 'q', m.e, .7); ok('revealed further than 600 away', m.nums.length > 0 && m.e.revT > 3, m.nums.length, m.e.revT); }
+{ const m = mk(['apmana1']); m.u.def = { ...m.u.def, mreg: 0, mregG: 0, manaG: 0 }; m.w.refresh(m.u); m.u.mana = 100; const miss = m.u.manaMax - 100; m.w.cheat && m.w.rules; m.u.xp = M.xpFor(1); m.e.hp = 1; m.hitBy(m.u, m.e); ok('a level gives 20% of the missing mana', m.u.level > 1 && m.u.mana >= 100 + miss * .2 - 1, m.u.level, m.u.mana, miss); }
+{ const m = mk(['ap1', 'hpap1']); ok('20% more of all ability power', m.u.ap === Math.round((m.u.def.ap + 270) * 1.2), m.u.ap); }
 
 /* dying takes it all away */
 { const m = mk(['hpap1', 'adar1', 'hpadms1']); m.hitBy(m.u, m.e); m.use(1); m.u.surN = 4; m.u.surT = 6; m.u.rend = { n: 3, by: 5, left: 5, next: 0 }; m.u.hp = 1; m.hitBy(m.e, m.u); ok('dying takes it all away', m.u.dead && !m.u.debt && !m.u.surN && !m.u.rend && !m.e.debt && m.u.armor > 91); m.run(.2); }

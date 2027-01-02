@@ -1282,6 +1282,7 @@ function World(mapSettings, opt = {}) {
     );
     if (u.eff.hone) u.ad = Math.round(u.ad + (Math.max(0, u.ad - c.ad - c.adG * L) * u.eff.hone.up) / 100);
     u.ap = Math.round((c.ap + s('ap') + (u.buffs.baron ? 40 : 0)) * (1 + (rules.dragonPow / 100) * tm.dragons));
+    if (u.eff.amplify) u.ap = Math.round(u.ap * (1 + u.eff.amplify.up / 100));
     /* bonus armor and magic resist: what comes from items, more of it at full stacks of Harden */
     const hard = u.eff.harden && u.hardN >= u.eff.harden.max ? 1 + u.eff.harden.up / 100 : 1;
     u.arB = s('armor') * hard;
@@ -1396,6 +1397,7 @@ function World(mapSettings, opt = {}) {
       u.level++;
       if (!u.def.bare) u.pts++;
       refresh(u);
+      if (u.eff.insight && !u.dead) u.mana += ((u.manaMax - u.mana) * u.eff.insight.by) / 100;
       emit('level', { u });
     }
   }
@@ -1551,6 +1553,7 @@ function World(mapSettings, opt = {}) {
         /* before the shields, so this hit already meets smaller ones */
         if (src.venT > 0 && src.eff.venom && !o.shared) poison(t, src.eff.venom);
       }
+      if (d > 0 && magic && !o.shared) d = finish(src, t, d, t.shields.reduce((a, q) => a + q.n, 0));
       const { lifeline } = t.eff;
       if (lifeline && d > 0 && !(t.icd[lifeline.item] > 0)) {
         const stop = t.shields.reduce((a, q) => a + (q.magic && !magic ? 0 : q.n), 0);
@@ -1563,7 +1566,7 @@ function World(mapSettings, opt = {}) {
       if (d > 0 && src && src.kind === 'champ') met = d;
       if (d > 0 && t.shields.length) d = absorb(t, d, src, magic);
       if (t.eff.trade && d > 0) t.mana = Math.min(t.manaMax, t.mana + (Math.min(d, t.hp) * t.eff.trade.mana) / 100);
-    } else met = d;
+    } else met = d = !o.pure && isMagic(src, o) ? finish(src, t, d, 0) : d;
 
     /* spare: this never takes the last bit of health */
     if (o.spare) {
@@ -1692,6 +1695,14 @@ function World(mapSettings, opt = {}) {
       sumShield(t);
     }
     t.poison = { by: X.by / 100, left: X.last };
+  };
+  /* Finisher: the part of a magic hit that lands while they are below so much health is bigger. over: their shields, which go first */
+  const finish = (src, t, d, over) => {
+    const X = src && src.eff && src.eff.finisher;
+    if (!X) return d;
+    const line = (t.max * X.below) / 100;
+    const before = t.hp > line ? t.hp - line + over : 0;
+    return d <= before ? d : before + (d - before) * (1 + X.by / 100);
   };
   /* one more stack of Rend or Erode, k says which */
   const crack = (t, k, X) => {
@@ -1828,6 +1839,7 @@ function World(mapSettings, opt = {}) {
     if (E.glide && magic && !o.pure) hurry(u, 'glide');
     if (E.chase && o.basic) hurry(u, 'chase');
     if (champ && !o.pure) {
+      if (E.scout && magic && dist(u, t) > E.scout.far && !(t.inv > 0)) t.revT = Math.max(t.revT || 0, E.scout.dur);
       if (E.rend && !magic) crack(t, 'rend', E.rend);
       if (E.erode && magic) crack(t, 'erode', E.erode);
       if (E.blight && magic && u.bliT > 0) cutHeal(t, E.blight.cut, E.blight.last);
