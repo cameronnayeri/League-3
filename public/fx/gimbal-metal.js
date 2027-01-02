@@ -11,7 +11,7 @@ window.GimbalMetal = (() => {
     const c = p.c;
     const wheel = /^wheel/.test(b);
     const low = /^(root|steer|base)/.test(b);
-    const head = /^(wrist|band|flap|muz|lid)/.test(b);
+    const head = /^(wrist|band|flap|muz)/.test(b);
     const sec = /^(up|fo)[AB]$/.test(b);
 
     if (c === 'i2') return 'secA';
