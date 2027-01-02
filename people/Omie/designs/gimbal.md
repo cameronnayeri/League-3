@@ -519,11 +519,11 @@ The worst moment is while the next shot winds up: W calls that one off.
 
 - **E slows whoever it hits** by 35% for 1.25 s (`eSlow`, `eSlowT`). That is the one change that lets W reach somebody who runs straight away while he stands still. Without it they are out of reach at 0.8 s. A longer W (750) would do it too, but makes every W stronger.
 - **Whoever E hit gets stuck** when they touch the tar within 1.5 s (`eThen`), once. A W pressed inside that time counts until its laser is through (`u.eLate`).
-- **Pressed while E is still going, W waits** and goes to where the mouse is as its laser starts (`follows()` and `follow()`, the page sends `aim` meanwhile). Before, it went to where the mouse was at the press, and in today's kit they had flown off by then.
+- **W always goes the way the mouse was from him as it was pressed** (Omie, 2027-01-02). The page sends that angle along (`c.a`, `fixed: 'w'` in his kit, `wayTo()` in game.js), and nothing turns it after that: not the mouse, not E's swing, not where he drives. The laser starts where he is by then. Pressed while E is still going, W waits and keeps its angle. For one day a waiting W followed the mouse (`follows()`): it went wherever the mouse had moved to, so that is gone.
 - **W while E is held** (today's kit): he swings now and W follows (`look.after`). Before, it called E off.
 - **Marks** in both kits show where E puts them: while it is aimed, while it swings, and for 0.7 s after it hit (`landings()`, `lx` and `ly` in `gimbalehit`).
 - **Measured**, he stands still, they run straight away, walk aside or stand, 0.1, 0.3, 0.5 and 0.8 s after the swing: W hits and sticks every time, in both kits. With basic boots (45 faster) and the new kit at 0.8 s only the tar gets them. At 1.2 s somebody who runs straight away is gone.
-- **Limit:** today's kit throws them aside, so a mouse that stays where they were misses. It has to go with them or to the mark.
+- **Limit:** today's kit throws them aside, so a W pressed at where they stood misses. Pressed during E it has to be aimed at the mark, pressed after E at them.
 
 **Mana.** Q 40 to 52, W 45 to 57, E 50 to 62, R 80, out of 350 at level 1 and 1115 at level 18. Each of them once costs 38% of it at level 6 and 23% at level 18. Pressing everything whenever it is ready, he runs short after 36 s at level 6 and 50 s at level 18, which is long enough for a fight.
 

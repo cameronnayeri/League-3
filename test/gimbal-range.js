@@ -1,5 +1,5 @@
 // Gimbal's range starts at his head: the head is drawn where the rules say it is. W is quick enough to press between two shots.
-// And E, then W, in both kits: it reaches whoever E hit, they stick in the tar, and a W pressed during E goes where the mouse is as it starts
+// And E, then W, in both kits: it reaches whoever E hit, they stick in the tar, and W always goes the way the mouse was as it was pressed
 const { M, MAPS, ok } = require('./lib.js');
 const Tips = require('../public/tips.js');
 globalThis.Cast = globalThis.Cast || { swing: p => p, whip: p => p };
@@ -110,10 +110,11 @@ function set(kit, at = [[300, 0]], o = {}) {
   return t;
 }
 /* E hits them, and W is pressed so long after the swing ends, at where they are then. run: 'stand', 'side' or 'away', as fast as Eon walks (325), slower while slowed.
-   o.aim: pressed this long after E instead, while it swings, and where the mouse goes from then on */
+   o.early: pressed this long after E instead, while it swings, at the mark that shows where E puts them. The mouse goes somewhere else at once */
 function combo(kit, s, run = 'stand', o = {}) {
   const t = set(kit, o.at || [[300, 0]], o);
   const { u, d } = t;
+  let mark = null;
   const step = () => {
     if (run !== 'stand' && u.eEnd > 0 && !d.knock) {
       const l = Math.hypot(d.x - u.x, d.y - u.y);
@@ -123,14 +124,15 @@ function combo(kit, s, run = 'stand', o = {}) {
       d.y += (run === 'away' ? y : x) * v;
       d.post = { x: d.x, y: d.y };
     }
-    if (o.aim && t.w.hook(u).follows(u)) t.w.send('me', { k: 'aim', ...o.aim(t) });
+    if (o.early && mark) t.w.send('me', { k: 'aim', x: u.x - 400, y: u.y });
     t.go(TICK);
   };
   const wait = (f, n) => {
     for (let i = 0; i < n * 60 && !f(); i++) step();
   };
+  const lands = o.early && t.w.hook(u).landings(u, { a: 0, s: 1 }).out[0];
   t.e();
-  if (o.aim) {
+  if (o.early) {
     wait(() => 0, s);
   } else {
     wait(() => u.eEnd > 0, 2);
@@ -138,7 +140,8 @@ function combo(kit, s, run = 'stand', o = {}) {
   }
   const a = t.tk;
   const h = d.hp;
-  t.w1();
+  if (o.early) t.w.send('me', { k: 'w', x: (mark = lands).x, y: lands.y });
+  else t.w1();
   step();
   const wind = u.wUp && u.wUp.d;
   wait(() => t.of('gimbalw').length, 1);
@@ -148,8 +151,33 @@ function combo(kit, s, run = 'stand', o = {}) {
     step();
     if (d.slow > 0) slow = Math.max(slow, d.slowBy);
   }
-  const E = o.aim ? t.ev.filter(e => e.k === 'num' && e.t === d && e.spell).reduce((q, e) => Math.max(q, e.n), 0) : 0; // his E is in it too
+  const E = o.early ? t.ev.filter(e => e.k === 'num' && e.t === d && e.spell).reduce((q, e) => Math.max(q, e.n), 0) : 0; // his E is in it too
   return { t, wind, fires, hurt: h - d.hp - E, slow, stuck: t.of('gimbalcatch').length };
+}
+/* E to the right, then W pressed `when`, so many degrees beside that. drive: he drives across the way W is aimed. away: the mouse goes the other way right after the press.
+   Gives back how many degrees the laser is off from where the mouse was */
+function way(kit, when, off, drive, away) {
+  const t = set(kit);
+  const { u } = t;
+  const A = (off * Math.PI) / 180;
+  t.e();
+  if (when === 'in the wind up') t.go(.05);
+  else if (when === 'in the swing') t.until(() => u.sweep && u.sweep.t > .03);
+  else {
+    t.until(() => u.eEnd > 0);
+    t.go(when);
+  }
+  if (drive) t.w.send('me', { k: 'move', x: u.x - Math.sin(A) * 600, y: u.y + Math.cos(A) * 600 });
+  t.go(TICK * 3);
+  const [x, y] = [u.x, u.y];
+  t.w.send('me', { k: 'w', x: x + Math.cos(A) * 260, y: y + Math.sin(A) * 260 });
+  for (let i = 0; i < 60 && !t.of('gimbalw').length; i++) {
+    if (away) t.w.send('me', { k: 'aim', x: u.x - Math.cos(A) * 300, y: u.y - Math.sin(A) * 300 });
+    t.go(TICK);
+  }
+  const z = t.w.zones.find(q => q.k === 'gimbaltar');
+  if (!z || (drive && Math.hypot(u.x - x, u.y - y) < 15)) return 999;
+  return (Math.acos(Math.min(1, z.dx * Math.cos(A) + z.dy * Math.sin(A))) * 180) / Math.PI;
 }
 const full = r => near(r.hurt, 230 + .6 * r.t.u.ad, .5) && near(r.slow, .7, 1e-9) && r.stuck === 1;
 for (const kit of [1, 2]) {
@@ -172,15 +200,19 @@ for (const kit of [1, 2]) {
   e.until(() => !(e.d.slow > 0), 3);
   ok(`${name}: E slows by 35% for 1.25 s`, near(by, .35, 1e-9) && near((e.tk - first) * TICK, 1.25, .04), by, ((e.tk - first) * TICK).toFixed(2));
 
-  /* pressed while it swings: first at a spot behind him, then the mouse stays on them */
+  /* pressed while it swings, at the mark */
   for (const s of [.05, .2]) {
-    const r = ['stand', 'side', 'away'].map(run => combo(kit, s, run, { aim: t => ({ x: t.d.x, y: t.d.y }) }));
+    const r = ['stand', 'side', 'away'].map(run => combo(kit, s, run, { early: 1 }));
     const end = r.map(q => q.t.of('gimbalw')[0].tk * TICK);
-    ok(`${name}, W ${s} s after E was pressed: it waits, then goes where the mouse is as it starts`, r.every(full) && end.every(v => v > .4), r.map(q => `${q.hurt.toFixed(0)}/${q.slow}/${q.stuck}`).join(' '));
+    ok(`${name}, W ${s} s after E was pressed: it waits, then goes to the mark it was aimed at, and they stick`, r.every(full) && end.every(v => v > .4), r.map(q => `${q.hurt.toFixed(0)}/${q.slow}/${q.stuck}`).join(' '));
   }
-  const back = combo(kit, .05, 'stand', { aim: t => ({ x: t.u.x - 400, y: t.u.y }) });
-  const z = back.t.w.zones.find(q => q.k === 'gimbaltar');
-  ok(`${name}: wherever that is`, z && z.dx < -.999, z && z.dx);
+
+  /* W goes the way the mouse was from him as it was pressed, whatever he and the mouse do until it starts */
+  for (const when of ['in the wind up', 'in the swing', .1, .3, .8]) {
+    const l = [];
+    for (const off of [90, 180]) for (const drive of [0, 1]) for (const away of [0, 1]) l.push(way(kit, when, off, drive, away));
+    ok(`${name}, E one way and W another, ${when > 0 ? `${when} s after` : when}: W goes the way it was pressed`, l.every(v => v < 2), l.map(v => v.toFixed(1)).join(' '));
+  }
 
   /* W pressed before the E in front of it could start: both go, in that order */
   const q = set(kit);
@@ -207,8 +239,7 @@ for (const kit of [1, 2]) {
   const t = set(1);
   t.w1();
   t.go(TICK);
-  const H = t.w.hook(t.u);
-  ok('a W that did not wait keeps the aim of its press', !H.follows(t.u) && t.u.wUp && (t.w.send('me', { k: 'aim', x: t.u.x - 400, y: t.u.y }), t.go(.2), t.w.zones.find(z => z.k === 'gimbaltar').dx > .999));
+  ok('a W that did not wait keeps the aim of its press', t.u.wUp && (t.w.send('me', { k: 'aim', x: t.u.x - 400, y: t.u.y }), t.go(.2), t.w.zones.find(z => z.k === 'gimbaltar').dx > .999));
 }
 
 /* ---------- W in the middle of shooting ---------- */
@@ -250,5 +281,5 @@ for (const kit of [1, 2]) {
     const r = c(k).rows.find(q => q.n.toLowerCase().endsWith(n));
     return r && Tips.value(t.u, r, 1);
   };
-  ok(`kit ${kit}: the cards say where his range comes from and how E and W go together`, /starts at his head/.test(c('passive').text) && /where your mouse is as the sw(ing|eep) ends/.test(c('e').text) && val('passive', 'head reaches past his body by') === 185 && val('passive', 'head shoots') === 365 && val('e', 'tar sticks within') === 1.5 && val('e', 'slows whoever it hits by') === 35 && val('e', 'slows for') === 1.25, val('passive', 'head reaches past his body by'), val('passive', 'head shoots'), val('e', 'tar sticks within'));
+  ok(`kit ${kit}: the cards say where his range comes from and how E and W go together`, /starts at his head/.test(c('passive').text) && /where you pointed when you pressed it/.test(c('e').text) && /where you point when you press it/.test(c('w').text) && val('passive', 'head reaches past his body by') === 185 && val('passive', 'head shoots') === 365 && val('e', 'tar sticks within') === 1.5 && val('e', 'slows whoever it hits by') === 35 && val('e', 'slows for') === 1.25, val('passive', 'head reaches past his body by'), val('passive', 'head shoots'), val('e', 'tar sticks within'));
 }

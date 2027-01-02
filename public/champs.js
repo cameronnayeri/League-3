@@ -41,6 +41,7 @@
              leads   for bots: letters whose second press is aimed ahead of them too, like the first
              cds(u, k) a cooldown that comes from sliders, or nothing for the usual one | windFor(u, d) how long this attack winds up instead of d
              rolls(u) true while an attack winds up that a move order does not call off: they drive on | queue(u, c) what to keep when key c has to wait, for two in a row
+             fixed   letters that go the way the mouse was from them as the key was pressed, whatever they do until it starts: that angle is c.a
              target(u, k, c) whoever ability k would go to with the cursor at c, or why there is nobody. For Shift and an ability (aims.js)
              more(u) how much further their basic attack reaches right now, whoever it is at. Only for the range circle, the rules ask stretch
              scope(u) how far a big shot will go, for the line on the street while it is aimed
@@ -367,11 +368,11 @@ add('gimbal', {
   ],
   w: [
     'Meltdown',
-    'Draws a laser across the street, straight away from him, while he keeps driving. It goes through everyone and through walls, and hits each enemy once as it passes. The street it melts turns to tar, which slows enemies standing in it.'
+    'Draws a laser across the street, straight away from him to where you point when you press it, while he keeps driving. It goes through everyone and through walls, and hits each enemy once as it passes. The street it melts turns to tar, which slows enemies standing in it.'
   ],
   e: [
     'Paddle',
-    'Hold to aim: where you point is the middle of the swing. Pull the mouse to one side to choose which way he swings, then let go. His head sweeps through the cone while he keeps driving, hits every enemy once and knocks them the way it swings. It slows them for a moment, and everyone E hit gets stuck when they touch his tar, also when he melts it afterwards. Press W while you aim and he swings at once, then cuts to where your mouse is as the swing ends. Press S to call it off, or Esc.'
+    'Hold to aim: where you point is the middle of the swing. Pull the mouse to one side to choose which way he swings, then let go. His head sweeps through the cone while he keeps driving, hits every enemy once and knocks them the way it swings. It slows them for a moment, and everyone E hit gets stuck when they touch his tar, also when he melts it afterwards. Use Meltdown while you aim and he swings at once, then draws the laser where you pointed when you pressed it. Press S to call it off, or Esc.'
   ],
   r: [
     'Convergence',
@@ -397,7 +398,7 @@ add('gimbal', {
       w: d.w,
       e: [
         'Paddle',
-        'Sweeps his head through a quarter turn that ends where you point, while he keeps driving. It comes from the side of the nearest enemy champion. Everyone it catches is carried round onto the line you point at, then slides straight out along it. It slows them for a moment, and everyone E hit gets stuck when they touch his tar. Press W while he sweeps and he cuts to where your mouse is as the sweep ends. His next shot is ready as the sweep ends.'
+        'Sweeps his head through a quarter turn that ends where you point, while he keeps driving. It comes from the side of the nearest enemy champion. Everyone it catches is carried round onto the line you point at, then slides straight out along it. It slows them for a moment, and everyone E hit gets stuck when they touch his tar. Use Meltdown while he sweeps and he draws the laser right after, where you pointed when you pressed it. His next shot is ready as the sweep ends.'
       ],
       r: [
         'Convergence',
@@ -505,13 +506,6 @@ add('gimbal', {
        Where it lies is fixed when the laser starts. z.len is how much of it there is: less if he is stopped halfway */
     const NEAR = GIMBAL_NEAR; // the laser touches down this far in front of him
 
-    /* the spot he aims at is moved out past the end of the strip, so driving on during the wind up never turns it round */
-    function past(u, c) {
-      const a = aim(u, c);
-      const far = Math.max(a[2], k(u).wLen + NEAR);
-      return { x: u.x + a[0] * far, y: u.y + a[1] * far };
-    }
-
     function windW(u, K) {
       const W = u.wUp;
       if (!W) return;
@@ -527,9 +521,10 @@ add('gimbal', {
       }
     }
 
-    // houses do not stop it
+    /* W.a: the way the mouse was from him as the key was pressed. It starts where he is by now and nothing else turns it. Houses do not stop it */
     function melt(u, K, W) {
-      const [dx, dy] = aim(u, W);
+      const dx = Math.cos(W.a);
+      const dy = Math.sin(W.a);
       const x = u.x + dx * NEAR;
       const y = u.y + dy * NEAR;
       const v = K.wLen / K.wSweep;
@@ -1090,19 +1085,9 @@ add('gimbal', {
         (neo(u) && ((q === 'r' ? (u.fin ? !again(u) : again(u) > 0 && armed(u)) : q !== 'q' && armed(u)) || (!!u.wind && (q === 'e' || (q === 'w' && !!u.sbuf && u.sbuf.k === 'e'))))),
       /* the new kit's own: see where the engine asks for them */
       cds: (u, q) => (neo(u) && q === 'e' ? Math.max(.5, k(u).neCd - k(u).neCdUp * (Math.max(1, u.rank.e) - 1)) : null),
-      queue: (u, c) => {
-        const q = c.k === 'w' ? { ...c, late: 1 } : c; // late: this W had to wait
-        return q.late && u.sbuf && u.sbuf.k === 'e' ? { ...u.sbuf, then: q } : q;
-      },
-      /* a W that had to wait for the arm goes to where the mouse is as its laser starts, not to where it was when the key was pressed: whoever E hit is flying by then. The page sends 'aim' while follows() says so */
-      follows: u => (u.sbuf ? u.sbuf.k === 'w' || !!u.sbuf.then : !!u.wUp && !!u.wUp.late),
-      follow(u, c) {
-        const at = { x: c.x, y: c.y };
-        const q = u.sbuf;
-        if (!q) Object.assign(u.wUp, past(u, c));
-        else if (q.k === 'w') u.sbuf = { ...q, ...at };
-        else if (q.then) u.sbuf = { ...q, then: { ...q.then, ...at } };
-      },
+      queue: (u, c) => (c.k === 'w' && u.sbuf && u.sbuf.k === 'e' ? { ...u.sbuf, then: c } : c),
+      // W goes the way he pointed as he pressed it, also when it has to wait for E
+      fixed: 'w',
       windFor: (u, d) => (neo(u) && u.ovArm ? Math.max(d, k(u).nqWind + (u.late || 0)) : d),
       rolls: u => neo(u) && !!u.ovArm && !!u.wind,
       again: (u, q) => (q === 'r' ? again(u) : 0),
@@ -1237,7 +1222,7 @@ add('gimbal', {
         const d = K.wWind;
         // pressed while E's hit still counts: then it counts until this laser is through, however far away they are
         if (u.eTag && [...u.eTag.values()].some(t => w.t <= t + K.eThen)) u.eLate = w.t + d + K.wSweep + .1;
-        u.wUp = { t: 0, d, late: c.late, ...past(u, c) };
+        u.wUp = { t: 0, d, a: c.a };
         u.atk = Math.max(u.atk, d + T);
         show(u, 'gimbalwc');
       },

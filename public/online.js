@@ -531,7 +531,7 @@ function Match(go, settings, send) {
     u.sweep = a[c.swD] ? { a0: a[c.swA], dir: a[c.swS], t: a[c.swT], d: a[c.swD] } : null;
     u.eUp = a[c.euD] ? { a0: a[c.euA], dir: a[c.euS], t: a[c.euT], d: a[c.euD] } : null;
     u.wUp = a[c.wuD]
-      ? { x: a[c.x] + Math.cos(a[c.wuA]) * 700, y: a[c.y] + Math.sin(a[c.wuA]) * 700, t: a[c.wuT], d: a[c.wuD] }
+      ? { a: a[c.wuA], t: a[c.wuT], d: a[c.wuD] }
       : null;
     u.lase = !!a[c.lase];
     hold(u, a);

@@ -337,9 +337,6 @@
     const id = 'w' + s.wId;
 
     if (up) {
-      const dx = up.x - x;
-      const dy = up.y - y;
-      const h = Math.hypot(dx, dy) || 1;
       const near = Cast.LIST.gimbal.look.near;
       const f = 1 / Math.max(.1, up.d);
       const A = SA.ANIM;
@@ -348,7 +345,7 @@
         id,
         hz: { yaw: 1.15 * f, sh: A.wSh * f, el: A.wEl * f, wr: 1.5 * f, up: f, fo: f },
         out: { yaw: 3.4, sh: 3, el: 3.6, wr: 4.2, up: 4, fo: 4 },
-        c: (s.wC = [x + (dx / h) * near, y + (dy / h) * near, 0]),
+        c: (s.wC = [x + Math.cos(up.a) * near, y + Math.sin(up.a) * near, 0]),
         fire: 0,
         t: 0,
         up: Math.min(1, (up.t + (env.AL || 0) * TICK) / up.d)

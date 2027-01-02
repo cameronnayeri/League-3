@@ -83,14 +83,12 @@ const { srv, player, server, started } = online();
     (b.me.y - a.me.y).toFixed(0)
   );
 
-  /* E, and W pressed while it still swings, with the mouse somewhere else. It goes where the mouse is as its laser starts, on both pages */
+  /* E, and W pressed while it still swings, at where E puts them. The mouse goes somewhere else right after: that turns nothing, on both pages */
   await go(px + 40, py + 290);
   a.cmd({ k: 'e', ...at, ...a.w.hook(a.me).press(a.me, at) });
   await wait(60);
-  a.cmd({ k: 'w', x: a.me.x, y: a.me.y - 400 });
-  const hold = setInterval(() => {
-    if (a.w.hook(a.me).follows(a.me)) a.cmd({ k: 'aim', x: a.me.x + 400, y: a.me.y + 20 });
-  }, 30);
+  a.cmd({ k: 'w', x: a.me.x + 400, y: a.me.y + 20, a: .05 });
+  const hold = setInterval(() => a.cmd({ k: 'aim', x: a.me.x, y: a.me.y - 400 }), 30);
   await until(() => a.w.zones.some(z => z.k === 'gimbaltar'), 2000);
   await until(() => cnt(B, 'S', 'show:gimbalw') > 0, 2000);
   await wait(500);
@@ -102,8 +100,23 @@ const { srv, player, server, started } = online();
   };
   const za = strip(a);
   const zb = strip(b);
-  ok('a W pressed during E goes where the mouse is as it starts, on both pages', za && zb && za.dx > .99 && Math.abs(za.dx - zb.dx) < .01 && Math.abs(za.dy - zb.dy) < .02 && Math.hypot(za.fx - zb.fx, za.fy - zb.fy) < 20, za && za.dx.toFixed(3), zb && zb.dx.toFixed(3));
+  ok('a W pressed during E goes the way the mouse was as it was pressed, on both pages', za && zb && za.dx > .99 && Math.abs(za.dx - zb.dx) < .01 && Math.abs(za.dy - zb.dy) < .02 && Math.hypot(za.fx - zb.fx, za.fy - zb.fy) < 20, za && za.dx.toFixed(3), zb && zb.dx.toFixed(3));
   ok('and its tar caught them', cnt(B, 'S', 'show:gimbalcatch') === 1);
+
+  /* the same while he drives, with W straight back. The page says which way it was pressed (a), and the server uses that */
+  await until(() => !(a.me.cd.w > 0), 12000);
+  await go(px + 40, py + 290);
+  a.cmd({ k: 'move', x: a.me.x, y: a.me.y - 700 });
+  await wait(100);
+  a.cmd({ k: 'e', x: a.me.x + 400, y: a.me.y, ...a.w.hook(a.me).press(a.me, { x: a.me.x + 400, y: a.me.y }) });
+  await wait(60);
+  a.cmd({ k: 'w', x: a.me.x - 260, y: a.me.y, a: Math.PI });
+  const y0 = a.me.y;
+  await until(() => a.w.zones.some(z => z.k === 'gimbaltar') && b.w.zones.some(z => z.k === 'gimbaltar'), 3000);
+  await wait(200);
+  const qa = strip(a);
+  const qb = strip(b);
+  ok('pressed while he drives: the same way from where he is by then, on both pages', qa && qb && qa.dx < -.9995 && qb.dx < -.9995 && y0 - qa.fy > 20, qa && qa.dx.toFixed(4), qb && qb.dx.toFixed(4), qa && (y0 - qa.fy).toFixed(0));
 
   await go(px + 380, py);
   a.cmd({ k: 'r', x: b.me.x, y: b.me.y });

@@ -854,11 +854,9 @@ function check(c) {
     o.x = num(c.x, -2e4, 2e4, 0);
     o.y = num(c.y, -2e4, 2e4, 0);
   }
-  if (c.k === 'e') {
-    if (Number.isFinite(c.a)) o.a = num(c.a, -7, 7, 0);
-    if (c.s === 1 || c.s === -1) o.s = c.s;
-  }
-  /* Gimbal's swing: its middle and its side */
+  // the way they pointed as they pressed it. And the side of Gimbal's swing
+  if ((c.k === 'e' || c.k === 'w') && Number.isFinite(c.a)) o.a = num(c.a, -7, 7, 0);
+  if (c.k === 'e' && (c.s === 1 || c.s === -1)) o.s = c.s;
   if ('qwer'.includes(c.k) && Number.isInteger(c.id)) o.id = c.id; // the ally under the mouse, see friend() in game.js
   if (c.k === 'ping') {
     if (!Moba.PINGS.kinds.includes(c.s)) return null;

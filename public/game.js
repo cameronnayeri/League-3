@@ -1589,6 +1589,12 @@ function act(k, shift, own) {
   fire(k, own);
 }
 
+/* the way from where you see yourself to the mouse, for an ability that keeps it (fixed in a kit) */
+function wayTo(at) {
+  const [x, y] = pos(me);
+  return Math.hypot(at.x - x, at.y - y) < 1 ? {} : { a: Math.atan2(at.y - y, at.x - x) };
+}
+
 function fire(k, own) {
   if (me.cd[k] > 0 && !w.again(me, k)) flash[k] = .18;
   const at = spotFor(k);
@@ -1597,7 +1603,7 @@ function fire(k, own) {
   const pals = H && H.pals && H.pals.includes(k);
   if (own && !pals) return;
   const pal = own ? me : pals && under(true, u => u.team === 0 && u.kind === 'champ', true);
-  send({ k, ...at, ...(pal ? { id: pal.id } : {}), ...(taps(k) ? H.press(me, at) : {}) });
+  send({ k, ...at, ...(pal ? { id: pal.id } : {}), ...(taps(k) ? H.press(me, at) : H.fixed && H.fixed.includes(k) ? wayTo(at) : {}) });
   if ('qwer'.includes(k) && !(me.cd[k] > 0) && me.rank[k]) {
     const t = foeUnder();
     if (t) lock(t);
@@ -5049,8 +5055,8 @@ function step(t) {
     shake = Math.max(0, shake - dt * 4);
     if (calm.matches) shake = 0;
 
-    // the slam follows the cursor until it lands, and so does an ability that waits for another to end
-    if (mouse.in && t - aimT > 30 && (me.swing || (w.hook(me) && w.hook(me).follows && w.hook(me).follows(me)))) {
+    // the slam follows the cursor until it lands
+    if (mouse.in && t - aimT > 30 && me.swing) {
       aimT = t;
       send({ k: 'aim', ...G(mouse.x, mouse.y) });
     }

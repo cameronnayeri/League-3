@@ -3263,6 +3263,11 @@ function World(mapSettings, opt = {}) {
     }
 
     if (u.dead) return;
+    // an ability that goes the way it was pointed as its key was pressed (fixed in a kit). The page says which way, here it is for bots
+    if (hook(u).fixed && hook(u).fixed.includes(k) && !Number.isFinite(c.a)) {
+      const [x, y] = aim(u, c);
+      c = { ...c, a: Math.atan2(y, x) };
+    }
     if ((k === 'd' || k === 'f') && u.spells[k] === 'cleanse' && !(u.halt > 0)) return summon(u, k, c);
     /* works while stunned */
     if (k === 'use' && !(u.halt > 0) && u.items[c.slot] && ITEMS[u.items[c.slot]].unshackle) return useItem(u, c);
@@ -3276,9 +3281,6 @@ function World(mapSettings, opt = {}) {
         u.swing.x = c.x;
         u.swing.y = c.y;
       }
-      // an ability that waits its turn and takes the mouse along (Gimbal's W behind his E)
-      const H = hook(u);
-      if (H.follows && H.follows(u)) H.follow(u, c);
       return;
     }
     if (u.stun > 0 || u.up > 0 || u.charm) {
