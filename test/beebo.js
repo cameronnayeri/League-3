@@ -27,7 +27,9 @@ const SCENES = { idle: [[14, {}]], run: [[1, {}], [2, { go: 90 }], [1, {}]], bac
   flies: [[.3, {}], [.7, { go: 0, sky: 1 }], [.2, { go: 0, sky: 1, toss: 'grab', d: .2 }], [.9, { ball: 1 }], [.4, { sky: 1 }], [.2, { sky: 1, toss: 'grab', d: .2 }], [1, { ball: 1 }], [.4, { sky: 1, charge: 1 }], [.5, { hit: 0, wind: .1, every: 9 }]],
   leaps: [[.4, {}], [.2, { toss: 'leap', d: .2, from: [0, 300] }], [1.2, { ball: 1 }], [.4, { go: 90 }], [.25, { go: 90, toss: 'catch', d: .4, from: [300, 0] }], [.18, { go: 90, toss: 'leap', d: .18, from: [200, 0] }], [.7, { go: 90, ball: 1 }], [.2, { go: 90, toss: 'leap', d: .2, from: [-900, 0] }], [.7, { go: 90, ball: 1 }], [.5, { ball: 1 }]],
   rides: [[.4, {}], [.2, { go: 0, fast: 1900, toss: 'ride', d: .22 }], [1.3, { toss: 'snag', ball: 1 }], [.4, { charge: 1 }], [.3, { go: 0, fast: 1900, charge: 1, toss: 'ride', d: .3 }], [.6, { hit: 0, wind: .1, every: 9 }]],
+  home: [[.5, {}], [5.6, { as: 'bench' }], [.35, { as: 'gone' }], [.6, {}], [1.2, { as: 'bench' }], [P, { hit: 0 }], [.9, { as: 'bench' }], [.6, { go: 90 }], [1, { as: 'bench', ball: 1 }], [.6, { charge: 1 }], [.4, {}]], // Recall: to the end, then broken off by a swing, a walk and a wind up
   snags: [[.4, { go: 0, sky: 1 }], [.16, { go: 0, fast: 1200, toss: 'dive', d: .2 }], [.04, { go: 0, fast: 1200, toss: 'snag', ball: 1 }], [1.4, { ball: 1 }], [.2, { go: 90, fast: 1200, toss: 'dive', d: .2 }], [.6, { go: 90, toss: 'snag', ball: 1 }], [.5, { go: 90, ball: 1 }]] };
+const away = [M.channel.stance, M.channel.up];
 const FULL = .6; // seconds to wind up all the way
 
 function play(name, stance, carry, fps, look, set) {
@@ -59,7 +61,7 @@ function play(name, stance, carry, fps, look, set) {
         z: 0,
         face,
         move: q.go != null,
-        stance,
+        stance: q.as || stance,
         carry,
         charge: (held = q.charge ? held + dt / FULL : 0) || null,
         ball: !!q.ball,
@@ -85,6 +87,7 @@ const note = (k, v, at, low) => {
 
 for (const sc in SCENES) {
   for (const st in M.stances) {
+    if (away.includes(st)) continue; // only while he channels: see the scene home
     if (st === M.wind.stance) continue; // only the end of a wind up, never a way to stand: see the scenes wind and prowl
     for (const ca in M.run.carry) {
       if ((sc === 'idle' || sc === 'hits' || sc === 'cancel' || sc === 'toss' || sc === 'wind') && ca !== Object.keys(M.run.carry)[0]) {
@@ -238,6 +241,7 @@ ok(
 /* a stance whose bat angle is written a whole turn off sends the bat the long way round */
 for (const [sc, most] of [['hits', 1700], ['toss', 520]]) {
   for (const st in M.stances) {
+    if (away.includes(st)) continue;
     let old,
       sum = 0;
     play(sc, st, 'strut', 120, H => {

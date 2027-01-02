@@ -698,7 +698,7 @@ const SVHITW = { r: .45, g: .13, b: .012 },
 // captures only
 /* who got the bounty of somebody who died, for the line at the top */
 const shutdown = e =>
-  !e.prize ? '' : e.by && e.to.id === e.by.id ? `. Shutdown, ${e.prize} gold` : `. ${e.to === me ? 'You get' : e.to.name + ' gets'} the bounty, ${e.prize} gold`;
+  !e.prize ? '' : e.t === me ? `. ${e.to.name} gets your bounty, ${e.prize} gold` : e.by && e.to.id === e.by.id ? `. Shutdown, ${e.prize} gold` : `. ${e.to === me ? 'You get' : e.to.name + ' gets'} the bounty, ${e.prize} gold`;
 /* the gold on somebody's head, worked out by the server when there is one */
 const bountyOf = u => (net ? (net.score.find(q => q.id === u.id) || {}).bounty || 0 : w.bounty(u));
 
@@ -1962,7 +1962,7 @@ addEventListener('keydown', e => {
   } else if (k === 'p') {
     shop(!shopOpen);
   } else if (k === 'o') {
-    scores($('score').hidden);
+    scores(true); // until the key comes up
   } else if (k === 't') {
     panel.port();
   } else if (k === 'm') {
@@ -1989,6 +1989,7 @@ addEventListener('keyup', e => {
   const k = Keys.of(e);
   if (k === ' ') centering = false;
   if (k === 'g') pingEnd('key');
+  if (k === 'o' && mode === 'play') scores(false);
   if (e.key === 'Alt' && mode === 'play') e.preventDefault();
   if (onlyBy && (e.code || Keys.raw(e)) === onlyBy) onlyBy = '';
   if (swingIt && !swingIt.click && k === swingIt.k) swingGo();
@@ -2039,58 +2040,142 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
-/* changing keys, under Controls: click one, then press the new one. A key that has a job already swaps with it. Every key
-   named somewhere on the page is a <kbd data-k="p"> with its start key, and keyNames() writes the right one in all of them */
-let picking = '';
+/* changing keys, under Controls: click one in the list or on the drawn keyboard, then press the new one, or click it on the
+   keyboard. A key that has a job already swaps with it. Every key named somewhere on the page is a <kbd data-k="p"> with
+   its job letter, and keyNames() writes the right one in all of them */
+let picking = ''; // the job that gets another key now,
+let pickSlot = 0; // and which of its two
 const keyNames = () => {
   for (const b of document.querySelectorAll('kbd[data-k],b[data-k]')) b.textContent = Keys.short(b.dataset.k);
   for (const b of document.querySelectorAll('#keylist [data-key]')) {
-    b.textContent = b.dataset.key === picking ? 'Press a key' : Keys.name(b.dataset.key);
-    b.classList.toggle('on', b.dataset.key === picking);
+    const k = b.dataset.key, slot = +b.dataset.slot, to = Keys.both(k)[slot];
+    const now = k === picking && slot === pickSlot;
+    const none = !slot && !Keys.at(k);
+    b.textContent = now ? 'Press a key' : to ? Keys.call(to) : none ? 'No key' : '+';
+    b.className = 'btn' + (now ? ' on' : none ? ' none' : to ? '' : ' free');
+    b.setAttribute('aria-label', `${keyJob(k)}, ${slot ? 'second' : 'first'} key: ${now ? 'press a key' : to ? Keys.call(to) : 'none'}`);
   }
+  for (const b of document.querySelectorAll('#keylist [data-back]')) b.hidden = !Keys.changed(b.dataset.back);
+  for (const b of document.querySelectorAll('#board [data-cap]')) {
+    const k = Keys.job(b.dataset.cap);
+    b.className = 'cap' + (k ? ' g' + keyGroup(k) : '') + (k && k === picking ? ' on' : '');
+    b.dataset.job = k;
+    b.lastChild.textContent = k ? keyJob(k) : '';
+    b.disabled = !k && !picking;
+  }
+  $('board').classList.toggle('waits', !!picking);
   $('full').title = `Full screen (${Keys.name('l')})`;
   $('keyback').hidden = !Object.keys(Keys.mine).length;
+  $('keyno').hidden = $('keydel').hidden = !picking;
+  if (picking && !Keys.both(picking)[pickSlot]) $('keydel').hidden = true;
 };
-const keyNote = s => ($('keynote').textContent = s || 'Click a key, then press the new one. Mouse buttons work too. Kept in this browser.');
-const keyJob = k => Keys.LIST.flatMap(g => g[1]).find(r => r[0] === k)[1].split(/[,:]/)[0];
-const pick = (k, s) => {
+const keyNote = s => ($('keynote').textContent = s || 'Click an action or a key, then press the new key. Mouse buttons work too. Changes are saved in this browser.');
+const keyJob = k => Keys.LIST.flatMap(g => g[1]).find(r => r[0] === k)[1];
+const keyGroup = k => Keys.LIST.findIndex(g => g[1].some(r => r[0] === k));
+const pick = (k, slot = 0, s = '') => {
   picking = k;
+  pickSlot = slot;
   keyNames();
-  keyNote(s);
+  keyNote(s || (k && `Press the new key for ${keyJob(k)}, or click it on the keyboard. Esc leaves it as it is.`));
 };
 const keysChanged = s => {
   o.keys = Keys.mine;
   save();
-  pick('', s);
+  pick('', 0, s);
   $('row').dataset.k = ''; // the ability bar has the keys on it
   bar();
   lookList();
+  if (panel.draw) panel.draw();
 };
-$('keylist').replaceChildren(
-  ...Keys.LIST.flatMap(([name, rows]) => [
-    el('h3', '', name),
-    (() => {
-      const dl = el('dl');
-      for (const [k, what] of rows) {
-        const b = el('button', 'btn'), dt = el('dt');
-        b.dataset.key = k;
-        b.setAttribute('aria-describedby', 'keynote');
+/* where somebody else's key went */
+const keyMoved = l => l.map(k => (Keys.at(k) ? `${keyJob(k)} is on ${Keys.name(k)} now.` : `${keyJob(k)} has no key now.`)).join(' ');
+const pickKey = to => {
+  const k = picking, slot = pickSlot, no = Keys.not(to);
+  if (no) return keyNote(`${no}. Press another key for ${keyJob(k)}, or Esc to leave it.`);
+  const other = Keys.set(k, to, slot);
+  keysChanged(`${keyJob(k)} is on ${Keys.call(to)}. ${other ? keyMoved([other]) : ''}`);
+};
+/* the list: a name, what it does, its two keys, and a way back once it was changed */
+const keyBoxes = Keys.LIST.map(([name, rows], g) => {
+  const box = el('section', 'g' + g);
+  box.append(el('h3', '', name));
+  for (const [k, what, more] of rows) {
+    const r = el('div', 'kr'), t = el('div'), back = el('button', 'kb', 'Reset');
+    t.append(el('b', '', what));
+    if (more) t.append(el('span', '', more));
+    back.dataset.back = k;
+    back.setAttribute('aria-label', 'Reset ' + what);
+    back.onclick = () => {
+      const were = Keys.back(k);
+      keysChanged(`${what} is back on ${Keys.both(k).filter(Boolean).map(Keys.call).join(' and ')}. ${keyMoved(were)}`);
+    };
+    r.append(t, back);
+    for (const slot of [0, 1]) {
+      const b = el('button', 'btn');
+      b.dataset.key = k;
+      b.dataset.slot = slot;
+      b.onclick = () => {
+        b.blur();
+        if (picking === k && pickSlot === slot) pick('');
+        else pick(k, slot);
+      };
+      r.append(b);
+    }
+    /* its keys light up on the keyboard while the mouse is on it */
+    r.onpointerenter = () => keyLight(k);
+    r.onpointerleave = () => keyLight('');
+    box.append(r);
+  }
+  return box;
+});
+/* two columns: fighting and the testing tools on the left, the rest on the right */
+for (const side of [[0, 3], [1, 2]]) {
+  const d = el('div');
+  d.append(...side.map(g => keyBoxes[g]));
+  $('keylist').append(d);
+}
+const keyLight = k => {
+  for (const b of document.querySelectorAll('#board [data-cap]')) b.classList.toggle('lit', !!k && b.dataset.job === k);
+};
+/* the keyboard: [key as Keys.raw() names it, how wide, what is on it when nobody can change it] */
+const BOARD = [
+  [['backquote'], ...'1234567890'.split('').map(c => [c]), ['minus'], ['equal'], ['backspace', 2]],
+  [['tab', 1.5], ...'qwertyuiop'.split('').map(c => [c]), ['bracketleft'], ['bracketright'], ['backslash', 1.5]],
+  [['capslock', 1.75], ...'asdfghjkl'.split('').map(c => [c]), ['semicolon'], ['quote'], ['enter', 2.25, 'Chat']],
+  [['shift', 2.25, 'With an ability: aim it first or level it up'], ...'zxcvbnm'.split('').map(c => [c]), ['comma'], ['period'], ['slash'], ['shift', 2.75, '']],
+  [['control', 1.5, ''], ['alt', 1.5, 'On yourself'], [' ', 6], ['alt', 1.5, ''], ['control', 1.5, ''], ['mouse2', 1], ['mouse4', 1], ['mouse5', 1]]
+];
+$('board').replaceChildren(
+  ...BOARD.map(row => {
+    const r = el('div');
+    for (const [to, wide = 1, fixed] of row) {
+      const b = el(fixed == null ? 'button' : 'span', 'cap' + (fixed == null ? '' : ' fixed'));
+      b.style.flexGrow = wide;
+      b.append(el('b', '', { control: 'Ctrl', mouse2: 'Wheel', backspace: 'Back' }[to] || Keys.call(to)), el('i', '', fixed || ''));
+      if (fixed == null) {
+        b.dataset.cap = to;
         b.onclick = () => {
           b.blur();
-          pick(picking === k ? '' : k);
+          if (picking) pickKey(to);
+          else if (Keys.job(to)) pick(Keys.job(to), Keys.both(Keys.job(to)).indexOf(to));
         };
-        dt.append(b);
-        dl.append(dt, el('dd', '', what));
       }
-      return dl;
-    })()
-  ])
+      r.append(b);
+    }
+    return r;
+  })
 );
 $('keyback').onclick = () => {
   Keys.reset();
   keysChanged('Every key is back where it started.');
 };
-addEventListener('pointerdown', e => picking && (e.button === 0 || e.button === 2) && !(e.target.dataset && e.target.dataset.key) && pick(''), true);
+$('keyno').onclick = () => pick('');
+$('keydel').onclick = () => {
+  const k = picking;
+  Keys.clear(k, pickSlot);
+  keysChanged(Keys.at(k) ? `${keyJob(k)} is only on ${Keys.name(k)} now.` : `${keyJob(k)} has no key now.`);
+};
+addEventListener('pointerdown', e => picking && (e.button === 0 || e.button === 2) && !(e.target.closest && e.target.closest('#keylist .btn,#board .cap,#keybar')) && pick(''), true);
 addEventListener(
   'keydown',
   e => {
@@ -2098,11 +2183,9 @@ addEventListener(
     e.preventDefault();
     e.stopImmediatePropagation();
     if (e.repeat) return;
-    const k = picking, to = Keys.raw(e), no = Keys.not(to);
-    if (to === 'escape') return pick('');
-    if (no) return keyNote(`${no}. Press another key, or Esc to keep ${Keys.name(k)}.`);
-    const other = Keys.set(k, to);
-    keysChanged(other && `${Keys.name(k)} was used for: ${keyJob(other)}. That is on ${Keys.name(other)} now.`);
+    const to = Keys.raw(e);
+    if (to === 'escape') pick('');
+    else pickKey(to);
   },
   true
 );
@@ -4899,7 +4982,7 @@ function step(t) {
         backM = backM || PF.span('Making the map', () => Moba.loadMap(Moba.cleanMap(MAPS.city)));
         W3.map(backM);
       }
-      W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + $('rail').offsetWidth, dt, 0, o.chromas, $('splash').offsetWidth && $('splash').offsetWidth + 16);
+      W3.menu(Moba.ROSTER, o.champ, innerWidth < 960 ? 0 : $('rail').offsetLeft + Math.min(400, $('rail').offsetWidth), /* wider under Controls, the champions stay where they are */ dt, 0, o.chromas, $('splash').offsetWidth && $('splash').offsetWidth + 16);
     }
     return;
   }

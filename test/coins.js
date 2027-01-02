@@ -95,8 +95,8 @@ for (const how of ['stands by', 'is dead', 'is far away']) {
     }
   }
   ok(
-    'a last hit pays 21 at once, no coin',
-    Math.abs(u.gold - g - 21) < .01 && loot.length === 1 && loot[0].m && !other && !w.coins.length,
+    'a last hit pays 24 at once, no coin',
+    Math.abs(u.gold - g - 24) < .01 && loot.length === 1 && loot[0].m && !other && !w.coins.length,
     u.gold - g
   );
 }
@@ -175,7 +175,7 @@ for (const [f, want] of [[1.4,1],[1.6,0]]) {
 
   ok(
     'six minions at once land on one spot as one catch',
-    spots.size === 1 && lands.length === 1 && lands[0].k === 'catch' && Math.abs(u.gold - g - 6 * 21) < .01,
+    spots.size === 1 && lands.length === 1 && lands[0].k === 'catch' && Math.abs(u.gold - g - 6 * 24) < .01,
     spots.size,
     lands.length,
     (u.gold - g).toFixed(1)
@@ -266,11 +266,11 @@ for (const type of ['wolf', 'dragon']) {
     return { gold: [a.gold - g[0], b.gold - g[1]].map(v => Math.round(v * 10) / 10).join(' '), coins: got.a + ' ' + got.b };
   };
   const say = (name, r, gold, coins) => ok(name, r.gold === gold && r.coins === coins, r.gold, '|', r.coins);
-  say('shared lane: only the one who attacked it gets the coin, all of it', play('a'), '21 0', '1 0');
-  say('both attacked: the last one to attack', play('ab'), '0 21', '0 1');
+  say('shared lane: only the one who attacked it gets the coin, all of it', play('a'), '24 0', '1 0');
+  say('both attacked: the last one to attack', play('ab'), '0 24', '0 1');
   say('nobody attacked: nobody gets it', play(''), '0 0', '0 0');
-  say('a last hit is all there is, the other one gets no coin for having attacked', play('a', { killer: 'b' }), '0 21', '0 0');
-  say('alone in a lane nothing changed: a coin without an attack', play('', { alone: 1 }), '21 0', '1 0');
-  say('switched off: a coin each, as before', play('', { claim: 0 }), '14.7 14.7', '1 1');
-  for (const key of ['gimbal', 'snorkel', 'clobber', 'nue', 'crow']) say(key + ' claims with a basic attack', play('a', { key }), '21 0', '1 0');
+  say('a last hit is all there is, the other one gets no coin for having attacked', play('a', { killer: 'b' }), '0 24', '0 0');
+  say('alone in a lane nothing changed: a coin without an attack', play('', { alone: 1 }), '24 0', '1 0');
+  say('switched off: a coin each, as before', play('', { claim: 0 }), '16.8 16.8', '1 1');
+  for (const key of ['gimbal', 'snorkel', 'clobber', 'nue', 'crow']) say(key + ' claims with a basic attack', play('a', { key }), '24 0', '1 0');
 }
