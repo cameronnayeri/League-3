@@ -27,7 +27,7 @@ let list = [];
 function add(e, me) {
   const t = e.t && e.t.kind ? e.t : null;
   const k = e.s === 'here' && t && t.team !== me.team ? 'foe' : KINDS[e.s] ? e.s : 'here';
-  list = list.filter(p => !(p.by === e.u.id && p.k === k)); // the same again takes the place of the old one
+  list = list.filter(p => !(p.by === e.u.id && p.k === k && Math.hypot(p.x - e.x, p.y - e.y) < 160)); // the same again in one place starts over
   list.push({ k, x: e.x, y: e.y, unit: t, by: e.u.id, name: e.u.name || '', t: 0 });
   if (list.length > 12) list.shift();
 }
@@ -91,7 +91,7 @@ function over(g, P, tall, near) {
     const [x, y] = P(p.x, p.y, p.unit ? tall(p.unit) + 95 : 0);
     const px = 34 * max(.7, near);
     const hop = p.t < .34 ? sin(part(p.t, .1, .34) * PI) * 9 : 0; // lands, and hops once
-    const top = y - px * (p.unit ? .5 : 1.05) - 30 * (1 - part(p.t, 0, .1)) - hop;
+    const top = y - px * (p.unit ? 1.7 : 1.05) - 30 * (1 - part(p.t, 0, .1)) - hop;
     icon(g, p.k, x, top, px * z);
     if (z < .9 || !p.name) continue;
     g.font = '700 12px Overpass,Arial,sans-serif';

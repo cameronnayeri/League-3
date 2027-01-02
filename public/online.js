@@ -309,6 +309,8 @@ function Match(go, settings, send) {
       }
 
       if (o.u === M.me && LOCAL.has(o.k)) {
+        // a very close server answers before this page took its next step: that step still shows your own
+        if (o.k === 'ping' && queue.some(q => q.c.k === 'ping' && q.c.s === o.s)) continue;
         const i = echo.findIndex(q => q.k === o.k + (o.s || ''));
         if (i >= 0) {
           echo.splice(i, 1);
