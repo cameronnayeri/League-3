@@ -309,6 +309,10 @@ const Snd = (() => {
   /* drinking a health potion: Cameron's pick 8 from the sound board, one small glug and a warm note under it */
   REC.sip = [['potion/sip1', 'potion/sip2', 'potion/sip3', 'potion/sip4'], .178, .03, 1];
 
+  /* pings: Cameron's pick 3 from the sound board, Sonar. Very quiet on purpose, and with no reverb, just as it was on the board */
+  const PING = { here: .025, danger: .053, way: .028, help: .029, miss: .028 };
+  for (const n in PING) REC['ping' + n] = [['ping/' + n], PING[n], 0, 1];
+
   const packs = {};
   const pack = (c, p) =>
     (packs[p] ??= fetch((window.at || String)(`assets/${p}.sfx`))
@@ -452,8 +456,8 @@ const Snd = (() => {
     }
   }
   /* takes the high end off the whole match, 0 is not at all and 1 is the most. It slides there, so nothing clicks. Call it as
-     often as you like. What is in CLEAR never gets muffled: the vent sounds and the clicks of the menus and the shop */
-  const CLEAR = new Set(['ventin', 'ventout', 'no', 'buy', 'lock']);
+     often as you like. What is in CLEAR never gets muffled: the vent sounds, pings and the clicks of the menus and the shop */
+  const CLEAR = new Set(['ventin', 'ventout', 'no', 'buy', 'lock', 'pinghere', 'pingdanger', 'pingway', 'pinghelp', 'pingmiss']);
   function muffle(k, again) {
     if (k === dull && !again) return;
     dull = k;

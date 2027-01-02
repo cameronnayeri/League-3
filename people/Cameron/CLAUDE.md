@@ -386,7 +386,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - G pings (key names as in `keys.js`) where you point (street, somebody, or the small map). Held or pulled to a side it opens a wheel: Danger up, On my way right, Help me down, Enemy missing left. V is Danger at once, Alt and left click does the same as G. Right click or Esc calls it off.
 - The rules are `ping()` in `engine.js` (5 in 8 seconds, `PINGS`, also while dead), who is told is `tells()` in `server.js` (your own team only), the drawing and the wheel are `public/pings.js`, the keys `pingStart()` and so on in `game.js`. A new kind goes in `KINDS` in `pings.js` and `PINGS.kinds`.
 - A ping on an enemy goes with them only while you see them. The server refuses a ping on somebody your team cannot see and puts it on the spot instead.
-- Shapes and colors follow League's pings, drawn by us. Silent until Cameron has picked sounds: the place for them is `case 'ping'` in `react()`. `test/ping.js` checks it all.
+- Shapes and colors follow League's pings, drawn by us. The sounds are Cameron's pick Sonar, in `public/assets/ping.sfx` (`PING` in `sound.js`), equally loud wherever the ping is and never muffled by smoke. `test/ping.js` checks it all.
 
 ## Hit areas on the ground
 
@@ -457,6 +457,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-02: Pings have their sounds, a quiet sonar blip for each of the five
 - 2027-01-02: Pings for your team: G, V or Alt and left click, on the street and on the small map, with a wheel while you hold it. Silent for now
 - 2027-01-02: The shop looks and works more like League: Recommended, Basic, Epic and Legendary tabs, a box to find an item, buttons for each stat, and the tree of parts on the right. A click picks an item, a right click or double click buys it. Every item has a name now, League's own where it does much the same. The item slots are bigger, and pointing at one shows all it does
 - 2027-01-02: Coins in a shared lane: attack a minion and its coin is yours. With a teammate around, a minion nobody last hits pays only whoever aimed a basic attack at it last, in full, and nobody when nobody did. Abilities claim nothing. Last hits still pay the hitter at once, and then there is no coin for the other one. Alone in a lane nothing changed

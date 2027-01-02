@@ -1147,7 +1147,8 @@ function react(e) {
       if (W3) W3.restyled('summon', e); // the current look has nothing for it
       return;
     case 'ping':
-      Pings.add(e, me); // no sound until Cameron has picked one
+      Pings.add(e, me);
+      S('ping' + e.s); // from no place, so it is as loud wherever the ping is
       return;
     case 'scout':
       S('counter', e); // a stand in until it has a sound of its own
