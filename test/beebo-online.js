@@ -28,7 +28,7 @@ const { srv, player, server, started } = online();
   ok('a toss nobody hits drops back into his mitt, on both pages, with one catch', bombs() === 0 && theirs() === 0 && cnt(A, 'L', 'show:bbcatch') + cnt(A, 'S', 'show:bbcatch') === 1, bombs(), theirs(), A.ev.filter(e => /bb/.test(e[1])).map(e => e[0] + e[1]).join(' '));
   await wait(1500); A.ev.length = B.ev.length = 0; hp = b.me.hp;
   /* wound up, a throw at the enemy, and let go: the bat catches it as it leaves */
-  a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(650); a.cmd({ k: 'q', x: b.me.x, y: b.me.y }); await wait(50); a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(150);
+  a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(950); a.cmd({ k: 'q', x: b.me.x, y: b.me.y }); await wait(50); a.cmd({ k: 'w', x: b.me.x, y: b.me.y }); await wait(150);
   ok('the hit is on his own page at once', a.me.bbLast && a.me.bbLast.hard === 1 && cnt(A, 'L', 'show:bbhit') === 1 && !cnt(A, 'S', 'show:bbhit'), a.me.bbLast && a.me.bbLast.hard, A.ev.filter(e => /bb/.test(e[1])).join(' '));
   await wait(1200);
   ok('it hurts the enemy and lies there for both', b.me.hp < hp && bombs() === 1 && theirs() === 1, hp | 0, b.me.hp | 0, bombs(), theirs());
