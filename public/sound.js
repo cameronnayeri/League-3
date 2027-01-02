@@ -8,8 +8,18 @@ const Snd = (() => {
     wet = null,
     room = null, // everything from the match goes through here, so it can get muffled
     dull = 0,
-    vol = 50,
     ear = {x:0,y:0};
+  /* how loud each kind of sound is, 0 to 100. Every kind has a slider in Settings (SOUNDS in game.js), `all` is on top of
+     every kind and of the music (music.js). A sound that is not in KIND is a champion's: their abilities, attacks and spells */
+  const vols = { all: 100, champs: 50, world: 50, coins: 50, pings: 50, menus: 50 };
+  const KIND = {};
+  for (const [kind, names] of Object.entries({
+    world: 'pew tick tower fire thump growl roar fall ventin ventout',
+    coins: 'coin toss loot miss',
+    pings: 'pinghere pingdanger pingway pinghelp pingmiss',
+    menus: 'no lock buy level recall home back dead crash win die warn buffember buffflow'
+  })) for (const n of names.split(' ')) KIND[n] = kind;
+  const loud = n => ((vols.all * vols[KIND[n] || 'champs']) / 1e4) ** 1.5 * 2;
   const BK = {};
   const heard = {};
 
@@ -465,7 +475,7 @@ const Snd = (() => {
     room.set(k);
   }
   function play(n, at, rate = 1, k = 1) {
-    if (!ac || !vol || !BK[n] || !BK[n].length) return null;
+    if (!ac || !loud(n) || !BK[n] || !BK[n].length) return null;
     const R = REC[n];
     const lv = R ? R[1] : S[n][2];
     const rv = R ? R[2] : S[n][3];
@@ -490,7 +500,7 @@ const Snd = (() => {
     s.buffer = bs[pick];
     s.playbackRate.value = rate * (bs.length > 1 ? 1 + rnd(-1, 1) * ((R && R[4]) || .02) : 1);
     if (at) p.pan.value = Math.max(-.7, Math.min(.7, (at.x - ear.x) / 1500));
-    g.gain.value = k * (vol / 100) ** 1.5 * 2;
+    g.gain.value = k * loud(n);
     s.connect(g).connect(p).connect(CLEAR.has(n) ? bus : room.to);
     const e = ac.createGain();
     e.gain.value = rv;
@@ -507,7 +517,7 @@ const Snd = (() => {
      strong). It fades out by itself when the calls stop */
   const HUM = {};
   function hum(n, spots) {
-    if (!ac || !vol || !BK[n] || !BK[n].length) return;
+    if (!ac || !loud(n) || !BK[n] || !BK[n].length) return;
     const t = ac.currentTime;
     let h = HUM[n];
     if (h && t - h.t < .04) return;
@@ -540,7 +550,7 @@ const Snd = (() => {
     h.t = t;
     const G = h.g.gain;
     G.cancelScheduledValues(t);
-    G.setTargetAtTime(Math.min(1.4, Math.sqrt(sum)) * (vol / 100) ** 1.5 * 2, t, .06);
+    G.setTargetAtTime(Math.min(1.4, Math.sqrt(sum)) * loud(n), t, .06);
     G.setTargetAtTime(0, t + .15, .12);
     h.p.pan.setTargetAtTime(side / sum, t, .08);
     h.s.stop(t + 1.2);
@@ -553,9 +563,8 @@ const Snd = (() => {
     veil,
     bake,
     go: () => go(),
-    set vol(v) {
-      vol = v;
-    },
+    vols,
+    kind: n => KIND[n] || 'champs',
     set ear(v) {
       ear = v;
     }

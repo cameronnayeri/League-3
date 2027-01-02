@@ -77,6 +77,11 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `quality()` and `pace()` in `public/world.js`. Auto draws at the size of the screen, 5 million pixels at most, steps down while it runs slow and climbs back. Sharp draws up to 8.3 million pixels, twice the screen at most. Fast is 70%.
 - Champion pictures from 512 pixels wide are smoothed up close (`opened()` in `public/gfx.js`), smaller ones keep clear pixels unless their look says `smooth`.
 
+## Sound sliders
+
+- `vols` in `public/sound.js` is how loud each kind is, `KIND` beside it says which sounds are which. Whatever is not in there counts as a champion's, so a new minion, coin, ping or menu sound needs its name in `KIND`. Saved as `vols`.
+- The sliders are `SOUNDS` in `game.js`. Letting go of one plays a sound of that kind. `all` goes over everything, the music too. `npm test sound` checks them.
+
 ## Music
 
 - `public/music.js` is all of it: the tracks (`SONGS`), the loop without a gap, and the player above the list of looks. Saved as `song`, `songOn`, `songVol`, `songStay`. The volume is also in Settings.
@@ -135,6 +140,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
+Sound sliders: Cameron tries them (Settings, Sound) and says if a sound is under the wrong slider.
 Rook's two revolvers: Cameron plays her R and says if the double shot is fast and strong enough, and how the second gun looks in her hand. It uses sounds and effects she already had.
 Shop: Cameron tries the new shop (P) and says what should be different. The item names are placeholders.
 Recap after a match: Cameron looks at it after the next finished match and says what is missing.
@@ -464,6 +470,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-02: Settings has a Sound part with a slider for each kind: everything, music, champions, minions and towers, coins, pings, menus and alerts. They start where your one sound slider was
 - 2027-01-02: Rook's second revolver is made of blue light: see-through with bright edges, bands of light running along it, a soft glow and a little light on the street
 - 2027-01-02: Rook attacks 20% faster while she has both revolvers out (R attack speed with two revolvers, in Numbers)
 - 2027-01-02: Rook's E starts the time of her two revolvers over, once for each R, and as often as she likes at R's highest rank. With both guns out, both barrels point straight ahead, standing, walking and shooting
