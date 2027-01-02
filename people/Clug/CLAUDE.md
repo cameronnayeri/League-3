@@ -25,6 +25,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2027-01-02: main is in this branch up to pull request 36 (Cameron's splash arts and menu portraits for Servo, Boulder and Tarot), without conflicts
 - 2027-01-02: Insight (Tier 3 AP Mana #1 and AP Haste Mana #1) gives back 20% of max mana on a level up, a kill or an assist. It was 20% of missing mana and only on a level up
 - 2027-01-02: New item Tier 3 AD #1: 95 attack damage, built from two Tier 2 AD. Its passive Might makes all attack damage 10% higher, like Amplify does for ability power
 - 2027-01-02: Health and mana potions, 50 gold each: 140 health or 105 mana over 15 s, one of each kind at a time, used up when used. Up to 5 sit in one bag slot, and nothing else stacks. `stack: 5` on an item does it, `u.packs` has how many, `w.count(u, k)` says it. They also work in a fight in the testing arena
