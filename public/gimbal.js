@@ -594,6 +594,7 @@ function rig(p, x, y, z, face) {
    and that point is moved by springs in the world, so when he fights the muzzle holds still while the chassis moves under it.
    All the feel is in ANIM. Frequencies are in turns a second (Hz), damping 1 means no overshoot */
 const ANIM = {
+  size: .88, // how big he is drawn, 1 is as he was made. Only his looks: how far he reaches and shoots are rules, so a smaller Gimbal slides his arm out further for the same spot
   on: 1,
   idle: 1,
   stab: 1,
@@ -1329,7 +1330,7 @@ function suspension(a, fw, rt, dt) {
    it */
 function longReach(a, I, h, dt) {
   const A = ANIM;
-  const room = I.tgt ? Math.max(0, Math.hypot(I.tgt[0] - I.x, I.tgt[1] - I.y) - h - A.exRoom) : 0;
+  const room = I.tgt ? Math.max(0, Math.hypot(I.tgt[0] - I.x, I.tgt[1] - I.y) - h - A.exRoom / A.size) : 0;
   const to = Math.min(I.ext || 0, room);
   const hz = to > 0 ? A.exHz : A.exBack;
   const vt = a.exT != null && dt > 0 && Math.abs(to - a.exT) < 900 * dt ? (to - a.exT) / dt : 0;
@@ -1410,10 +1411,28 @@ function floatMuzzle(a, Pw, u, c, k, dt) {
 }
 
 /* one picture. I: x, y, z where he is; face, the way the game turns him; tgt, the point he fights [x, y, z] or null; head, how far from his middle the muzzle is when he shoots at the edge of his range, and edge, how far away somebody stands there; lit, emitters lit;
-   act, an ability that uses the arm or null (see drawPose and swingPose); sen, R left; dt, seconds of game time since the last picture */
+   act, an ability that uses the arm or null (see drawPose and swingPose); sen, R left; dt, seconds of game time since the last picture.
+   Everything in and out of here is in the game's units. He is worked out as big as he was made (move) and drawn ANIM.size times that, so what comes in is made that much bigger first, and where his parts are is made smaller again */
 function step(a, I, dt) {
+  const S = ANIM.size;
+  if (S === 1) return move(a, I, dt);
+  const big = p => p && p.map(v => v / S);
+  const act = I.act && { ...I.act };
+  if (act && act.c) act.c = big(act.c);
+  if (act && act.k === 'e') act.reach = (act.reach || 340) / S;
+
+  const o = move(a, { ...I, x: I.x / S, y: I.y / S, z: I.z / S, tgt: big(I.tgt), ext: (I.ext || 0) / S, head: (I.head || 0) / S, edge: (I.edge || 0) / S, act }, dt);
+  o.rig = a.rig = shrunk(o.rig, 0, 0, 0);
+  for (const k in o.dbg) o.dbg[k] = o.dbg[k] && o.dbg[k].map(v => v * S);
+  return o;
+}
+
+/* where his parts are when he is drawn ANIM.size times as big. x, y, z: what stays where it is, where he stands for a held pose */
+const shrunk = (r, x, y, z) => ({ ...leant(r, x, y, z, ANIM.size), reach: r.reach * ANIM.size });
+
+function move(a, I, dt) {
   const A = ANIM;
-  if (a.reset || dt > .3 || a.x == null || Math.hypot(I.x - a.x, I.y - a.y) > 240) start(a, I);
+  if (a.reset || dt > .3 || a.x == null || Math.hypot(I.x - a.x, I.y - a.y) > 240 / A.size) start(a, I);
   dt = Math.max(0, dt);
   const mx = I.x - a.x;
   const my = I.y - a.y;
@@ -1982,6 +2001,6 @@ function out(a, q, r, dbg, dt) {
   return { hd: a.hd, bones, rig: r, dbg };
 }
 
-root.GimbalAnim = { ANIM, step, fire, charge, release, drop, bump, make, solve, rigOf, spr, hvOf, LIM, wrapA, knee, leant };
+root.GimbalAnim = { ANIM, step, fire, charge, release, drop, bump, make, solve, rigOf, shrunk, spr, hvOf, LIM, wrapA, knee, leant };
 root.GimbalRig = { held, slide, LONG, D, C, INK, POSES, open, inner, lenses, bones, rig, body };
 })(typeof window !== 'undefined' ? window : globalThis);

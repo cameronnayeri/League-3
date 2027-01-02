@@ -383,16 +383,22 @@ const Brain = X => {
     },
     gimbal: {
       hurts: { q: (u, d) => d('q') * Math.max(3, u.em || 0) + u.ad * .5, r: u => dps(u) * 1.5 },
+      /* the paddle knocks away whoever is right at him, also when he is shooting at somebody else */
+      peel(B) {
+        const { u, K } = B, on = q => gapOf(u, q) - (ranged(q) ? 240 : 200), c = B.ready('e') && B.foe.filter(q => on(q) < 0 && dist(u, q) < K.eReach - 20).sort((a, b) => on(a) - on(b))[0];
+        return !!c && B.press('e', B.ahead(c, 0, K.eWind + .07));
+      },
       fight(B) {
         const { u, t, K } = B, lit = u.em || 0, tar = w.zones.find(z => z.k === 'gimbaltar' && z.own === u && !z.done && inZone(t, z, 20));
         if (B.ready('r') && B.d < rangeTo(u, t) + 40 && (lit > 2 || B.near(t, 350).length > 1) && tough(t) > u.ad * 3) { if (B.press('r', t)) return true; }
         /* Q right after a shot has left, with the arm lit, or whenever it finishes them */
         if (B.ready('q') && !u.ovArm && u.atk > .08 && B.d < rangeTo(u, t) && (lit > 3 || tough(t) < B.num('q') * Math.max(1, lit) + u.ad * 2)) { if (B.press('q', t)) return true; }
         /* somebody in his tar gets stuck in it when the paddle hits them */
-        if (B.ready('e') && dist(u, t) < K.eReach - 20 && (tar || B.d < (ranged(t) ? 240 : 200) || B.S.press < .5)) { if (B.press('e', B.ahead(t, 0, K.eWind + .07))) return true; }
+        if (this.peel(B)) return true;
+        if (B.ready('e') && dist(u, t) < K.eReach - 20 && (tar || B.S.press < .5)) { if (B.press('e', B.ahead(t, 0, K.eWind + .07))) return true; }
         return B.shoot('w', t, { v: K.wLen / K.wSweep, wait: K.wWind, len: K.wLen + 40, pass: true });
       },
-      poke(B) { const { K, t } = B; return B.shoot('w', t, { v: K.wLen / K.wSweep, wait: K.wWind, len: K.wLen, pass: true }); },
+      poke(B) { const { K, t } = B; return this.peel(B) || B.shoot('w', t, { v: K.wLen / K.wSweep, wait: K.wWind, len: K.wLen, pass: true }); },
       flee(B) { const { u, t, K } = B; if (B.ready('w') && B.d < 480) return B.press('w', t); return B.ready('e') && dist(u, t) < K.eReach - 30 && B.press('e', t); },
       farm(B, l) { const { u, K } = B; if (!B.ready('w')) return false; for (const m of l) { const d = dist(u, m) || 1, dx = (m.x - u.x) / d, dy = (m.y - u.y) / d; if (l.filter(q => { const on = (q.x - u.x) * dx + (q.y - u.y) * dy; return on > 60 && on < K.wLen + 90 && Math.abs((q.x - u.x) * dy - (q.y - u.y) * dx) < K.wWide / 2 + q.r * .5; }).length > 3) return B.press('w', m); } return false; }
     },

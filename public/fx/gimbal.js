@@ -79,7 +79,7 @@
     if (u.gimbalPose || !SA.ANIM.on) {
       const p = { ...SV.POSES[u.gimbalPose || (u.sen > 0 ? 'r' : 'idle')] };
       pose = SV.bones(p);
-      r = SV.rig(p, x, y, z, s.face);
+      r = SA.shrunk(SV.rig(p, x, y, z, s.face), x, y, z);
       if (s.sa) s.sa.reset = 1;
     } else {
       const sa = s.sa || (s.sa = SA.make(u.id));
@@ -118,6 +118,7 @@
 
     // everything he makes from here to the end of stub is his: only his own metal hides it (Strips.SOLID)
     r = SA.leant(r, x, y, z, scale, look.squash, look.lean);
+    scale *= SA.ANIM.size; // the places in r have it already
     const body = { ...look, model: svBody(), x, y, z, face, scale, ink: SV.INK, pose };
     items.push(body);
     s.own = { body, ring: r.ring, dir: r.dir };
@@ -165,8 +166,8 @@
     const o = SA.step(sa, { act: null, x, y, z: 0, face, tgt: null, ext: 0, lit: 6, every: null, sen: 0, t: env.NOW }, dt);
     const r = o.rig;
     return [
-      { model: svBody(), x, y, z: 0, face: o.hd, ink: ink ? SV.INK : null, pose: o.bones },
-      { model: svLensOf(6, false), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: r.grow || 1, pose: {} }
+      { model: svBody(), x, y, z: 0, scale: SA.ANIM.size, face: o.hd, ink: ink ? SV.INK : null, pose: o.bones },
+      { model: svLensOf(6, false), x: r.ring[0], y: r.ring[1], z: r.ring[2], face: r.yaw, roll: r.pitch, scale: SA.ANIM.size * (r.grow || 1), pose: {} }
     ];
   }
   /* Gimbal fired (the event gimbalshot): kick his arm, and remember the lens it left from so the bolt starts there.
@@ -743,7 +744,7 @@
       dx: r.dir[0],
       dy: r.dir[1],
       dz: r.dir[2],
-      ring: 40,
+      ring: 40 * SA.ANIM.size,
       len: 440,
       wide: 440,
       bright: .13,
@@ -814,7 +815,7 @@
     }
     /* it ends behind the head, not in it: the newest bit would lie over his own metal */
     const at = last0.p;
-    const clear = 44 * (r.grow || 1);
+    const clear = 44 * SA.ANIM.size * (r.grow || 1);
     while (
       full.length > 1 &&
       Math.hypot(full[full.length - 1].p[0] - at[0], full[full.length - 1].p[1] - at[1]) < clear
@@ -828,9 +829,9 @@
     const n = H.length - 1;
     const life = .1;
     const edge = (h, w, side) => [
-      h.p[0] + h.d[0] * w * side,
-      h.p[1] + h.d[1] * w * side,
-      h.p[2] + h.d[2] * w * side - 6
+      h.p[0] + h.d[0] * w * SA.ANIM.size * side,
+      h.p[1] + h.d[1] * w * SA.ANIM.size * side,
+      h.p[2] + h.d[2] * w * SA.ANIM.size * side - 6
     ];
     for (const [w, c, up, part] of [
       [50, SMEAR[1], 0, 1],
@@ -1267,7 +1268,7 @@
       pose: {}
     });
 
-    const B = [0, 1, 2].map(i => r.ring[i] - r.dir[i] * 36);
+    const B = [0, 1, 2].map(i => r.ring[i] - r.dir[i] * 36 * SA.ANIM.size);
     VX.by(s.own, { soft: .8, over: 1e6 });
     /* it shines through the gaps of the open barrel */
     VX.gimbal('halo', {
@@ -1278,7 +1279,7 @@
       dx: r.dir[0],
       dy: r.dir[1],
       dz: r.dir[2],
-      ring: 44,
+      ring: 44 * SA.ANIM.size,
       len: 330,
       wide: 330,
       bright: (.05 + .3 * ig) * o,

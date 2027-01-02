@@ -71,8 +71,8 @@ const tarOf = t => t.w.zones.find(z => z.k === 'gimbaltar' && !z.done);
 const gaps = l => l.slice(1).map((e, i) => e.tk - l[i].tk);
 const fired = t => t.of('gimbalshot');
 
-// the passive: base 0.65, which levels (3% each, 51% at 18) and items speed up. Each emitter adds 0.115 to that, whatever the items say. It stops at 2.5
-const AS = n => (.65 * 1.51) + .115 * n;
+// the passive: base 0.65, which levels (2% each, 34% at 18) and items speed up. Each emitter adds 0.115 to that, whatever the items say. It stops at 2.5
+const AS = n => (.65 * 1.34) + .115 * n;
 {
   const t = mk();
   const got = [0, 1, 2, 3, 4, 5, 6].map(n => {
@@ -81,8 +81,8 @@ const AS = n => (.65 * 1.51) + .115 * n;
   });
 
   ok(
-    'attack speed by emitters 0.98 to 1.67 at level 18',
-    got.every((v, n) => Math.abs(v - AS(n)) < 1e-9) && Math.abs(got[6] - 1.6715) < 1e-9,
+    'attack speed by emitters 0.87 to 1.56 at level 18',
+    got.every((v, n) => Math.abs(v - AS(n)) < 1e-9) && Math.abs(got[6] - 1.561) < 1e-9,
     got.map(v => v.toFixed(3)).join(' ')
   );
 }
@@ -104,6 +104,19 @@ for (const n of [0, 3, 6]) {
     Math.abs(avg - want) < .004,
     `measured ${(avg * 1000).toFixed(1)} ms over ${g.length} gaps`
   );
+}
+
+// his own damage: 54 at level 1, 2.5 more a level
+{
+  const t = mk();
+  const c = M.CHAMPS.gimbal;
+  ok('damage 54 at level 1, 97 at 18', c.ad === 54 && c.adG === 2.5 && t.u.ad === 97, t.u.ad);
+  // two items with 80% attack speed between them: on the .65 alone, the emitters stay what they are
+  t.u.items.push('critasms1', 'hpadas1');
+  t.w.refresh(t.u);
+  const bare = t.w.rate(t.u);
+  t.u.em = 6;
+  ok('items speed up what he has with nothing lit, not the emitters', Math.abs(bare - .65 * (1.34 + .8)) < 1e-9 && Math.abs(t.w.rate(t.u) - bare - .69) < 1e-9, bare, t.w.rate(t.u));
 }
 
 // bolts: they fly, then hit, and only then light an emitter. The ramp still gets all the way up with the flight time in it
@@ -137,8 +150,8 @@ for (const n of [0, 3, 6]) {
   const sh = fired(t);
   const landed = t.of('gimballand').length;
   ok(
-    'the ramp reaches 6 emitters and 36 ticks between bolts',
-    t.u.em === 6 && g.every(x => x === 35 || x === 36),
+    'the ramp reaches 6 emitters and 38 to 39 ticks between bolts',
+    t.u.em === 6 && g.every(x => x === 38 || x === 39),
     t.u.em,
     g.join(' ')
   );
@@ -456,7 +469,8 @@ for (const n of [0, 3, 6]) {
   t.s({ k: 'attack', id: t.d.id });
   t.go(5.7);
   const n = fired(t).filter(f => f.mode === 'laser').length;
-  ok('emitters build up in R as always, and he shoots as fast as ever', t.u.em === 6 && n >= 8, t.u.em, n);
+  // nothing lit as it starts: shots at .17, 1.32, 2.33, 3.24, 4.06, 4.81 and 5.5 s
+  ok('emitters build up in R as always, and he shoots as fast as ever', t.u.em === 6 && n === 7, t.u.em, n);
   t.go(.9);
   ok('R ends after 6 s on its own, and bolts are back', !(t.u.sen > 0) && fired(t).at(-1).mode === 'bolt');
 }
@@ -987,7 +1001,7 @@ for (const [side, name] of [[RIGHT, 'to the right'], [LEFT, 'to the left']]) {
   ok(
     'E sliders',
     JSON.stringify(['eReach', 'eArc', 'eWind', 'eTime', 'eKnock', 'eOut', 'eRec'].map(has)) ===
-      '[[260,600],[15,180],[0.05,0.3],[0.05,0.25],[100,500],[0,45],[0.05,0.3]]',
+      '[[260,525],[15,180],[0.05,0.3],[0.05,0.25],[100,500],[0,45],[0.05,0.3]]',
     JSON.stringify(['eReach', 'eArc'].map(has))
   );
 

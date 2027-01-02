@@ -16,6 +16,8 @@ const ok = (c, m) => {
 const fin = o =>
   JSON.stringify(o, (k, v) => (typeof v === 'number' && !Number.isFinite(v) ? (bad++, 'NaN') : v)) && true;
 const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+const SIZE = A.ANIM.size; // how big he is drawn: what A.step gives back is where his parts are at that size, a.q and rigOf are as he was made
+const drawn = (q, x, y, z) => A.shrunk(A.rigOf({ ...q }, x / SIZE, y / SIZE, z / SIZE), 0, 0, 0);
 const hull = { hd: 0, pitch: 0, roll: 0, drop: 0, yaw: 0, up: D.upper, fo: D.fore };
 
 /* 1. IK gives back the pose it came from, for poses in its folded branch */
@@ -249,7 +251,7 @@ ok(
   ok(
     Math.hypot(...a.r) < 1e-9 &&
       Math.hypot(...a.vel) < 1e-9 &&
-      dist(o.rig.muzzle, A.rigOf({ ...a.q }, 5000, 5000, 0).muzzle) < 1e-6 &&
+      dist(o.rig.muzzle, drawn(a.q, 5000, 5000, 0).muzzle) < 1e-6 &&
       a.c === 0,
     'after a jump of 5000 units there is no kick, speed or combat left over'
   );
@@ -419,7 +421,7 @@ function drive(plan, opt = {}) {
 {
   const { a, log } = drive([[0, 0, 330], [3, 0, 0]], { dt: 1 / 60 });
   const m = a.mods[0];
-  const r = m.roll * 25;
+  const r = m.roll * 25 * SIZE; // the wheels are drawn smaller too, so they turn more often for the same way
   ok(
     Math.abs(Math.abs(r) - 984.5) < .01,
     `the wheels roll exactly the distance travelled after the first picture, 984.5 units (${Math.abs(r).toFixed(2)})`
@@ -665,7 +667,7 @@ const swingRun = ({
     if (prev && tw >= cut && cut < 9) R.stop = Math.max(R.stop, dist(m, prev) / dt);
     if (prev && tw > -.05) R.jump = Math.max(R.jump, dist(m, prev) / dt);
     prev = m.slice();
-    if (Math.abs(tw - .75) < dt) R.end = dist(m, A.rigOf({ ...a.q, ...{} }, 0, 0, 0).muzzle);
+    if (Math.abs(tw - .75) < dt) R.end = dist(m, drawn(a.q, 0, 0, 0).muzzle);
   }
   return R;
 };
@@ -744,12 +746,13 @@ for (const [W, T, arc] of [[.05, .05, 15], [.05, .25, 100], [.3, .05, 100], [.3,
   const c = swingRun({ cut: .18 });
 
   ok(r.jump < 9500 && r.line < 3, `straight from W into E: no jump (${r.jump.toFixed(0)} a second)`);
-  ok(s.jump < 12500, `straight from E into W, turning 100 degrees: no jump (${s.jump.toFixed(0)})`);
+  // a smaller head starts W nearer to him, so from E's reach (450 whatever his size) it has a little further to go
+  ok(s.jump < (12500 * (450 - 62 * SIZE)) / (450 - 62), `straight from E into W, turning 100 degrees: no jump (${s.jump.toFixed(0)})`);
   ok(c.jump < 9500, `stopped in the middle: no jump (${c.jump.toFixed(0)})`);
 }
 /* the slider for E's reach is one number for everything: at each reach the front of the head is that far from his
    middle all through the swing, standing and driving, at every angle and picture rate */
-for (const reach of [260, 340, 450, 550, 600]) {
+for (const reach of [260, 340, 450, 500, 525]) {
   let lo = 1e9,
     hi = 0,
     line = 0,
@@ -851,7 +854,7 @@ for (const reach of [260, 340, 450, 550, 600]) {
   let worst = 0;
   for (const cut of [.03, .08, .11, .14, .16, .2, .25]) {
     for (const dt of [1 / 60, 1 / 144]) {
-      const r = swingRun({ reach: 550, cut, dt });
+      const r = swingRun({ reach: 525, cut, dt });
       worst = Math.max(worst, r.stop);
     }
   }
@@ -869,7 +872,7 @@ for (const reach of [260, 340, 450, 550, 600]) {
     jump = 0,
     end = 0,
     early = 0;
-  for (const reach of [260, 340, 450, 550, 600]) {
+  for (const reach of [260, 340, 450, 500, 525]) {
     for (const cut of [9, .09, .14, .2]) {
       for (const dt of [1 / 60, 1 / 144]) {
         const a = A.make('grow');
@@ -1007,7 +1010,7 @@ for (const dt of [1 / 30, 1 / 60, 1 / 144]) {
     if (t > 1.5 && t < 1.6) mid = a.open;
   }
   ok(
-    jump < 9500 && low > 25 && mid === 1 && a.open === 0 && tall > 250 && crouch < 89,
+    jump < 9500 && low > 25 && mid === 1 && a.open === 0 && tall > 250 * SIZE && crouch < 89 * SIZE,
     `R with shots, Q, W, E, a target right in front and R ending during W, ${Math.round(1 / dt)} pictures a second: at most ${jump.toFixed(0)} units a second, wrist ${tall.toFixed(0)} up for W, shoulder ${crouch.toFixed(0)} in the crouch, barrel open then shut`
   );
 }
@@ -1115,7 +1118,7 @@ for (const [name, face, vx, vy] of [['standing', 0, 0, 0], ['driving sideways, t
       prev = r.muzzle.slice();
     }
     ok(
-      off < 5 && near > 45 && far < 34 && tall > 215 && inside && jump < 6500,
+      off < 5 && near > 45 && far < 34 && tall > 215 * SIZE && inside && jump < 6500,
       `W ${name}, ${Math.round(1 / dt)} pictures a second: the barrel points at the spot within ${off.toFixed(1)} degrees, from ${near.toFixed(0)} down up to ${far.toFixed(0)}, the wrist ${tall.toFixed(0)} up, at most ${jump.toFixed(0)} units a second`
     );
   }

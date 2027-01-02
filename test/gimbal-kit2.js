@@ -92,19 +92,20 @@ const lost = d => 90000 - d.hp;
 }
 
 /* ---------- the emitters are Q's ---------- */
-const BASE = .65 * 1.51; // attacks a second with nothing lit, at level 18
+const BASE = .65 * 1.34; // attacks a second with nothing lit, at level 18
 {
   const t = set([[400, 0]], { rank: { q: 0 } });
   t.hit(t.d);
   t.go(4);
   ok('no Q, no emitters', t.of('gimballand').length >= 3 && !t.u.em && near(t.w.rate(t.u), BASE), t.u.em);
 }
-for (const [r, top] of [[1, 1.5515], [2, 1.6115], [3, 1.6715], [4, 1.7315], [5, 1.7915]]) {
+for (const r of [1, 2, 3, 4, 5]) {
+  const top = 1.561; // .115 for each one lit at every rank, the same as today's kit
   const t = set([[400, 0]], { rank: { q: r } });
   t.u.em = 6;
   const all = t.w.rate(t.u);
   t.u.em = 0;
-  ok(`rank ${r}: .98 to ${top} attacks a second`, near(all, top, 1e-4) && near(t.w.rate(t.u), BASE, 1e-6), all);
+  ok(`rank ${r}: .87 to ${top} attacks a second`, near(all, top, 1e-4) && near(t.w.rate(t.u), BASE, 1e-6), all);
 }
 {
   const t = set();
@@ -724,7 +725,7 @@ const again = t => t.s({ k: 'r', x: X, y: Y - 400 });
   const said = Object.values(T).map(c => c.name + ' ' + c.text + ' ' + c.rows.map(r => r.n).join(' ')).join(' ');
   const val = (k, n, r) => Tips.value(t.u, T[k].rows.find(q => q.n === n), r);
   ok('new cards, in plain words', T.passive.name === 'Telescoping joints' && !/[\u2013\u2014]/.test(said) && T.w.text === t.u.def.w[1]);
-  ok('their numbers are the ones above', near(val('q', 'Each lit emitter', 3), 24 + .1 * t.u.ad) && near(val('e', 'Damage', 3), 170 + .6 * t.u.ad) && near(val('r', 'Last shot', 2), 175 + .6 * t.u.ad) && near(val('q', 'Attacks a second per emitter', 5), .135) && near(val('e', 'Cooldown', 1), 16));
+  ok('their numbers are the ones above', near(val('q', 'Each lit emitter', 3), 24 + .1 * t.u.ad) && near(val('e', 'Damage', 3), 170 + .6 * t.u.ad) && near(val('r', 'Last shot', 2), 175 + .6 * t.u.ad) && near(val('q', 'Attacks a second per emitter', 1), .115) && near(val('q', 'Attacks a second per emitter', 5), .115) && near(val('e', 'Cooldown', 1), 16));
   const o = set([[400, 0]], { old: 1 });
   ok("today's cards stay as they were", Tips.get(o.u, 'passive', o.w.cool).name === 'Emitters');
 }

@@ -271,7 +271,7 @@ window.Show = c => {
   }
   /* Gimbal's motion: the sliders that matter, and scripted moves that play the same way every time, to compare settings */
   const ANIM0 = { ...GimbalAnim.ANIM };
-  const ANIMDIALS = [['stabHz', 'Held muzzle, spring (Hz)', .5, 8, .1], ['stabZeta', 'Held muzzle, damping', .3, 1, .01], ['stabMax', 'Held muzzle, most it lags', 10, 150, 1],
+  const ANIMDIALS = [['size', 'How big he is drawn (1 is as he was made)', .85, 1, .01], ['stabHz', 'Held muzzle, spring (Hz)', .5, 8, .1], ['stabZeta', 'Held muzzle, damping', .3, 1, .01], ['stabMax', 'Held muzzle, most it lags', 10, 150, 1],
     ['aimHz0', 'Aim at 0 emitters (Hz)', 1, 15, .1], ['aimHz6', 'Aim at 6 emitters (Hz)', 1, 15, .1], ['kick', 'Recoil, units back', 0, 40, .5], ['kickPitch', 'Recoil, degrees up', 0, 20, .5],
     ['settle', 'Recoil settles in this share of a shot', .2, 1, .01], ['kickZeta', 'Recoil damping', .2, 1, .01], ['steerTime', 'Wheel steering, seconds for 90 degrees', .02, .4, .01], ['hdHz', 'Chassis heading, following travel (Hz)', .1, 2, .05], ['hdFight', 'Chassis heading in a fight (Hz)', .05, 2, .05], ['susp', 'Suspension strength', 0, 3, .05],
     ['kickIn', 'Recoil, share that folds the elbow', 0, .8, .01], ['kickRise', 'Recoil, seconds to full kick (0 is a push)', 0, .1, .005], ['kickHold', 'Recoil, seconds held back', 0, .1, .005], ['kickMax', 'Recoil, most it can pile up', 20, 90, 1],
@@ -3137,7 +3137,7 @@ window.Show = c => {
       tickScript();
       drilling();
       readout();
-      if (c.me.gimbalPose === 'e') Object.assign(GimbalRig.POSES.e, GimbalRig.held(reachE()));
+      if (c.me.gimbalPose === 'e') Object.assign(GimbalRig.POSES.e, GimbalRig.held(reachE() / GimbalAnim.ANIM.size));
       for (const d of extra) if (d.u.hp < 1500) d.u.hp = d.u.max;
 
       const r = box.getBoundingClientRect();

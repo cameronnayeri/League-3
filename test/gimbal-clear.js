@@ -341,6 +341,11 @@ ok(tread <= 8.6, `tread blocks are no wider than the tread (half width ${tread.t
     2 * RIG.LONG > RIG.held(600).up * 2 - .01 && RIG.held(600).up < RIG.LONG,
     'the longest reach on the slider fits the longest link'
   );
+  {
+    const S = globalThis.GimbalAnim.ANIM.size;
+    const most = ['eReach', 'neReach'].map(k => require('./lib.js').M.TUNE.get('CHAMPS.gimbal.kit.' + k).max / S);
+    ok(most.every(r => RIG.held(r).up < RIG.LONG), `also at the size he is drawn (${S}), in both kits (${most.map(r => RIG.held(r).up.toFixed(0)).join(', ')} of ${RIG.LONG})`);
+  }
   /* the arm held out never touches the hull or the wheels, at any reach, turned any way, leaning any way */
   let deep = { d: 0 };
   const arm = parts.filter(
@@ -425,7 +430,7 @@ require('../public/champs.js');
       laser: 1
     },
     ...Object.fromEntries(
-      [260, 340, 450, 550, 600].map(reach => [
+      [260, 340, 450, 500, 525].map(reach => [
         'E' + reach,
         {
           T: 1.6,

@@ -27,7 +27,7 @@ All numbers are in the kit in `champs.js`, so they are sliders under Numbers.
   - **Wind-up:** `wind ÷ attack speed` with `wind = 0.15`, so 60 ms of the 400 ms at most speed. He can move as soon as it leaves.
 - **Passive, Emitters:**
   - Six emitters. Each attack that lands lights one, once per attack even when a laser goes through several.
-  - Attack speed is `0.65 × (1 + 3% for each level, plus items) + 0.115 × emitters lit`, stopping at 2.5 (numbers of 2027-01-02, see the last section).
+  - Attack speed is `0.65 × (1 + 2% for each level, plus items) + 0.115 × emitters lit`, stopping at 2.5 (numbers of 2027-01-02, see the last section).
   - Attacks take turns through the lit emitters. The first leaves from emitter 1.
   - After 2.5 s without a landing, one goes dark every 0.5 s.
 - **Q, Overload** (changed 2026-12-22: it uses nothing up any more):
@@ -385,7 +385,7 @@ Only what was picked is left: the refined model with painted shading, recoil B, 
 
 ### E: the arm slides out
 
-`eReach` is the only number: 450, slider 260 to 600. `GimbalRig.held(reach)` turns it into link lengths and angles, `GimbalRig.slide()` moves the nested sections. The front of the head is where the damage ends, to within 3 units. Below about 295 the arm stays closed and the elbow bends.
+`eReach` is the only number: 450, slider 260 to 525 (600 until he was drawn smaller on 2027-01-02). `GimbalRig.held(reach)` turns it into link lengths and angles, `GimbalRig.slide()` moves the nested sections. The front of the head is where the damage ends, to within 3 units. Below about 295 the arm stays closed and the elbow bends.
 
 ## The final look (picked 2026-12-22)
 
@@ -483,7 +483,7 @@ A precise industrial robot: short, dry, a punch and a little electricity. The ba
 
 The switch is the slider `kitNew`: 1 is today's kit, 2 the new one. Its numbers start with `n` and the key (`nqLen`, `neReach`, `nrAim`), all sliders. `test/gimbal-kit2.js` checks every rule, `test/gimbal-kit2-online.js` plays it over a slow line.
 
-- **Emitters belong to Q:** none before it is learned. The same .65 attacks a second as today's kit, and .095 to .135 more for each one lit.
+- **Emitters belong to Q:** none before it is learned. The same .65 attacks a second as today's kit, and .115 more for each one lit, at every rank (since the second pass of 2027-01-02).
 - **Q:** the next attack is a beam (`ray()`), 800 long and 50 wide. Who was clicked decides what the others take: all of it behind a champion or monster, 60% behind a minion. Champions nothing can touch do not count. Two or more champions on it take 50% more each. He drives on while it winds up, and a move order does not call it off (`rolls()`), so the line moves with him until it leaves.
 - **E:** one press. A quarter turn that ends at the mouse, from the side of the nearest champion (`sideOf()`). The page sends the end and the side along (`press()`), so the server swings the same way. `carry()` steers whoever is caught round onto the line, then out along it, up to where he can just still shoot them. If he Blinks or is thrown during the sweep, whoever he carries drops where they are.
 - **E and tar:** whoever E hit and who touches the tar within 1.5 s before or after (`eThen`) is stuck (`sticky()`). It starts when they stop flying.
@@ -563,3 +563,106 @@ The worst moment is while the next shot winds up: W calls that one off.
 - **E, W and Q** at level 6 (ranks 3, 1, 1) on somebody with 1110 health: 31% with six lit (30% in the new kit), 35% with the attack that follows, 19% with nothing lit. A tank with two of the new armour items loses 7%.
 
 Tests: `test/gimbal-range.js` (where the light leaves, what W costs, E then W at each delay, marks, cards), `test/gimbal-reach.js`, `test/gimbal.js`, `test/gimbal-kit2.js`.
+
+## Numbers and size (2027-01-02, second pass)
+
+Omie: his numbers in main are far too strong, and he looks a little big. Nobody has played these numbers yet.
+
+**How it was measured.** Scripts in the real rules on an empty street, no page. Limits that matter when reading the tables:
+
+- Gold at each level comes from four whole matches between bots: 500 at level 1, 1100 at 3, 2450 at 6, 4500 at 9, 6200 at 11, 8700 at 14, 12500 at 18. No champion has a build of its own, so the builds are ours, bought in the real shop. The usual one for marksmen: `msas`, `critasms1`, `adcrit2`, `adcritpen1`, `critasms2`, `adls1`.
+- Damage is on somebody who stands still 400 away, kept at half health, with a marksman's armor. Everybody uses their abilities the way their bot does, as soon as they are ready.
+- Duels: 200 each, no potions, Flash or active items. Ranged ones stay at the edge of their range and step aside at random, melee ones run at you. 0.05 to 0.2 s to react, aim off by 5%. Nobody dodges on purpose.
+- Gimbal: Q once 4 emitters are lit, R from 3, E when it reaches, W right after E. Against ranged ones W is thrown at them.
+- **Not told by this:** how it feels, team fights, dodging, lanes with minions and towers. Mages are played badly (Gimbal beats all of them, so do Eon and Snorkel) and Tarot is not really played at all.
+
+**What was wrong**
+
+- Main: 94% more damage over 30 s than the next marksman at level 1, 47% at level 3, 12 to 39% later, and he beats Eon 75 to 100% of the time.
+- The first numbers of 2027-01-02: fair before level 11, then too strong. At 18 he was 12 to 16% past the next one, 14 to 19% with crit damage first, and he beat Eon 79 and 82% at 16.
+- The cause is attacks a second at high level times items that add damage to every attack. So he now grows less with levels, and a bit of it went into his first levels, where he was weak.
+
+**Changed**
+
+| Number | Before | Now | Why |
+| --- | --- | --- | --- |
+| Attack damage | 50 | 54 | weak before he has items |
+| Attack damage per level | 3 | 2.5 | too strong late |
+| Attack speed per level | 3% | 2% | the same |
+| New kit, per emitter | .095 to .135 by rank | .115 at every rank | too little at level 1, too much at 18. The same as today's kit now (`nqPerUp` is 0, still a slider) |
+
+**Damage a second**, in % of the best other marksman. 100 is the same. Today's kit / new kit, usual build:
+
+| Level | 12 s before | 12 s now | 30 s before | 30 s now |
+| --- | --- | --- | --- | --- |
+| 1 | 78 / 72 | 84 / 82 | 102 / 92 | 108 / 105 |
+| 3 | 74 / 78 | 77 / 84 | 92 / 90 | 97 / 98 |
+| 6 | 82 / 85 | 81 / 90 | 99 / 99 | 97 / 101 |
+| 9 | 81 / 90 | 81 / 88 | 92 / 96 | 92 / 92 |
+| 11 | 87 / 98 | 82 / 88 | 99 / 104 | 94 / 96 |
+| 14 | 101 / 109 | 96 / 102 | 107 / 111 | 103 / 104 |
+| 18 | 107 / 114 | 100 / 104 | 112 / 116 | 106 / 106 |
+
+- In his first 3 s he does 27 to 68% of it. He has to get going, as planned.
+- Crit damage first, level 18: 106 and 114 before, 101 and 108 now (new kit 117 and 119, now 105 and 108).
+- All attack speed items: at most 97 now. Lethality: at most 93. No items at 18: 59 and 73 (new kit 72 and 77).
+- **Not reached:** all six items at once below level 14, far more gold than anybody has by then. There he is still 14 to 25% ahead over 30 s (26% at most before).
+
+**Duels won, %**, at level 2 / 6 / 11 / 16:
+
+| Against | Today's kit, before | now | New kit, before | now |
+| --- | --- | --- | --- | --- |
+| Eon | 28 38 39 79 | 32 44 42 67 | 7 43 52 82 | 33 49 31 62 |
+| Snorkel | 2 0 0 5 | 3 1 1 2 | 1 0 1 2 | 3 0 1 1 |
+| Ike | 100 78 63 96 | 100 70 52 92 | 100 90 80 95 | 100 84 71 89 |
+| Goro | 100 0 23 99 | 100 2 21 100 | 100 1 16 100 | 100 1 12 100 |
+| Clobber | 100 20 46 100 | 100 29 47 96 | 100 14 44 99 | 100 21 37 97 |
+| Boulder | 100 100 92 59 | 100 100 91 67 | 100 100 92 60 | 100 100 90 67 |
+
+- Eon over eight levels: 52% in both kits (59 and 59 before), single levels from 33 to 73.
+- **Snorkel beats everybody like this**, Eon too (he wins 0 to 10%). That is her, not him: giving Gimbal a fair fight against her would make him crush Eon. Worth its own pass.
+- **Caught from 300 away**, level 3 / 6 / 11 / 16, today's kit with E then W, and without E:
+
+  | By | With E then W | Without E | New kit with | New kit without |
+  | --- | --- | --- | --- | --- |
+  | Ike | 100 40 88 96 | 0 0 2 43 | 100 82 86 96 | 0 0 0 22 |
+  | Goro | 34 1 0 28 | 0 0 0 0 | 26 2 0 38 | about 0 |
+  | Clobber | 48 0 0 72 | 3 0 2 23 | 73 0 0 56 | about the same |
+
+  So E then W decides it against Ike. Goro and Clobber win from level 6 to 11 even when it lands (Eon wins at most 8% there). Holding them longer in the tar hardly changed that.
+
+**His bot** uses E on whoever is right at him now (200, 240 if they shoot), also while he shoots at somebody else and while he only pokes (`peel` in `bots.js`). Before, E only looked at the one he was shooting, and in some 6 minute matches he never pressed it. Ten seeds of the three bots in the matches of `test/bots.js`: 1.1 a match before the new numbers, 0.9 with them, 1.7 with `peel`.
+
+**Burst**, best 2 s, % of a squishy champion's health at 2 / 6 / 11 / 16, six emitters lit: today's kit 50 46 48 83 (48 45 50 86 before), new kit 50 53 57 93 (48 52 61 101). Eon 36 55 69 95, Snorkel 65 89 95 126, Ike 41 58 82 116. The biggest single hit at 16 is his though: Q with six lit that crits, 837. The others do about 650.
+
+**Waves**, seconds for three melee and three casters at level 1 / 6 / 11: 31 11 7 (new kit 28 11 7). Third or fourth at first, fifth at 11. Goro 25 4 3, Boulder 1 and Smokey 4 at 11.
+
+**Items.** Attack speed items only speed up the .65, never the emitters. With each of them alone at level 11 he gains at most 15 points more than Eon (`critasms2`), with all four 2.41 attacks a second, under the 2.5 limit. Crit and damage items still pay him the most, because he attacks the most.
+
+**Mana and staying alive:** pressing everything he runs short after 37 s at level 6 and 50 s at 18, Eon after 24 and 43. 2320 health, 95 armor and 55 magic resistance at 18, a little less tough than Eon and Snorkel. Nothing changed there.
+
+**Size.** `size` .88 in `ANIM` (gimbal.js), a slider in the Workshop under Animation (.85 to 1). Looks only.
+
+| Standing still, real models | High | Wide x long | Street he covers | Pixels at the match camera |
+| --- | --- | --- | --- | --- |
+| Gimbal before | 204 | 215 x 152 | 29900 | 3778 |
+| Gimbal now | 180 | 189 x 134 | 23100 | 2850 |
+| Goro | 186 | 202 x 169 | 23700 | 2284 |
+| Boulder | 156 | 166 x 96 | 11700 | 1246 |
+| Clobber | 152 | 145 x 118 | 11600 | 1209 |
+| Roamer | 198 | 84 x 87 | 6300 | 1076 |
+| Ike | 193 | 94 x 81 | 6300 | 872 |
+| Tarot | 219 | 73 x 94 | 5300 | 843 |
+| Drunk | 184 | 65 x 85 | 4900 | 789 |
+| Snorkel | 171 | 78 x 147 | 7700 | 703 |
+| Smokey | 197 | 69 x 74 | 3900 | 668 |
+| Eon | 186 | 58 x 80 | 3300 | 588 |
+
+- He was the biggest of all by far, with the smallest circle in the rules (56, Eon and Snorkel 58, Goro 64). The circle and its ring stay. His wheels stood 20 outside it, now 11.
+- He still covers the most of the screen, 25% more than Goro. Much smaller does not work with this arm, see below.
+- **Range stays true:** `pHead` 185 and `pShot` 365 are the same, his arm slides out further instead. Measured again: the light leaves 241 from his middle, 391 with the arm stretched all the way.
+- **Under about .87** the arm is too short: E stops reaching as far as its slider goes, at .8 his range no longer starts 185 out. Smaller than that needs longer arm parts or a smaller `pHead`.
+- E's reach sliders (both kits) end at 525 now, not 600, for the same reason. E itself is 450 and 400 as before.
+- `GimbalAnim.step()` works him out as big as he was made and gives back where his parts are at the drawn size, so wheels, lenses, shots and health bar follow the one number.
+
+Tests: `test/gimbal.js` and `test/gimbal-kit2.js` (numbers, what items speed up), `test/gimbal-anim.js`, `test/gimbal-clear.js`, `test/gimbal-muzzle.js` (at the drawn size).

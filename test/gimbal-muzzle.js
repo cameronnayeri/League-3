@@ -7,6 +7,7 @@ const A = globalThis.GimbalAnim;
 const RIG = globalThis.GimbalRig;
 const D = RIG.D;
 const RAD = Math.PI / 180;
+const SIZE = A.ANIM.size; // how big gfx.js draws him
 const rec = RIG.body();
 const ZERO = [0, 0, 0, 0, 0, 0];
 
@@ -27,6 +28,7 @@ for (const [k, [up, x, y, z]] of Object.entries(rec.bones)) {
 const drawn = (o, at, p) => {
   top.position.set(...at);
   top.rotation.set(0, 0, o.hd, 'ZYX');
+  top.scale.setScalar(SIZE);
   for (const k in bones) {
     const q = o.bones[k] || ZERO;
     const b = bones[k];
@@ -77,7 +79,7 @@ function scene(
     const f = drawn(o, p, [0, D.face + 10, 0])
       .sub(w)
       .multiplyScalar(.1);
-    dir = Math.max(dir, off(f.divideScalar(r.grow || 1), r.dir));
+    dir = Math.max(dir, off(f.divideScalar(SIZE * (r.grow || 1)), r.dir));
     if (last) moved = Math.max(moved, off(w, last));
     last = w.toArray();
   }
@@ -152,7 +154,7 @@ ok(r.open > .9, 'the barrel really opened');
     const k = i % 3 ? 1 : 1.05;
     drawn(o, [40, -20, 6], [0, 0, 0]);
 
-    top.scale.set(k * (1 + q), k * (1 + q), k * (1 - q));
+    top.scale.set(SIZE * k * (1 + q), SIZE * k * (1 + q), SIZE * k * (1 - q));
     top.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(-h[1], h[0], 0), h[2]));
     top.updateMatrixWorld(true);
     const r = A.leant(o.rig, 40, -20, 6, k, q, h);

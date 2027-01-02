@@ -204,14 +204,15 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
      So it never moves with his moves or his turning. 0: his model is not here yet */
   const REACH = {};
   const reach = (k, rise) => {
-    if (k in REACH) return REACH[k];
+    const id = k + sizeOf(k); // measured again when the Workshop changes how big he is drawn
+    if (id in REACH) return REACH[id];
     const made = stubOf(k);
     const m = made ? env.svBody() : asset(skin(k));
     if (!m) return 0;
     let top = 0;
     const how = made ? { pose: GimbalRig.bones(GimbalRig.POSES.idle) } : { clip: 'idle' };
     PF.span('Height of ' + k, () => R.corners(m, how, (y, z) => (top = Math.max(top, rise(y * sizeOf(k), z * sizeOf(k))))));
-    return (REACH[k] = top);
+    return (REACH[id] = top);
   };
   let UNITS = new Map();
   let POS = null;
@@ -1067,7 +1068,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const skin = k => (k !== 'beebo' ? k : ['beebo', 'beebo-magic', 'beebo-soldier'][F('bb.look')] || k);
   /* the soldier is built with a big head, hands and feet, so all of him is drawn smaller and he stands as tall as before */
   const SOLID = [{ bone: 'head', at: [0, -1, 132], r: 36 }]; // the ball his bat stays out of, instead of the one in the moves file: this helmet is bigger
-  const sizeOf = k => (skin(k) === 'beebo-soldier' ? .88 : 1);
+  const sizeOf = k => (k === 'gimbal' ? GimbalAnim.ANIM.size : skin(k) === 'beebo-soldier' ? .88 : 1);
   const human = (k, nodes, M, set) => {
     const H = new Human(nodes, M, set || {});
     if (skin(k) === 'beebo-soldier') Object.assign(H, { solid: SOLID, mitt: 1 });
@@ -1116,7 +1117,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const m = stubOf(u.key) ? null : asset(skin(u.key));
     if (stubOf(u.key)) {
       const v = B.as || (B.as = Object.create(u, { gimbalPose: { value: 'idle' }, gimbalLit: { value: 0 } }));
-      stub(v, at0.x, at0.y, at0.z, s, { flash: at0.flash, lean: at0.lean }, scale, items);
+      stub(v, at0.x, at0.y, at0.z, s, { flash: at0.flash, lean: at0.lean }, u.sz || 1, items); // he puts his own size on top
     } else if (m) {
       const k = Math.min(1, B.t / .18);
       items.push({
