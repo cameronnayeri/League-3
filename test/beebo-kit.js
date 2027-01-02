@@ -4,7 +4,7 @@ const Y = 2130, X = -500, HP = 90000;
 const mk = (set = {}) => {
   const w = M.World(MAPS.city), u = w.join('me', 0, 'beebo');
   w.rules.firstWave = w.nextWave = 1e9; for (const c of w.camps) c.next = 1e9; for (const b of w.units) if (b.kind === 'building') b.range = 0;
-  Object.assign(u.rank, { q: 1, w: 1, e: 1, r: 1 }); u.level = 6; for (const id in set) w.set('CHAMPS.beebo.kit.' + id, set[id]);
+  Object.assign(u.rank, { q: 1, w: 1, e: 1, r: 1 }); u.level = 6; set = { bomb: 0, hOn: 0, eWay: 2, lNear: 300, lFar: 1400, ...set }; /* the kit of January 1, a switch away now: the ball he calls back, the home run, the free slide */ for (const id in set) w.set('CHAMPS.beebo.kit.' + id, set[id]);
   const put = (c, x, y) => { c.x = c.px = x; c.y = c.py = y; }, shows = [], foes = []; put(u, X, Y); u.fx = 1; u.fy = 0; w.tick();
   const go = (s, f) => { for (let i = 0; i < Math.round(s * 60); i++) { w.tick(); for (const d of foes) d.low = Math.min(d.low, d.hp); shows.push(...w.events.filter(e => e.k === 'show')); if (f && f(i / 60)) return i / 60; } return null; };
   const foe = (x, y) => { const d = w.hack.dummy(x, y, 'clobber'); d.post = null; go(.05); d.max = d.hp = HP; d.regen = 0; put(d, x, y); d.low = HP; foes.push(d); return d; };
@@ -35,7 +35,7 @@ const lost = d => HP - d.low;
 const round = (pre, set) => { const t = mk(set); pre && pre(t); if (!set) t.foe(X + 450, Y + 20); t.crack(900); t.lie(); t.s('w', 900); t.go(.65); t.s('q', 0); t.go(2, () => { const z = t.ball(); return z.how === 'back' && !(z.hold > 0) && Math.hypot(z.x - t.u.x, z.y - t.u.y) < 330; }); t.s('w', 900); t.go(.3, () => t.n('bbrocket').length); return t; };
 { let a; const t = round(t => { a = t.foe(X + 600, Y); }), was = lost(a); t.go(1.5);
   ok('a called ball that meets the bat is the home run, and it blows up at the end', t.n('bbrocket').length === 1 && t.n('bbboom').length === 1 && lost(a) > was);
-  ok('that ends the round: no ball, and Q waits for a new one', !t.ball() && t.u.cd.q > 3, t.u.cd.q); t.s('q', 300); t.go(.3); ok('no toss before that', !t.ball()); t.go(5); t.s('q', 300); t.go(.2); ok('and a toss after it', !!t.ball()); }
+  ok('that ends the round: no ball, and Q waits for a new one', !t.ball() && t.u.cd.q > 3, t.u.cd.q); t.s('q', 300); t.go(.3); ok('no toss before that', !t.ball()); t.go(8.2); t.s('q', 300); t.go(.2); ok('and a toss after it', !!t.ball()); }
 /* ---------- the slide ---------- */
 { const t = mk(); t.s('e', 500); t.go(.5); const one = t.u.x - X; t.s('e', 500); t.go(.5); const two = t.u.x - X; t.s('e', 500); t.go(.5);
   ok('E is a short slide, twice, and then it waits', one > 180 && one < 320 && two > one + 180 && t.u.x - X < two + 120 && t.u.cd.e > 0, one | 0, two | 0, t.u.x - X | 0); }

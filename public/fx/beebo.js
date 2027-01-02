@@ -76,7 +76,7 @@
   }
 
   /* ---------- the ball ---------- */
-  fx('Beebo: the ball', [['bm.size', 'Size', 1, .5, 2.5, .05, ' x'], ['bm.hand', 'Size in his mitt', 14, 5, 30, .5, ' units'], ['bm.trail', 'Trail when it flies', 1, 0, 1, 1, ''], ['bm.turn', 'How fast its rings turn', 1, 0, 4, .05, ' x'], ['bm.glow', 'How bright it is', 1, 0, 3, .05, ' x'], ['bm.cBody', 'Orb', '#1d1640', 0, 0, 0, 'color'], ['bm.cGlow', 'Light', '#7fd4ff', 0, 0, 0, 'color'], ['bm.cRune', 'Rings', '#c7a6ff', 0, 0, 0, 'color'], ['bm.cHot', 'Once it is hit', '#ffd77a', 0, 0, 0, 'color']]);
+  fx('Beebo: the ball', [['bm.size', 'Size', 1, .5, 2.5, .05, ' x'], ['bm.hand', 'Size in his mitt (0: the same as out)', 0, 0, 40, .5, ' units'], ['bm.trail', 'Trail when it flies', 1, 0, 1, 1, ''], ['bm.turn', 'How fast its rings turn', 1, 0, 4, .05, ' x'], ['bm.glow', 'How bright it is', 1, 0, 3, .05, ' x'], ['bm.cBody', 'Orb', '#1d1640', 0, 0, 0, 'color'], ['bm.cGlow', 'Light', '#7fd4ff', 0, 0, 0, 'color'], ['bm.cRune', 'Rings', '#c7a6ff', 0, 0, 0, 'color'], ['bm.cHot', 'Once it is hit', '#ffd77a', 0, 0, 0, 'color']]);
   const BM = set('bm'), B = { v: -1 };
   function ball() {
     if (B.v === env.fxVer) return B;
@@ -100,7 +100,7 @@
   /* the ball he has not thrown yet, in his mitt. The same orb, small */
   function heldBall(u, items) {
     const q = env.ballOf && env.ballOf(u); if (!q) return;
-    const m = ball(), [x, y, z] = q.p, r = BM.hand, T = env.NOW, hot = hotTill.get(u.id) > T ? 'Hot' : ''; // gold in his mitt after a diving catch
+    const m = ball(), [x, y, z] = q.p, r = BM.hand > 0 ? BM.hand : ((u.def && u.def.kit && u.def.kit.qSize) || 32) * BM.size, T = env.NOW, hot = hotTill.get(u.id) > T ? 'Hot' : ''; // gold in his mitt after a diving catch
     items.push({ model: m['halo' + hot], x, y, z, scale: r * (hot ? 4 : 2.6) * (1 + .06 * Math.sin(T * 5)) }, { model: m.body, x, y, z, face: 0, scale: r }, { model: m['core' + hot], x, y, z, scale: r * .62 }, { model: m['ring' + hot], x, y, z, face: T * 1.3 * BM.turn, scale: r });
   }
   /* he pulls at the ball without touching it: light in the mitt, and sparks that run from the ball to it */
@@ -159,6 +159,7 @@
       const tail = (w, l) => pen.poly([[z.x - ay * w, z.y + ax * w], [z.x - ax * l, z.y - ay * l], [z.x + ay * w, z.y - ax * w]]); tail(W * 2, L * 1.5); pen.fill(z.home ? BM.cHot : BM.cRune, .35); tail(W, L); pen.fill(z.home ? '#ffd35a' : '#ffffff', .9);
     } else shotFrom.delete(z);
     if (z.how === 'rest') { pen.circ(z.x, z.y, size * 1.7, 36); pen.st(BM.cGlow, 3); }
+    if (z.fuse > 0 && K.bomb) { const p = 1 - z.fuse / Math.max(.01, K.bFuse), beat = .5 + .5 * Math.sin(env.NOW * (8 + 22 * p)); pen.circ(z.x, z.y, K.kBlast, 64); pen.fill('#ff8a3a', .06 + .16 * p * beat); pen.circ(z.x, z.y, K.kBlast, 64); pen.st('#ffb25a', 2 + 3 * p); } /* the fuse: where it will blow up, beating faster */
     if (z.how === 'slam' || z.how === 'pull' || z.ult > 0) {
       /* the ult holds its breath: the ring is there at once, whole, and only gets denser. Nothing closes in before the snap */
       const p = z.ult > 0 ? 1 - z.ult / Math.max(.01, K.rDrop + K.rWait) : z.how === 'slam' ? 0 : 1 - Math.max(0, z.pt) / Math.max(.01, K.rWait); pen.circ(z.x, z.y, K.rRing, 72); pen.fill('#6a4fd6', .1 + .2 * p * p); pen.circ(z.x, z.y, K.rRing, 72); pen.st(col, 5 + 3 * p);
@@ -173,7 +174,7 @@
     const K = u.def.kit, d = Math.hypot(c.x - x, c.y - y) || 1, a = [(c.x - x) / d, (c.y - y) / d, d], out = B.out && B.out(u);
     if (C) {
       /* no ball out yet, and the cursor aims: the line a toss would get right now, thinner, so he can line it up before he throws */
-      if (!out && K.wLine) { const f = Math.min(.999, C.t / K.wCharge), L = B.guess({ x: x + a[0] * 60, y: y + a[1] * 60, h: 90, s: K.qSize, vx: 0, vy: 0, vz: 0, how: 'rest', hold: 0, hot: 0 }, K, a, f, { x, y, v: u.bbV }, B.wall), w = 1.5 + 2 * f, ax = a[0] * w, ay = a[1] * w; pen.alpha = .55; pen.poly([[L.x0 - ay, L.y0 + ax], [L.x - ay, L.y + ax], [L.x + ay, L.y - ax], [L.x0 + ay, L.y0 - ax]]); pen.fill(WAY.line, .8); pen.circ(L.x, L.y, 11, 16); pen.fill(WAY.line, .85); if (L.br) { pen.circ(L.x, L.y, L.br, 48); pen.st(WAY.line, 2.5); } pen.alpha = 1; return; }
+      if (!out && K.wLine) { const f = Math.min(.999, C.t / K.wCharge), L = B.guess({ x: x + a[0] * 60, y: y + a[1] * 60, h: K.hOn ? K.sHigh : 90, s: K.qSize, vx: 0, vy: 0, vz: 0, v0: 1, how: K.hOn ? 'toss' : 'rest', hold: 0, hot: 0 }, K, a, f, { x, y, v: u.bbV }, B.wall), w = 1.5 + 2 * f, ax = a[0] * w, ay = a[1] * w; pen.alpha = .55; pen.poly([[L.x0 - ay, L.y0 + ax], [L.x - ay, L.y + ax], [L.x + ay, L.y - ax], [L.x0 + ay, L.y0 - ax]]); pen.fill(WAY.line, .8); pen.circ(L.x, L.y, 11, 16); pen.fill(WAY.line, .85); if (L.br) { pen.circ(L.x, L.y, L.br, 48); pen.st(WAY.line, 2.5); } pen.alpha = 1; return; }
       const near = out && B.inReach({ x, y }, [out], K); if (!near) return;
       const f = Math.min(.999, C.t / K.wCharge), L = B.guess(near, K, a, f, { x, y, v: u.bbV }, B.wall), col = WAY[L.how], w = 2.5 + 3 * f, P = L.path, rocket = L.how === 'rocket', high = L.up >= 20 || rocket;
       pen.alpha = .9;
