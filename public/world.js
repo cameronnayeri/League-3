@@ -934,6 +934,46 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     s.t = t;
   }
 
+  /* gait in the .json of a model: it has moves for setting off and for stopping, so he never fades from standing to running.
+     start: where in the run "runstart" ends, stop: [[a move, where in the run it fits], ...]. The one closest to where his legs are is taken.
+     Gives back true while such a move is shown. A hard turn sets off again, the other way */
+  function setOff(s, u, m, G, run, dt) {
+    const stops = G.stop.map(q => q[0]), pace = clamp((s.v || 0) / ((INFO[u.key] || {}).speed || 330), .8, 1.7);
+    const back = (s.wasX ?? u.fx) * u.fx + (s.wasY ?? u.fy) * u.fy; // below 0: he turned more than a quarter since a moment ago
+    if (run) {
+      if (s.clip === 'runstart' && !(back < -.4 && s.t > .2)) {
+        s.t += dt * pace;
+        if (s.t >= longOf(m, 'runstart') - .01) blendTo(s, 'run', G.start, .08);
+        return true;
+      }
+      if (s.clip === 'run' && back >= -.4) return false;
+      blendTo(s, 'runstart', s.clip === 'run' ? .06 : 0, .07);
+      s.once = true;
+      return true;
+    }
+    if (stops.includes(s.clip)) {
+      s.t += dt;
+      if (s.t < longOf(m, s.clip) - .01) return true;
+      blendTo(s, 'idle', 0, .2);
+      return true;
+    }
+    if (s.clip !== 'run' && s.clip !== 'runstart') return false;
+    const long = longOf(m, 'run'), at = s.clip === 'run' ? s.t % long : G.start;
+    const far = q => Math.min(Math.abs(q[1] - at), long - Math.abs(q[1] - at));
+    blendTo(s, G.stop.reduce((a, b) => (far(b) < far(a) ? b : a))[0], 0, .08);
+    s.once = true;
+    return true;
+  }
+
+  /* he leans into a turn: toward where he goes now and away from where he went a moment ago, for a model with gait */
+  function bank(s, u, dt) {
+    const k = 1 - Math.exp(-dt * 9);
+    s.wasX = (s.wasX ?? u.fx) + (u.fx - (s.wasX ?? u.fx)) * k;
+    s.wasY = (s.wasY ?? u.fy) + (u.fy - (s.wasY ?? u.fy)) * k;
+    const x = u.fx - s.wasX, y = u.fy - s.wasY, d = Math.hypot(x, y);
+    return d > .02 ? [x / d, y / d, Math.min(1, d) * 17 * RAD] : null;
+  }
+
   /* seconds until he is there, while he channels Recall or Teleport */
   const channeling = u => (u.dead || u.stun > 0 ? null : u.recall > 0 ? u.recall : u.port ? Math.max(.01, u.port.t) : null);
   let HID = null; // who is invisible right now, from the engine
@@ -1481,12 +1521,17 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           s.rest = L.rest[(s.bored = (s.bored || 0) + 1) % L.rest.length];
         }
       }
-      if (s.clip !== go) {
+      const G = go === (run ? 'run' : s.rest || 'idle') && (INFO[u.key] || {}).gait;
+      if (G && setOff(s, u, m, G, run, dt)) {
+        // he is pushing off or braking
+      } else if (s.clip !== go) {
         blendTo(s, go, run ? .1 : 0, .14);
       } else {
         s.t +=
           dt * (run && !ride ? (clamp(s.v / ((INFO[u.key] || {}).speed || 330), .6, 1.7) * Juice.J.steps * paceOf(L)) / 100 : 1);
       }
+      const into = G && bank(s, u, dt);
+      if (into && run && !look.lean) look.lean = into;
       if (run && Juice.J.lean && !look.lean) look.lean = [u.fx, u.fy, Juice.J.lean * RAD];
     }
 

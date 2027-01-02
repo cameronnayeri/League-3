@@ -15,6 +15,9 @@
   "run",
   "run2",
   "run3",
+  "runstart",
+  "runstop",
+  "runstop2",
   "ult"
  ],
  "events": {
@@ -24,5 +27,18 @@
   "attack2": 0.3,
   "q": 0.25
  },
- "note": ""
+ "note": "",
+ "gait": {
+  "start": 0.673,
+  "stop": [
+   [
+    "runstop",
+    0.157
+   ],
+   [
+    "runstop2",
+    0.497
+   ]
+  ]
+ }
 }
