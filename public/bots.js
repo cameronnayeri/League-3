@@ -74,7 +74,7 @@ const Brain = X => {
     const early = w.t < 600 && w.map.towers.length === own.length + other.length;
     /* lanes: two at the top and one at the bottom, people included. A person counts where they play, and after they have been in the other lane for a while */
     for (const c of us) if (!c.bot) {
-      const g = P.goes.get(c) || { l: -1, to: -1, t: 0 }, l = w.t < 25 || c.dead || c.atPad ? g.l : nearLane(c);
+      const g = P.goes.get(c) || { l: -1, to: -1, t: 0 }, l = w.t < rules.firstWave + 20 || c.dead || c.atPad ? g.l : nearLane(c);
       if (l !== g.to) { g.to = l; g.t = w.t; }
       if (g.l < 0 || w.t - g.t > 6) g.l = l;
       P.goes.set(c, g);
@@ -768,6 +768,8 @@ const Brain = X => {
     /* healing at home, unless somebody is there */
     const siege = u.atPad && w.champs.some(c => foes(u, c) && dist(c, u) < 1000 && w.sees(u.team, c));
     if (u.atPad && hp < .9 && !w.map.arena && !siege) { A.why = 'base'; A.run = A.home = false; A.go = false; return; }
+    /* before the first minions nobody needs to be out there yet. They leave one after the other, and reach their tower about when the minions come out */
+    if (!w.wave && w.opt.waves && u.atPad !== false && !siege && !w.map.arena && !w.map.duel && w.t < rules.firstWave - (A.out ||= rr(11, 17))) { A.why = 'start'; A.go = false; return; }
     const B = scan(u, A, S);
     hands(B);
     choose(B);

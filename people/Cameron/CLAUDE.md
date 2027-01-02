@@ -405,6 +405,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - A nexus tower (`guard`) has to stand nearer the nexus than the inhibitor tower. On a map without nexus towers the nexus opens when an inhibitor tower is down. Train has two since 2027-01-01.
 - They need no drawing of their own on a new map: lanes and towers from the editor are enough.
 
+- The first wave comes at `rules.firstWave` (20 s, First wave after under Minions in Numbers). League has 30 s since 26.1, and the way to lane is shorter here (14 s to the outer tower, 19 s to the middle). The small camps come 5 s (buffs 15 s) after it and the gold over time 10 s after it (`CAMP`, `rules.trickleFrom`): move those along by hand. Bots leave the fountain 11 to 17 s before the first wave (`A.out` in `bots.js`). The count is `#first`, in `hud()`. `npm test start` checks it.
+
 ## Homeguard
 
 - Everybody runs faster out of the fountain at the start of a match and after each respawn, bots too: 50% that fades evenly over 8 s (`rules.hgUp`, `rules.hgT`, sliders under All champions). `u.hg` is what is left of it. It waits while they stand in the fountain and ends with any damage dealt or taken, like in League. Going home does not give it. Off in the Bot Arena and the testing arena.
@@ -419,6 +421,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-02: The first minions come after 20 s instead of 5, with a count under the clock. Camps and gold over time start 15 s later too, and bots wait a few seconds in the fountain before they walk out
 - 2027-01-02: The white view box on the small map is a plain rectangle, as in League. Top and bottom are what the screen really shows, the width is the one at the middle of the screen
 - 2027-01-02: Jerry's E has its real look: torn sheets of oil when he pushes off, a wake that is highest at the back, a trail of torn oil, fire that runs along it as a wedge and burns dragged out flat, then low grey smoke with a few sparks. Drawn by `drawn/jerrye.js` after the clips Cameron picked, played by `fx/jerry-e.js`
 - 2027-01-02: Jerry loads about 400 MB less: the drawings of his old kit wait until somebody has it. His new abilities are in the effects library, also all four in one go

@@ -4418,10 +4418,17 @@ function tags() {
 /* Firefox needs 150 ms the first time it turns a picture grey, and that was everyone's first ability in a match. So
    they are grey for the first few pictures, when nothing is going on yet */
 let greyN = 0;
+let firstN = 0; // what the count to the first minions said in the last picture
 
 function hud(dt) {
   if (greyN < 4) greyN++;
   txt($('clock'), mmss(w.t));
+  // how long until the first minions, in every mode that has them
+  const first = w.opt.waves && !w.map.duel ? Math.ceil(w.rules.firstWave - w.t) : 0;
+  $('first').hidden = first <= 0;
+  if (first > 0) txt($('first'), `Minions in ${first}`);
+  else if (firstN > 0 && firstN < 3 && w.opt.waves) tell('The minions are on their way');
+  firstN = first;
   $('shopb').classList.toggle('lit', flash.gold > 0);
   $('reset').hidden = !w.map.duel;
   // the bot arena has no towers, so the top counts kills there
