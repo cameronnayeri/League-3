@@ -364,7 +364,8 @@ function Match(go, settings, send) {
         missed: q[9],
         earned: q[10],
         ping: q[11],
-        assists: q[12]
+        assists: q[12],
+        pid: q[13]
       }));
       if (M.me) {
         const q = M.score.find(v => v.id === go.you);

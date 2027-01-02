@@ -604,7 +604,8 @@ function feed(r, p, evs) {
           c.score.missed,
           Math.round(c.score.earned),
           r.all.get(c.pid) && r.all.get(c.pid).ping,
-          c.score.assists
+          c.score.assists,
+          r.all.has(c.pid) ? c.pid : 0 // who plays it, the same number as in the lobby. 0 is a bot
         ])
     });
     if (st !== p.st) {

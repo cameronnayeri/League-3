@@ -28,8 +28,8 @@ const CHAMPS = CAST.champs;
 const BLINK = { cd: 240, len: 400 };
 const RUSH = { cd: 180, dur: 8, up: .35 };
 const SPELLS = { ignite: { cd: 180, range: 600, dmg: 70, dmgLv: 20, dur: 5, cut: 40 }, heal: { cd: 240, hp: 80, hpLv: 15, ally: 850, up: 30, upDur: 1 }, barrier: { cd: 180, hp: 100, hpLv: 15, dur: 2.5 }, exhaust: { cd: 210, range: 650, slow: 30, weak: 40, dur: 2.5 }, cleanse: { cd: 210, dur: 3, less: 65 }, teleport: { cd: 300, chan: 4, near: 500, back: 30 } };
-/* pings: what can be said (looks in pings.js), and how many at most in how many seconds */
-const PINGS = { kinds: ['here', 'danger', 'way', 'help', 'miss'], most: 5, per: 8 };
+/* pings: what can be said (looks in pings.js) */
+const PINGS = { kinds: ['here', 'danger', 'way', 'help', 'miss'] };
 
 /* the trinket, on key 4 for everyone: a circle that shows a place at once. After Scouting Ahead, the trinket of League's Brawl: 60 s, and whoever it catches
    stays revealed for 3. Cameron wants it to last 10 s. How far and how big is not written down for that one, so those two come from its sister item, Arcane Sweeper */
@@ -3014,11 +3014,9 @@ function World(mapSettings, opt = {}) {
     for (const t of w.champs) if (foes(u, t) && !t.dead && dist(t, z) < z.r + t.r) t.revT = Math.max(t.revT || 0, TRINKET.show);
   }
 
-  /* a ping: shows your team a place or somebody you can see, also while dead. PINGS.most in PINGS.per seconds, so nobody can drown the others out */
-  w.canPing = u => !w.over && (u.pinged || []).filter(t => w.t - t < PINGS.per).length < PINGS.most;
+  /* a ping: shows your team a place or somebody you can see, also while dead and as often as they like. Somebody who is too much can be muted on the scores (game.js) */
   function ping(u, c) {
-    if (!w.canPing(u)) return;
-    u.pinged = [...(u.pinged || []).filter(t => w.t - t < PINGS.per), w.t];
+    if (w.over) return;
     const t = c.id && w.units.find(q => q.id === c.id && q !== u && q.kind !== 'minion' && !q.dead && !q.gone && w.sees(u.team, q));
     emit('ping', { u, s: c.s, x: t ? t.x : c.x, y: t ? t.y : c.y, ...(t ? { t } : {}) });
   }

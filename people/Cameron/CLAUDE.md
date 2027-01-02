@@ -388,9 +388,10 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 ## Pings
 
 - G pings (key names as in `keys.js`) where you point (street, somebody, or the small map). Held or pulled to a side it opens a wheel: Danger up, On my way right, Help me down, Enemy missing left. V is Danger at once, Alt and left click does the same as G. Right click or Esc calls it off.
-- The rules are `ping()` in `engine.js` (5 in 8 seconds, `PINGS`, also while dead), who is told is `tells()` in `server.js` (your own team only), the drawing and the wheel are `public/pings.js`, the keys `pingStart()` and so on in `game.js`. A new kind goes in `KINDS` in `pings.js` and `PINGS.kinds`.
+- The rules are `ping()` in `engine.js` (no limit, `PINGS`, also while dead), who is told is `tells()` in `server.js` (your own team only), the drawing and the wheel are `public/pings.js`, the keys `pingStart()` and so on in `game.js`. A new kind goes in `KINDS` in `pings.js` and `PINGS.kinds`.
 - A ping on an enemy goes with them only while you see them. The server refuses a ping on somebody your team cannot see and puts it on the spot instead.
 - Shapes and colors follow League's pings, drawn by us. The sounds are Cameron's pick Sonar, in `public/assets/ping.sfx` (`PING` in `sound.js`), equally loud wherever the ping is and never muffled by smoke. `test/ping.js` checks it all.
+- Mute pings is a button for each teammate on the scores (`muted` and `mute()` in `game.js`): only on your page, nobody is told, no button for bots. It goes by the player's number in the room (`pid` in a row of the scores), so it stays when they change champion. Loading the page again forgets it.
 
 ## Hit areas on the ground
 
@@ -462,6 +463,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-02: Rook has a new R, Two of a kind: she takes out a second revolver for 8, 10 or 12 s and fills her gun, and every basic attack is two shots, the second 0.12 s later from her other hand. It deals 75% of the first, can crit by itself and triggers on-hit effects, with Quick draw too. Last bullet is a switch under Practice
+- 2027-01-02: No limit on pings any more. The scores have a Mute pings button for each teammate
 - 2027-01-02: The match screen is much slimmer, after League: the bottom bar is a third smaller each way, abilities stand over health and mana, eight stats with pictures (the other eight show while the shop is open, and all sixteen when you point at your face or theirs), messages are a small line that goes away by itself, and the small map, music, top bar and target frame are smaller too. Which stats show is `Target.STAT` in `target.js`
 - 2027-01-02: Item tiers can be told apart at a glance: basic items sit on a gray plate, epic ones on a violet plate with a frame, legendary ones on gold with a thick dark frame. In the shop, your item slots, the target frame, the recap and the item cards
 - 2027-01-02: Only a test: the check of how bots shop no longer fails about 1 time in 4. The bots were fine, it gave them a hair too little time for their first look at the shop. It also checks now that bots use every item with an active they buy
