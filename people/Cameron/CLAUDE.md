@@ -178,7 +178,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 ## Smokey's files
 
 - Second kit (`vKind` 2, the start since v420, the old one is a switch away under Practice): `public/jerry.js` with `jerry/q.js`, `w.js`, `e.js`, `r.js` and `fx/jerry-*.js`, explained at their top. Everything starts as oil and lights itself. Passive: a basic attack on somebody in his oil lights it. Approved: Q slow oil that turns fast when it lights, W geyser, E slide that leaves oil, R slow twister that turns to fire halfway. An ability without a card in its file uses the one of the first kit.
-- His new Q: two shots, `jerryqoil` starts `jerryqfire`. `u.swing` is set while the blob flies, so the page sends the cursor. Both are `sure`, so the server can take them off his own page. Checked by `test/jerry-q.js` and `test/jerry-q-online.js`. `qMode` picks one of three ways: 1 straight, 2 turns, 3 waits for a second press. `ways` in `jerry/q.js` gives each its own card, `again` and `wait` say when it can be pressed again and when a bot does. The look is a stand in.
+- His new Q: two shots, `jerryqoil` starts `jerryqfire`. `u.swing` is set while the blob flies, so the page sends the cursor. Both are `sure`, so the server can take them off his own page. Checked by `test/jerry-q.js` and `test/jerry-q-online.js`. `qMode` picks one of three ways: 1 straight, 2 turns, 3 waits for a second press. `ways` in `jerry/q.js` gives each its own card, `again` and `wait` say when it can be pressed again and when a bot does. The look is `public/fx/jerry-q.js`, drawn in `people/Cameron/drawn/jerryq.js` (the references are named at its top), the same in every style and for all three ways.
 
 - Players see the name Jerry, files and code say `smokey`.
 
@@ -419,6 +419,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-02: Jerry's R has its real look: a dark oil twister is pulled up out of a puddle, fire catches at its foot and climbs it, and at the end the spiral breaks into loose arcs. Drawn by `drawn/jerryr.js` after the clips Cameron picked, played by `fx/jerry-r.js`
+- 2027-01-02: Jerry's Q has its real look: a rope of oil, a ball with lobes while it waits, long flat drops when it hits, fire that winds up tight and lumps of fire at the end
 - 2027-01-02: Jerry's geyser has its real look, after Cameron's clips: the ground breaks into plates and spits, the middle is pushed up, a tall pillar of fire with black rocks shoots out, then it tears apart and the fire sinks back into the hole
 - 2027-01-02: Jerry's new Q comes in three ways, a switch under testing tools, Practice: Straight, Turns (the start) and Waits, where the oil stops where you aimed until you press Q again, like Zoe's Q
 - 2027-01-02: Train map: baron in the top pit, dragon in the middle, now in the map's data too. A boss camp's Who in the map editor counts in the game again
