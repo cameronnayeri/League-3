@@ -1151,6 +1151,7 @@ function react(e) {
       if (W3) W3.restyled('summon', e); // the current look has nothing for it
       return;
     case 'ping':
+      if (e.u !== me && net && muted.has((net.score.find(q => q.id === e.u.id) || {}).pid)) return;
       Pings.add(e, me);
       S('ping' + e.s); // from no place, so it is as loud wherever the ping is
       return;
@@ -1597,7 +1598,6 @@ function pingAt() {
 }
 function ping(s, at) {
   if (!w || !me || w.over) return;
-  if (!w.canPing(me)) return say('Too many pings. Wait a moment');
   send({ k: 'ping', s, ...at });
 }
 const pingStart = by => (pinging ||= { at: pingAt(), x: mouse.x, y: mouse.y, t: performance.now(), by, open: false });
@@ -2513,6 +2513,23 @@ function ultOf(key, left) {
   return b;
 }
 
+/* whose pings you do not want to see or hear, by their number in the room. Only on this page, and nobody is told */
+const muted = new Set();
+function mute(pid) {
+  if (!muted.delete(pid)) {
+    muted.add(pid);
+    Pings.drop(net.score.filter(q => q.pid === pid).map(q => q.id));
+  }
+  scores(true);
+}
+/* the scores are made again twice a second, so a slow click would lose its button on the way: it counts when it goes down */
+$('score').addEventListener('pointerdown', e => {
+  const b = e.button === 0 && e.target.closest('[data-mute]');
+  if (!b) return;
+  e.preventDefault();
+  mute(b.pid);
+});
+
 function scores(on) {
   const s = $('score');
   on = on && !!w;
@@ -2522,6 +2539,8 @@ function scores(on) {
   const rows = net ? net.score : w.champs.filter(c => c === me || !c.dummy).map(c => ({ id: c.id, name: c.name, key: c.key, team: c.team, level: c.level, ...c.score }));
   const ults = net ? net.ults : w.ults(me.team); // only when somebody on your team is Tarot
   s.classList.toggle('ults', !!ults);
+  const loud = net && room ? rows.filter(q => q.pid && q.pid !== room.you && q.team === me.team) : []; // teammates who can ping: no bots
+  s.classList.toggle('mutes', !!loud.length);
   const mine = net && room ? room.all.find(p => p.id === room.you) : null;
 
   const out = [];
@@ -2532,6 +2551,7 @@ function scores(on) {
     for (const t of ['', team ? 'Red team' : 'Blue team', 'Level', 'Kills', 'Deaths', 'Assists', 'Minions', 'Caught', 'Ping']) {
       h.append(el('span', '', t));
     }
+    if (loud.length) h.append(el('span'));
     if (ults) h.children[1].after(el('span', 'ult', team === me.team ? '' : 'Ult'));
     out.push(h);
 
@@ -2550,6 +2570,14 @@ function scores(on) {
       for (const v of [p.assists, p.minions, `${p.caught} of ${p.caught + p.missed}`, p.ping != null ? p.ping + ' ms' : '']) {
         r.append(el('span', '', v));
       }
+      if (loud.includes(p)) {
+        const b = el('button', 'btn' + (muted.has(p.pid) ? ' on' : ''), muted.has(p.pid) ? 'Unmute pings' : 'Mute pings');
+        b.type = 'button';
+        b.dataset.mute = '';
+        b.pid = p.pid;
+        b.title = `${muted.has(p.pid) ? 'See and hear' : 'Do not see or hear'} pings from ${p.name}`;
+        r.append(b);
+      } else if (loud.length) r.append(el('span'));
       if (ults) r.children[1].after(ults[p.id] != null ? ultOf(p.key, ults[p.id]) : el('span', 'ult'));
       out.push(r);
     }
