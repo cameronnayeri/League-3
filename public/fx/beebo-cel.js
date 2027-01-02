@@ -1,7 +1,7 @@
 'use strict';
 /* Beebo in style 2. What is not in here is drawn the current way. How it works: public/fx/restyle.js, how it should look: people/Cameron/PARTICLES.md
    Here, each with a shape of its own: the slab of air behind his bat (W, gold for a home run), the line of force he moves the ball with (Q again, R), the splash of the ball in his mitt,
-   the star and the lance of the rocket and where it blows up, the air he is ripped out of (E), the furrow of his dive, the clod the ball throws up where it lands, the barbed spear out of the back of somebody the ball goes through, the cracks while the ult holds its breath, and its snap: a crown of street that slams shut on the ball and goes up */
+   the star where the bat meets it, the star and the lance of the rocket and where it blows up, the air he is ripped out of (E), the furrow of his dive, the clod the ball throws up where it lands, the barbed spear out of the back of somebody the ball goes through, the cracks while the ult holds its breath, and its snap: a crown of street that slams shut on the ball and goes up */
 (window.Restyle ||= {})['beebo-cel'] = D => {
   D.palette('beebo bat', { DEEP: '#6a4fd6', LIT: '#b9a2ff', CORE: '#f4f0ff' });
   const { clamp, mix, GROUND } = D, env = D.env;
@@ -36,6 +36,19 @@
       D.engulf(A, { u: U, v: V }, [[S(1, .7), 'DEEP'], [S(.42, .62), 'LIT'], ...(yank > 0 && t < .24 ? [[S(.02, .42), 'CORE']] : [])], q.seed, gone ? clamp((t - gone) / .22, 0, 1) : 0, { from: [1, 0] }); if (gone && t - gone > .22) return false;
     }, { color: 'beebo bat' });
   }
+  /* the bat meets the ball: a crooked star that is mostly one long tooth the way the ball goes, a shorter one beside it and stumps on the other sides. It stands while the bat bites and is eaten from behind.
+     Two chips fly off ahead of it. e.n: how far he was wound up, a tap is a small one of the same */
+  const CRACK = [[[14, 0], [6, 8], [2, 18], [-6, 8], [-16, 8], [-9, 0], [-14, -11], [-2, -7], [3, -16], [7, -6]], [[150, 6], [40, 20], [52, 74], [6, 30], [-30, 62], [-26, 10], [-64, -12], [-18, -24], [8, -66], [30, -20]], [[186, 8], [52, 16], [66, 90], [14, 26], [-34, 76], [-18, 8], [-74, -16], [-8, -20], [14, -82], [42, -16]]];
+  const CHIP = [[0, 0], [10, 7], [34, 2], [12, -6]];
+  function crack(e) {
+    const f = clamp(e.n || 0, 0, 1), s = .55 + .6 * f, hold = .05 + .05 * f, side = Math.random() < .5 ? -1 : 1, g = D.dice(Math.random() * 99 | 0), chips = [[g(.3, .55), g(.8, 1)], [-g(.15, .4), g(.5, .7)]];
+    D.play({ x: e.x, y: e.y, dx: e.dx, dy: e.dy, far: 10, z: Math.max(30, e.h || 60) + 14 }, hold + .24, (q, t) => {
+      const P = D.through(CRACK, [0, .035, hold + .24], t).map(p => [p[0] * s, p[1] * s * side]), k = clamp((t - hold) / .2, 0, 1);
+      D.engulf(q.C, q.w, [[D.shape(P), 'DEEP'], [D.shape(P.map(p => [p[0] * .7, p[1] * .62])), 'LIT'], ...(t < hold + .03 ? [[D.shape(P.map(p => [p[0] * .42, p[1] * .36])), 'CORE']] : [])], q.seed, k, { from: [-1, 0] });
+      for (const [a, v] of chips) { const d = (60 + 620 * v * t * (1 - t * 1.4)) * s; D.engulf(q.C, q.w, [[D.shape(turned(CHIP.map(p => [p[0] * s * 1.3 * v, p[1] * s * 1.3 * v]), a * side, Math.cos(a) * d, Math.sin(a * side) * d)), 'LIT']], q.seed + a, clamp((t - hold - .04) / .18, 0, 1), { from: [-1, 0] }); }
+    }, { color: 'beebo bat' });
+  }
+  env.beeboCrack = crack; // his basic attack has no event, see world.js
   return {
     clear() { homes.clear(); cameFrom.clear(); paid.clear(); },
     off: ['pulling', 'splinters'], // the sparks between the mitt and the ball (here it is the line of force, see rope()), and the splinters where the ball lands or goes through somebody
@@ -66,7 +79,8 @@
           if (t < .32 && f > .2) D.slivers(q, [P[n - 1][0], P[n - 1][1], z], q.b, t, 3 + Math.round(4 * f), .7, 520 + 300 * f);
         }, { color: 'beebo bat' });
       },
-      bbhit(e, u) { if (e.how === 'home' || e.how === 'homer') homes.add(u.id); return false; }, // the hit itself stays as it is
+      bbbonk(e) { crack({ ...e, h: 62, n: .2 + .8 * (e.n || 0) }); return false; }, // the bat on somebody
+      bbhit(e, u) { if (e.how === 'home' || e.how === 'homer') homes.add(u.id); else crack(e); return false; }, // a home run has its own star, see bbrocket
       /* he calls the ball back, or rips it down in his ult: he throws a line of force out to it, and yanks */
       bbcall(e, u) {
         rope(u, .7, e.how === 'back' ? 0 : 1); return false;

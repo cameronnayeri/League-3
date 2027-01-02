@@ -32,7 +32,7 @@ const FULL = .6; // seconds to wind up all the way
 
 function play(name, stance, carry, fps, look, set) {
   const H = new Human(nodes, M, set || {});
-  if (process.env.BEEBO) H.solid = [{ bone: 'head', at: [0, -1, 143], r: 44 }], H.mitt = 1; // as in world.js
+  if (process.env.BEEBO) H.solid = [{ bone: 'head', at: [0, -1, 132], r: 36 }], H.mitt = 1; // as in world.js
   const dt = 1 / fps;
   let x = 0,
     y = 0,
