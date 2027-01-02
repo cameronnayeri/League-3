@@ -9,7 +9,7 @@ const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, 
 
 /* ---------- numbers to tune ---------- */
 const RULES = {
-  startGold: 500, trickle: 2, firstWave: 5, waveEvery: 30, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, charmSlow: 50, ventEvery: 12, ventUp: 5, recall: 6, sight: 500, chase: 750,
+  startGold: 500, trickle: 2, firstWave: 20, trickleFrom: 30, waveEvery: 30, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, charmSlow: 50, ventEvery: 12, ventUp: 5, recall: 6, sight: 500, chase: 750,
   settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, cost: 100, mregen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, hgUp: 50, hgT: 8, bounty: 300, crit: 200, tenMax: 60, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
   gold: { dist: 25, extra: 50, spread: 60, lead: 30, fly: 1, gap: .74, size: 80, keep: 50, near: 1.5, join: .4 } }; // gold: the catch mechanic. lead: how much of the way you run meanwhile is added
 const MINION = {
@@ -20,7 +20,7 @@ const MONSTER = {
   stone: { name: 'Stone', hp: 420, ad: 13, range: 70, as: .6, r: 48, ms: 340, gold: 27, xp: 42, tall: 70 },
   ember: { name: 'Ember', hp: 1900, ad: 50, range: 130, as: .55, r: 88, ms: 330, gold: 95, xp: 140, tall: 150, buff: 'ember' }, flow: { name: 'Flow', hp: 1900, ad: 50, range: 130, as: .55, r: 88, ms: 330, gold: 95, xp: 140, tall: 150, buff: 'flow' },
   dragon: { name: 'Dragon', hp: 4000, ad: 82, range: 250, as: .5, r: 130, ms: 300, gold: 200, xp: 260, tall: 190, boss: 1 }, baron: { name: 'Baron', hp: 9000, ad: 170, range: 420, as: .6, r: 170, ms: 0, gold: 560, xp: 600, tall: 320, boss: 1 } };
-const CAMP = { wolves: { of: ['wolf', 'pup', 'pup'], first: 10, again: 90 }, stones: { of: ['stone', 'stone', 'stone'], first: 10, again: 90 }, ember: { of: ['ember'], first: 20, again: 180 }, flow: { of: ['flow'], first: 20, again: 180 },
+const CAMP = { wolves: { of: ['wolf', 'pup', 'pup'], first: 25, again: 90 }, stones: { of: ['stone', 'stone', 'stone'], first: 25, again: 90 }, ember: { of: ['ember'], first: 35, again: 180 }, flow: { of: ['flow'], first: 35, again: 180 },
   dragon: { of: ['dragon'], first: 120, again: 240 }, pit: { of: ['dragon'], first: 120, again: 240 }, baron: { of: ['baron'], first: 360, again: 360 } };
 const BUILDING = { tower: { name: 'Tower', hp: 2400, ad: 165, range: 600, as: .83, r: 88, gold: 250 }, inhib: { name: 'Inhibitor tower', hp: 2800, ad: 190, range: 600, as: .83, r: 100, gold: 200 }, nexus: { name: 'Nexus', hp: 4000, ad: 0, range: 0, as: 1, r: 150, gold: 0 } };
 const at = (a, r) => a[clamp(r, 1, a.length) - 1];
@@ -65,6 +65,7 @@ tune('SIGHTS.building', 'Towers', 'Tower sight', 200, 3000, 50, ' units');
 tune('rules.inhibDown', 'Towers', 'Inhibitor comes back after', 10, 600, 10, ' s');
 tune('BUILDING.nexus.hp', 'Towers', 'Nexus health', 100, 20000, 100);
 
+tune('rules.firstWave', 'Minions', 'First wave after', 0, 120, 1, ' s');
 tune('rules.waveEvery', 'Minions', 'Wave every', 5, 120, 1, ' s');
 tune('rules.cannonEvery', 'Minions', 'Cannon every', 1, 10, 1, ' waves');
 tune('rules.grow', 'Minions', 'Growth over time', 0, 500, 10, '%');
@@ -1519,6 +1520,12 @@ function World(mapSettings, opt = {}) {
     u.rank[k] < maxRank(k) &&
     (k === 'r' ? u.level >= [6, 11, 16][u.rank.r] : u.rank[k] < Math.ceil(u.level / 2));
   w.canRank = canRank;
+  /* the ability the game suggests for the next point, or nothing: the big one whenever it opens, each of the others once, then
+     they are filled up one after the other. The order is LEARN in champs.js. The bar shows it, and bots follow it */
+  w.advise = u => {
+    const f = [...(u.def.learn || 'qwe')];
+    return canRank(u, 'r') ? 'r' : f.find(k => !u.rank[k] && canRank(u, k)) || f.find(k => canRank(u, k));
+  };
 
   /* ---------- damage and dying ---------- */
   /* Damage is physical, which armor stops, or magic, which magic resist stops. Everything is physical, except the abilities of a
@@ -3268,7 +3275,7 @@ function World(mapSettings, opt = {}) {
       u.potM = Math.max(0, u.potM - TICK);
     }
     u.mana = Math.min(u.manaMax, u.mana + TICK * (u.atPad ? u.manaMax * .12 : u.dummy ? u.manaMax * .2 : refill(u)));
-    if (!u.dummy && w.t > 15) give(u, rules.trickle * TICK);
+    if (!u.dummy && w.t > rules.trickleFrom) give(u, rules.trickle * TICK);
     if (u.shields.length) {
       for (const q of u.shields) q.left -= TICK;
       u.shields = u.shields.filter(q => q.left > 1e-6);
@@ -4952,7 +4959,7 @@ function World(mapSettings, opt = {}) {
     return true;
   }
   /* only the server has bots. How they think is in bots.js */
-  const bots = CL || !BOTS ? null : BOTS.Brain({ w, rules, obey, busy, foes, speed, rate, rangeTo, hook, take, canRank, CAST, ITEMS, lampFor, march });
+  const bots = CL || !BOTS ? null : BOTS.Brain({ w, rules, obey, busy, foes, speed, rate, rangeTo, hook, take, CAST, ITEMS, lampFor, march });
   function brain(u) {
     if (u.mode !== 'walk') return bots && bots.think(u);
     if ((u.wait -= TICK) > 0 || u.dead) return;
@@ -5375,8 +5382,10 @@ function World(mapSettings, opt = {}) {
         refresh(u);
         if (kind === 'CHAMPS') u.range = w.reach(u);
       }
+    } else if (k === 'firstWave') {
+      if (!w.wave) w.nextWave = v - w.t;
     } else if (k === 'waveEvery') {
-      w.nextWave = Math.min(w.nextWave, v);
+      if (w.wave) w.nextWave = Math.min(w.nextWave, v);
     } else if (k === 'again') {
       for (const c of w.camps) if (c.type === type && !c.up) c.next = Math.min(c.next, v);
     }

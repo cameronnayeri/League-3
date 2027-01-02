@@ -27,7 +27,7 @@ ok('bots only want items that exist', Object.values(Cast.LIST).every(c => (c.pla
 
 /* nothing to buy: bots play on, and an item that is gone does nothing */
 { const { w, u, buy } = mk(); u.gold = 9999; buy('blade'); ok('an old item cannot be bought', !u.items.length && u.gold >= 9999);
-  const bots = M.ROSTER.map((key, i) => { const b = w.addBot(i % 2, key); b.gold = 60000; return b; }); for (let i = 0; i < 60 * 20; i++) w.tick(); ok('bots who bought everything leave home and play', bots.every(b => b.items.length === (Cast.LIST[b.key].plan || []).length) && bots.filter(b => !b.home).length > bots.length / 2, bots.filter(b => !b.home).length); }
+  w.rules.firstWave = 5; /* they stay in the fountain until shortly before it */ const bots = M.ROSTER.map((key, i) => { const b = w.addBot(i % 2, key); b.gold = 60000; return b; }); for (let i = 0; i < 60 * 20; i++) w.tick(); ok('bots who bought everything leave home and play', bots.every(b => b.items.length === (Cast.LIST[b.key].plan || []).length) && bots.filter(b => !b.home).length > bots.length / 2, bots.filter(b => !b.home).length); }
 
 /* over a slow line */
 (async () => { process.env.NODE_OPTIONS = `--require "${__dirname}/stock/items.js"`; const { srv, player, server } = online(); await up(server); const A = player('Cam', 'clobber', 'ARENA'); for (let i = 0; i < 100 && !(A.M && A.M.ready); i++) await wait(100); const me = () => A.M.me; A.L.send({ k: 'pt', a: 'free', v: false }); A.L.send({ k: 'pt', a: 'gold', n: 9000 }); await wait(400);

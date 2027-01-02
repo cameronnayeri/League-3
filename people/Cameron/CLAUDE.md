@@ -96,10 +96,15 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `R.chroma()` in `gfx.js` paints the new pictures once on the graphics card, `skinOf(key, n)` in `world.js` asks for one. An item in `gfx.js` wears it with `skin`. Clobber's R arms take the same one, and his hair and gloves still turn white at a full combo.
 - Which one somebody wears is `u.chroma` (`chr` in `net.js`), checked by `Chromas.clean()` on the server. Picked in the menu under the champion and in the testing tools under Play as, kept in `o.chromas`. Portraits keep the original colors. `test/chroma.js` checks it.
 
+## Which ability to level next
+
+- `LEARN` at the end of `public/champs.js` has the order for each champion, like `qew`: one point in each from left to right, then the left one is filled up first. R always goes first when it opens. `w.advise(u)` in the engine reads it. The bar shows it and bots level up the same way. A new champion needs a line there, or `npm test advise` fails.
+
 ## Bots
 
 - `public/bots.js` is how champion bots think, for the server only. They press keys through `obey` like a player and only know what their team sees. Its top says what comes from League's bots. `think()` is the list from most to least important, `SKILL` the three difficulties (easy, medium, hard, shown as Beginner, Intermediate, Advanced). A difficulty never changes a number of the champion.
 - `PLAY` has one block for each champion: `fight`, `poke`, `flee`, `farm`, `finish` (a last hit with an ability). Clobber, Snorkel, Goro, Servo, Ike, Drunk and Crow have one. Everybody else uses the `ai` line in `champs.js`. After changing a kit, look at its block.
+- Which champion a bot plays: `picks` of a room in `server.js`, a list of three seats for each side, '' is random. The host sets one with `{ k: 'room', pick: { t, i, v } }`, the rows are `botSeat()` in `game.js`. `npm test lane` checks it.
 - Picked in the lobby (`skill` of a room in `server.js`, medium to start) and under Dummies and bots in the testing tools, where it also changes the bots who are there already.
 - Lanes: two at the top, one at the bottom (`team()`). A person counts where they play, once they have been there for 6 seconds, and the bots fill up the rest. Until the first tower falls, after that they group and defend as they see fit. Whoever is good alone goes to the bottom, a supporter never does if somebody else can.
 - Jungle camps: the rule is `CAMPS` at the top of `bots.js`, `on: 0` switches them off. Kept small on purpose, because the camps may change. Dragon and baron are separate.
@@ -123,6 +128,9 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - Steps: push `Cameron`, bring in `origin/main`, run `npm test`, open the pull request with `gh api repos/cameronnayeri/League-3/pulls`, merge it with a merge commit, then give him the link.
 
 ## Now
+
+Suggested ability to level: Cameron looks at the gold plus in the bar and says if an order is wrong. The orders are Claude's picks.
+Bot champions: Cameron tries picking them in the lobby.
 
 Trinket: Cameron tries it (key 4) and says if the circle, its size, reach and cooldown are right. Its sound is a stand in.
 
@@ -399,6 +407,8 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - A nexus tower (`guard`) has to stand nearer the nexus than the inhibitor tower. On a map without nexus towers the nexus opens when an inhibitor tower is down. Train has two since 2027-01-01.
 - They need no drawing of their own on a new map: lanes and towers from the editor are enough.
 
+- The first wave comes at `rules.firstWave` (20 s, First wave after under Minions in Numbers). League has 30 s since 26.1, and the way to lane is shorter here (14 s to the outer tower, 19 s to the middle). The small camps come 5 s (buffs 15 s) after it and the gold over time 10 s after it (`CAMP`, `rules.trickleFrom`): move those along by hand. Bots leave the fountain 11 to 17 s before the first wave (`A.out` in `bots.js`). The count is `#first`, in `hud()`. `npm test start` checks it.
+
 ## Homeguard
 
 - Everybody runs faster out of the fountain at the start of a match and after each respawn, bots too: 50% that fades evenly over 8 s (`rules.hgUp`, `rules.hgT`, sliders under All champions). `u.hg` is what is left of it. It waits while they stand in the fountain and ends with any damage dealt or taken, like in League. Going home does not give it. Off in the Bot Arena and the testing arena.
@@ -414,6 +424,9 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-02: Everything from main is in this branch: Clug's items built from parts, mana, magic damage, the target frame, Tarot's new kit and bots that shop. The HP bars show mana, Rook and Jerry's new kit cost mana. Music, chromas, style 5 and style 2 for Tarot and Teleport stay. Tarot's Chariot, Tower and Hanged Man have no style 2 drawing yet
+- 2027-01-02: With a point to spend, the bar shows which ability to level next: a gold frame and a wide gold plus. The others keep a small gray plus
+- 2027-01-02: The first minions come after 20 s instead of 5, with a count under the clock. Camps and gold over time start 15 s later too, and bots wait a few seconds in the fountain before they walk out
+- 2027-01-02: Pick which champion each bot plays: every bot has its own list on its row in the lobby, for both teams. Random to start, and random bots never double. The bot arena has its opponent there too
 - 2027-01-02: The white view box on the small map is a plain rectangle, as in League. Top and bottom are what the screen really shows, the width is the one at the middle of the screen
 - 2027-01-02: Jerry's E has its real look: torn sheets of oil when he pushes off, a wake that is highest at the back, a trail of torn oil, fire that runs along it as a wedge and burns dragged out flat, then low grey smoke with a few sparks. Drawn by `drawn/jerrye.js` after the clips Cameron picked, played by `fx/jerry-e.js`
 - 2027-01-02: Jerry loads about 400 MB less: the drawings of his old kit wait until somebody has it. His new abilities are in the effects library, also all four in one go

@@ -2474,7 +2474,7 @@ function tip() {
     const foot =
       t.foot ||
       (can
-        ? `Click or press Shift and ${t.key} to ${t.rank ? 'level it up' : 'learn it'}`
+        ? `${w.advise(me) === b.dataset.a ? 'Suggested next. ' : ''}Click or press Shift and ${t.key} to ${t.rank ? 'level it up' : 'learn it'}`
         : t.key === 'R' && !t.rank && me.level < 6
           ? 'Opens at level 6'
           : '');
@@ -2854,6 +2854,28 @@ const seat = (p, note) => {
   return d;
 };
 
+/* a bot in the lobby: the host picks who it plays, everybody else reads it. '' is random */
+const botSeat = (key, f) => {
+  const d = el('div', 'seat');
+  const level = Bots.SKILL[room.skill].name.toLowerCase();
+  d.append(key ? face(key) : el('i', 'face any', '?'), el('b', '', 'Bot'));
+  if (!f) {
+    d.append(el('span', '', `${key ? CHAMPS[key].name : 'Random champion'}, ${level}`));
+    return d;
+  }
+  const s = el('select', 'drop');
+  s.setAttribute('aria-label', 'Champion of this bot');
+  for (const k of ['', ...Moba.ROSTER]) {
+    const q = el('option', '', k ? CHAMPS[k].name : 'Random champion');
+    q.value = k;
+    q.selected = k === key;
+    s.append(q);
+  }
+  s.onchange = () => f(s.value);
+  d.append(s);
+  return d;
+};
+
 function together() {
   const box = $('net');
   const host = room && room.host === room.you;
@@ -2977,9 +2999,6 @@ function together() {
   const o0 = el('div', 'opts');
 
   if (host) {
-    if (room.duel && !room.on) {
-      o0.append(pick('Opponent', [['', 'Surprise me'], ...Moba.ROSTER.map(k => [k, CHAMPS[k].name])], room.foe, k => set({ foe: k }), true));
-    }
     if (!room.on && !room.duel) {
       o0.append(
         pick('Mode', [['match', 'Match'], ['practice', 'Practice']], room.mode, k => set({ mode: k })),
@@ -3042,6 +3061,14 @@ function together() {
   for (const t of [0, 1]) {
     const c = crew(t);
     const mine = room.all.filter(p => p.team === t);
+    let canSwitch = !room.on && I && I.team !== t && mine.length < 3;
+    const toSide = () => {
+      const d = seat(null, '');
+      const b = el('button', 'btn', 'Switch to this side');
+      b.onclick = () => wire.send({ k: 'team', v: t });
+      d.replaceChildren(b);
+      return d;
+    };
     for (let i = 0; i < 3; i++) {
       const p = mine[i];
       if (p) {
@@ -3058,16 +3085,17 @@ function together() {
           d.append(k);
         }
         c.append(d);
-      } else if (!room.on && I && I.team !== t && mine.length === i) {
-        const d = seat(null, '');
-        const b = el('button', 'btn', 'Switch to this side');
-        b.onclick = () => wire.send({ k: 'team', v: t });
-        d.replaceChildren(b);
-        c.append(d);
+      } else if (room.duel ? !i && !mine.length : i < room.bots) {
+        const key = room.duel ? room.foe : room.picks[t][i];
+        c.append(botSeat(key, host && !room.on && (v => set(room.duel ? { foe: v } : { pick: { t, i, v } }))));
+      } else if (canSwitch) {
+        canSwitch = false;
+        c.append(toSide());
       } else {
-        c.append(seat(null, (room.duel ? !i && !mine.length : i < room.bots) ? `Bot${room.foe ? ' ' + CHAMPS[room.foe].name : ''}, ${Bots.SKILL[room.skill].name.toLowerCase()}` : 'Empty'));
+        c.append(seat(null, 'Empty'));
       }
     }
+    if (canSwitch) c.append(toSide()); // every seat has a bot
     teams.append(c);
   }
 
@@ -4591,10 +4619,17 @@ function tags() {
 /* Firefox needs 150 ms the first time it turns a picture grey, and that was everyone's first ability in a match. So
    they are grey for the first few pictures, when nothing is going on yet */
 let greyN = 0;
+let firstN = 0; // what the count to the first minions said in the last picture
 
 function hud(dt) {
   if (greyN < 4) greyN++;
   txt($('clock'), mmss(w.t));
+  // how long until the first minions, in every mode that has them
+  const first = w.opt.waves && !w.map.duel ? Math.ceil(w.rules.firstWave - w.t) : 0;
+  $('first').hidden = first <= 0;
+  if (first > 0) txt($('first'), `Minions in ${first}`);
+  else if (firstN > 0 && firstN < 3 && w.opt.waves) tell('The minions are on their way');
+  firstN = first;
   $('shopb').classList.toggle('lit', flash.gold > 0);
   $('reset').hidden = !w.map.duel;
   // the bot arena has no towers, so the top counts kills there
@@ -4617,6 +4652,7 @@ function hud(dt) {
     $('state').hidden = !t;
   }
 
+  const next = w.advise(me); // where the game would put the point
   for (const b of $('row').children) {
     if (!b.dataset.a || b.dataset.a === 'passive') continue;
     {
@@ -4653,7 +4689,7 @@ function hud(dt) {
             ? ' rdy'
             : '') +
       (spell && rank && w.short(me, k) ? ' low' : '') +
-      (can ? ' up' : '') +
+      (can ? (k === next ? ' up next' : ' can') : '') +
       (can && !(cd > 0) && !re && !q.t ? ' plus' : '') +
       ((rank && (gp > 0 || (cd > 0 && !re))) || greyN < 4 ? ' cd' : '');
     /* cd: on cooldown, the whole picture goes grey */
