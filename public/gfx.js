@@ -410,7 +410,7 @@ const MU = {
   mCut: { value: new THREE.Vector4(0, 0, 0, 0) },
   hHow: { value: 0 }, // houses in front of you, see houses.js: which way they get out of it
   hMe: { value: 0 }, // where you stand from back to front: only what is nearer to the camera gets the soft hole
-  hData: { value: null } // and for each house how tall it is now and how far it has faded
+  hData: { value: null } // and for each house how tall it is now and how much its faint shape shows
 };
 /* lights from effects. All that every material carries is how many there are and one tiny picture that holds them: for each light its place and reach, then its colour (already times its power).
    No lights: the shaders skip all of it and nothing is sent. LIGHTS is how many shine at once */
@@ -439,10 +439,12 @@ const MOOD_FS = `#include <opaque_fragment>
     gl_FragColor.rgb = mix(c, rDye.rgb * clamp(cm / om, .6, 1.1), same * rDye.a); }
   if (rShine.a > 0.) { vec3 n = normalize(cross(dFdx(vWorld), dFdy(vWorld))); float edge = 1. - abs(dot(n, normalize(cameraPosition - vWorld))); gl_FragColor.rgb += rShine.rgb * rShine.a * (mix(vec3(.3), .07 + 1.6 * gl_FragColor.rgb, rClear) + edge * edge); }
 #ifdef HOUSES
-  { /* a fixed pattern of dots that thins out, so a house fades without having to be drawn after everything else. The numbered picture (rMood under 0) only knows there or gone */
+  { /* a house that went down for you: stripes on its top and darker sides, so it reads as solid and not as a place to walk */
+    vec3 up = normalize(cross(dFdx(vWorld), dFdy(vWorld))); float s = (vWorld.x + vWorld.y) / 46., w = fwidth(s), stripe = smoothstep(.34 + w, .34 - w, abs(fract(s) - .5) * 2.), top = step(.6, abs(up.z));
+    gl_FragColor.rgb *= 1. - vDown * mix(.42, .3 * stripe, top); }
+  { /* a fixed pattern of dots that thins out, so the soft hole opens without having to be drawn after everything else. The numbered picture (rMood under 0) only knows there or gone */
     vec2 g = mod(floor(gl_FragCoord.xy), 4.); vec2 g2 = mod(g, 2.), g4 = floor(g / 2.); float dot4 = (4. * mod(2. * g2.x + 3. * g2.y, 4.) + mod(2. * g4.x + 3. * g4.y, 4.) + .5) / 16.; if (rMood < -.5) dot4 = .5;
     float foot = 1. - smoothstep(4., 20., vWorld.z), there = 1.;
-    if (vFade > 0.) there = 1. - vFade;
     if (hHow > .5 && hHow < 1.5 && mCut.w > 0. && vWorld.y < hMe) { vec2 d = gl_FragCoord.xy / rScreen - mCut.xy; d.x *= rScreen.x / rScreen.y;
       float wob = sin(vWorld.x * .043 + sin(vWorld.z * .051) * 1.7) * .06 + sin(vWorld.z * .067 + vWorld.x * .021 + 2.) * .05; there = max(foot, smoothstep(.62, 1.02, length(d * vec2(1., .8)) / mCut.w + wob)); }
     if (there < dot4) discard; }
@@ -482,7 +484,7 @@ function lifted(m) {
 }
 
 /* a house gets lower by its number (houses.js), which stands where other things have their spot in a picture */
-const HOUSE_VS = `vFade = 0.; if (uv.x > 1.5) { int hi = int(uv.x + .5); vec4 hq = texelFetch(hData, ivec2(hi % 64, hi / 64), 0); if (hHow > .5) { vFade = hq.y; if (transformed.z > 0.) transformed.z *= hq.x; } }
+const HOUSE_VS = `vDown = 0.; if (uv.x > 1.5) { int hi = int(uv.x + .5); vec4 hq = texelFetch(hData, ivec2(hi % 64, hi / 64), 0); if (hHow > .5) { vDown = hq.z; if (transformed.z > 0.) transformed.z *= hq.x; } }
 `;
 const MOOD_VS = `#include <project_vertex>
   vDeep = gl_Position.w; vWorld = (modelMatrix * vec4(transformed, 1.)).xyz;
@@ -518,9 +520,9 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
     if (m.defines && 'LIES' in m.defines) sh.uniforms.uLift = LIFT;
     sh.vertexShader =
       '#ifdef LIES\n' + LIFT_HEAD + '#endif\nvarying float vDeep;\nvarying vec3 vWorld;\n' + sh.vertexShader.replace('#include <project_vertex>', (cut ? HOUSE_VS : '') + MOOD_VS);
-    if (cut) sh.vertexShader = 'varying float vFade;\nuniform float hHow;\nuniform sampler2D hData;\n' + sh.vertexShader;
+    if (cut) sh.vertexShader = 'varying float vDown;\nuniform float hHow;\nuniform sampler2D hData;\n' + sh.vertexShader;
 
-    sh.fragmentShader = (cut ? '#define HOUSES\nvarying float vFade;\nuniform float hHow, hMe;\n' : '') + MOOD_HEAD + LIGHT_GLSL + sh.fragmentShader.replace('#include <opaque_fragment>', MOOD_FS);
+    sh.fragmentShader = (cut ? '#define HOUSES\nvarying float vDown;\nuniform float hHow, hMe;\n' : '') + MOOD_HEAD + LIGHT_GLSL + sh.fragmentShader.replace('#include <opaque_fragment>', MOOD_FS);
   };
   m.customProgramCacheKey = () => key + '|mood' + (cut ? '|house' : '');
   return m;

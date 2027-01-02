@@ -311,6 +311,7 @@
     ['houses.near', 'Fade starts this close to a house', Houses.START.near, 22, 250, 2, ' units'],
     ['houses.wide', 'Street cleared to each side', Houses.START.wide, 60, 700, 10, ' units'],
     ['houses.group', 'Size of a group (0 one by one)', Houses.START.group, 0, 1400, 20, ' units'],
+    ['houses.stump', 'Solid rest: how tall', Houses.START.stump, 6, 120, 2, ' units'],
     ['houses.shape', 'Faded shape: how much you see', Houses.START.shape, 0, 60, 1, ' %'],
     ['houses.line', 'Line round it: how much stronger', Houses.START.line, 0, 60, 1, ' %'],
     ['houses.thick', 'Line round it: how thick', Houses.START.thick, .5, 6, .25, ' px'],
