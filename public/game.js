@@ -48,6 +48,7 @@ const kindOf = Items.mainOf; // an item's color comes from the first thing it gi
 
 /* ---------- saved choices ---------- */
 let o = {
+  chromas: {}, // Rook's picked weapon and coat (chromas.js), by number
   champ: Moba.ROSTER[0],
   spells: ['blink', 'rush'],
   chromas: {}, // the picked chroma of each champion, by number
@@ -72,6 +73,7 @@ let o = {
   tune: {}
 };
 
+/* the weapon and coat somebody picked for a champion, or 0 */
 const worn = k => Chromas.clean(k, o.chromas[k]);
 
 const load = d => {
@@ -334,6 +336,7 @@ function ready() {
   DD = ZT = D0;
   tilt();
   panel.close();
+  target.clear();
   fogA = null;
   ground();
   if (W3) W3.reset();
@@ -1066,20 +1069,21 @@ function react(e) {
         say('Shield broken. Your next Q is the uppercut');
       }
       return;
-    /* items: an active was used, or a passive that waits for its moment went off */
+    /* an active item was used */
     case 'use':
-      S({ sugar: 'rush', inside: 'counter', rally: 'buff' }[e.s], e.u);
-      ring(e.u.x, e.u.y, e.s === 'rally' ? w.num.ITEMS.megaphone.rally.reach : 150, e.u.team ? 'red' : 'blu');
-      if (e.s === 'inside') {
-        fx.push({ k: 'booth', u: e.u, x: e.u.x, y: e.u.y, r: 95, c: 'yel', t: 0, life: w.num.ITEMS.booth.inside.dur });
-      }
+      S('buff', e.u);
+      ring(e.u.x, e.u.y, ((e.s === 'rally' || e.s === 'whirl' || e.s === 'gust') && e.u.eff && e.u.eff[e.s] && e.u.eff[e.s].reach) || 150, e.u.team ? 'red' : 'blu');
       return;
-    case 'proc':
-      S(e.s === 'frenzy' ? 'buff' : 'counter', e.u);
-      ring(e.u.x, e.u.y, 130, 'yel');
-      if (e.u === me) {
-        say({ unbreak: 'Unbreakable. You have a shield', getup: 'Get back up. You have a shield', frenzy: 'Frenzy. You heal and speed up' }[e.s]);
-      }
+    /* an item did something by itself that everybody should notice: words over their head */
+    case 'perk':
+      S('wall', e.u, 1, .6);
+      ring(e.u.x, e.u.y, 110, '#c79bff');
+      fx.push({ k: 'num', x: e.u.x, y: e.u.y, z: 190, s: e.s, c: 'mend', t: 0 });
+      return;
+    /* Rebirth: they fall down, and get up again */
+    case 'felled':
+      S('crash', e.u);
+      ring(e.u.x, e.u.y, 200, '#ffc72c');
       return;
     case 'mend':
       fx.push({
@@ -1300,8 +1304,8 @@ function under(ally, only, self) {
   let b = null,
     m = 1e9;
   for (const u of view.units) {
-    if ((u.team === 0 && (!ally || (u === me && !self) || u.kind === 'building')) || u.dead || u.gone || (only && !only(u))) continue;
-    /* ally: also your own team, for the blue outline, yourself only with self */
+    if ((u.team === 0 && ally !== 'all' && (!ally || (u === me && !self) || u.kind === 'building')) || u.dead || u.gone || (only && !only(u))) continue;
+    /* ally: also your own team, for the blue outline, yourself only with self. 'all': just everybody, for the target frame */
     const a = P(u.x, u.y);
     const h = P(u.x, u.y, tallOf(u));
     const dy = h[1] - a[1];
@@ -1476,7 +1480,7 @@ function castStart(k) {
     ? me.cd.t > 0 ? 'Trinket is not ready' : ''
     : !me.rank[k]
     ? me.pts ? 'That one cannot be learned yet' : 'No points to spend'
-    : (me.cd[k] > .3 && !again ? `${Keys.name(k)} is not ready` : w.need(me, k));
+    : (me.cd[k] > .3 && !again ? `${Keys.name(k)} is not ready` : w.need(me, k) || (w.short(me, k) ? 'Not enough mana' : ''));
   if (why) {
     if (me.cd[k] > 0 && !again) flash[k] = .18;
     say(why, 'red');
@@ -1599,6 +1603,7 @@ cv.addEventListener('pointerdown', e => {
     }
     if (b) {
       if (e.button === 0) b.click();
+      else if (e.button === 2 && b.matches('#shop [data-item]')) pin(b);
       return;
     }
     if (t.includes(mini)) {
@@ -1628,6 +1633,11 @@ cv.addEventListener('pointerdown', e => {
     castGo();
   } else if (e.button === 0 && swingIt && swingIt.click) {
     swingGo();
+  } else if (e.button === 0 && !target.hits(mouse.x, mouse.y)) {
+    /* a plain left click: whoever it is on goes into the frame at the top left, the street empties it. Nobody attacks */
+    const u = me && under('all', champOnly());
+    if (u && u !== target.u) picked = { u, t: 0 }; // their outline swells
+    target.pick(u);
   }
 });
 
@@ -1731,6 +1741,8 @@ document.documentElement.addEventListener('pointerleave', () => {
 });
 addEventListener('contextmenu', e => {
   if (e.target.id !== 'paste') e.preventDefault();
+  const b = e.target.closest && e.target.closest('#shop [data-item]');
+  if (b) pin(b);
 });
 /* the mouse buttons besides left and right work like keys, see keys.js */
 for (const [a, b] of [['mousedown', 'keydown'], ['mouseup', 'keyup']]) {
@@ -1890,6 +1902,11 @@ addEventListener('keyup', e => {
   if (onlyBy && (e.code || Keys.raw(e)) === onlyBy) onlyBy = '';
   if (swingIt && !swingIt.click && k === swingIt.k) swingGo();
   const H = mode === 'play' && me && w && w.hook && w.hook(me);
+  /* a kit with let() always hears it, also after a tap so short that nothing has started yet */
+  if (H && H.let && H.hold.includes(k)) {
+    if (!e.target.matches('textarea,input:not([type=range])')) send({ k: 'let', a: k, ...G(mouse.x, mouse.y), n: H.held(me) });
+    return;
+  }
   if (
     H &&
     k &&
@@ -2022,11 +2039,14 @@ $('go').onclick = () => (room ? begin() : open('Practice', 'slate', 'Building th
 $('resume').onclick = play;
 
 /* ---------- panels ---------- */
-/* The shop: a row is a chain from tier 1 to tier 4 (SHELVES in items.js), an arrow is an upgrade. Nothing ever moves,
-   picking a stat only fades what does not give it, so every item can be found by where it is */
+/* The shop: one tier at a time (SHELVES in items.js). Nothing ever moves inside a tier, picking a stat only fades what does not give it, so every
+   item can be found by where it is. The strip at the bottom shows what the item under the cursor is built from and what it goes into. A right
+   click keeps an item down there (shopPin), and its parts are outlined in every tier until it is let go */
 const sum = v => Math.ceil(v).toLocaleString('en-US');
 let shopStat = '',
   shopAt = '',
+  shopPin = '',
+  shopTier = 1,
   shopQ = '';
 
 // what can be bought right now. The shop is drawn again when this changes
@@ -2034,6 +2054,8 @@ const shopKey = () => {
   const here = me.home || me.dead;
   return (
     (here ? 1 : 0) +
+    me.items.join() +
+    JSON.stringify(me.packs) +
     Object.keys(items())
       .map(k => {
         const q = w.deal(me, k);
@@ -2062,8 +2084,15 @@ function shop(open) {
   g.id = 'shopg';
   top.append(g, x);
 
+  /* no items in items.js yet */
+  if (!Items.SHELVES.length) {
+    const none = el('div', 'none');
+    none.append(el('b', '', 'No items yet'), el('p', 'mut', 'New items are on the way. Your gold is safe until then.'));
+    return s.replaceChildren(top, none);
+  }
+
   const stats = el('div', 'stats');
-  for (const k of ['', ...Object.keys(S)]) {
+  for (const k of ['', ...Object.keys(S).filter(q => Object.values(all).some(i => i[q]))]) {
     const b = el('button', (k ? k : 'all') + (shopStat === k ? ' on' : ''), k ? S[k][0] : 'All');
     b.onclick = () => {
       b.blur();
@@ -2073,25 +2102,31 @@ function shop(open) {
     stats.append(b);
   }
 
+  const tiers = el('div', 'tiers');
+  for (const t of [...new Set(Items.SHELVES.map(q => q[2]))]) {
+    const b = el('button', shopTier === t ? 'on' : '', 'Tier ' + t);
+    b.onclick = () => {
+      b.blur();
+      shopTier = t;
+      shop(true);
+      $('shop').querySelector('.shelves').scrollTop = 0;
+    };
+    tiers.append(b);
+  }
+
   const cell = k => {
     const i = all[k];
     const q = w.deal(me, k);
+    const many = w.count(me, k);
     const b = el(
       'button',
-      `it ${kindOf(i)}${q.own ? ' own' : q.over ? ' done' : q.why || me.gold < q.cost || !here ? ' poor' : ' can'}${shopStat && !i[shopStat] ? ' fade' : ''}${i.from ? ' up' : ''}`
+      `it ${kindOf(i)}${q.own ? ' own' : q.why || me.gold < q.cost || !here ? ' poor' : ' can'}${shopStat && !i[shopStat] ? ' fade' : ''}`
     );
     b.dataset.item = k;
-    b.append(
-      itemPic(k),
-      el('b', '', i.name),
-      el(
-        'span',
-        'p' + (!q.own && !q.over && q.slot >= 0 ? ' less' : ''),
-        q.own ? 'Owned' : q.over ? 'Built in' : sum(q.cost)
-      )
-    );
-
-    b.setAttribute('aria-label', `${i.name}, ${q.own ? 'owned' : sum(q.cost) + ' gold'}. ${Moba.noteOf(i)}`);
+    b.append(itemPic(k), el('b', '', i.name), el('span', 'p' + (!q.own && q.uses.length ? ' less' : ''), q.own ? 'Owned' : sum(q.cost)));
+    /* parts can be bought again: how many they have */
+    if (many && !q.own) b.append(el('em', '', many + ''));
+    b.setAttribute('aria-label', `${i.name}, ${q.own ? 'owned' : sum(q.cost) + ' gold'}${many && !q.own ? `, you have ${many}` : ''}. ${Moba.noteOf(i)}`);
     b.onclick = () => {
       b.blur();
       send({ k: 'buy', item: k });
@@ -2101,35 +2136,41 @@ function shop(open) {
   };
 
   const grid = el('div', 'shelves');
-  grid.append(el('i'));
-  for (const t of [1, 2, 3, 4]) {
-    const h = el('div', 'tier');
-    h.append(el('b', '', 'Tier ' + t), el('span', '', sum(all[Items.SHELVES[0][1][0][t - 1]].cost)));
-    grid.append(h);
-  }
-
-  for (const [name, rows] of Items.SHELVES) {
+  for (const [name, rows, tier] of Items.SHELVES) {
+    if (tier !== shopTier) continue;
     const h = el('div', 'shelf');
     h.style.gridRow = 'span ' + rows.length;
     h.append(el('span', '', name));
     grid.append(h);
-    for (const r of rows) grid.append(...r.map(cell));
+    for (const r of rows) grid.append(...[0, 1, 2, 3].map(n => r[n] ? cell(r[n]) : el('i')));
   }
 
-  const extra = el('div', 'extra');
-  extra.append(el('span', 'mut', 'Outside the tiers'), cell('purse'));
-  grid.append(extra);
   const info = el('div');
   info.id = 'about';
+  const was = s.querySelector('.shelves'); // buying something does not scroll the shop back up
 
   s.replaceChildren(
     top,
     ...(here ? [] : [el('p', 'away', `You have to be home to buy. Press ${Keys.name('b')} to go home.`)]),
+    tiers,
     stats,
     grid,
     info
   );
+  if (was) grid.scrollTop = was.scrollTop;
   about(shopAt);
+}
+
+/* a right click in the shop: this item stays in the strip at the bottom, the same one again lets it go */
+function pin(b) {
+  const k = b.dataset.item;
+  shopPin = shopPin === k ? '' : k;
+  const t = items()[k].tier;
+  if (shopPin && b.closest('#about') && t !== shopTier) {
+    shopTier = t;
+    shop(true);
+  }
+  about(k);
 }
 
 /* the strip at the bottom of the shop: everything about the item under the cursor, or the last one that was */
@@ -2137,8 +2178,9 @@ function about(k) {
   const box = $('about');
   if (!box) return;
   const all = items();
-  shopAt = k = all[k] ? k : '';
-  const kin = k ? [k, ...Items.below(all, k), ...Object.keys(all).filter(q => Items.below(all, q).includes(k))] : [];
+  if (!all[shopPin]) shopPin = '';
+  shopAt = k = shopPin || (all[k] ? k : '');
+  const kin = k ? [k, ...Items.below(all, k), ...Items.above(all, k)] : [];
   for (const b of $('shop').querySelectorAll('.it')) {
     b.classList.toggle('at', b.dataset.item === k);
     b.classList.toggle('kin', kin.length > 1 && kin.includes(b.dataset.item));
@@ -2146,41 +2188,62 @@ function about(k) {
 
   if (!k) {
     return box.replaceChildren(
-      el('p', 'mut', 'Point at an item to see what it does. Click to buy it. Click an item in your bag to sell it.')
+      el('p', 'mut', 'Point at an item to see what it does and what it is built from. Click to buy it. Right click keeps it here, so you can click its parts. Click an item in your bag to sell it.')
     );
   }
   const i = all[k];
   const q = w.deal(me, k);
-  const up = Object.keys(all).find(v => all[v].from === k);
   const head = el('div', 'ah');
   const tx = el('div');
   const price = el('div', 'ap');
 
   tx.append(el('b', '', i.name), el('p', 'gives', Moba.noteOf(i)), ...perks(i));
-  const path = [i.from && `Built from ${all[i.from].name}`, up && `Upgrades into ${all[up].name}`]
-    .filter(Boolean)
-    .join('. ');
-  if (path) tx.append(el('p', 'mut', path));
 
-  if (q.slot >= 0 && !q.why) price.append(el('s', '', sum(i.cost)));
+  /* what it is built from, with names, and what it goes into, pictures only */
+  const step = (v, name, have) => {
+    const b = el('button', have ? 'have' : '');
+    b.dataset.item = v;
+    b.append(itemPic(v), ...(name ? [el('span', '', all[v].name.replace(/^Tier \d /, ''))] : []));
+    b.title = all[v].name;
+    b.setAttribute('aria-label', `Buy ${all[v].name}`);
+    b.onclick = () => {
+      b.blur();
+      send({ k: 'buy', item: v });
+    };
+    return b;
+  };
+  const parts = Items.partsOf(i);
+  const into = Items.above(all, k);
+  const way = el('div', 'way');
+  if (parts.length) {
+    const bag = me.items.slice();
+    const own = v => bag.includes(v) && !!bag.splice(bag.indexOf(v), 1);
+    way.append(el('span', '', 'Built from'), ...parts.map(v => step(v, 1, own(v))), el('span', '', `and ${sum(i.cost - parts.reduce((a, v) => a + all[v].cost, 0))} gold`));
+  }
+  if (into.length) way.append(el('span', '', 'Goes into'), ...into.map(v => step(v, 0, me.items.includes(v))));
+
+  if (q.uses.length && !q.why) price.append(el('s', '', sum(i.cost)));
   price.append(
-    el('b', '', sum(q.own || q.over ? i.cost : q.cost)),
+    el('b', '', sum(q.own ? i.cost : q.cost)),
     el(
       'span',
       'mut',
       q.own
         ? 'You have it'
-        : q.over
-          ? 'Built in'
+        : q.pair
+          ? 'You have boots'
           : me.gold < q.cost
             ? `${sum(q.cost - me.gold)} short`
             : q.why
-              ? 'Bag is full'
+              ? q.many
+                ? `You have ${i.stack}`
+                : 'Bag is full'
               : 'Click to buy'
     )
   );
+  if (shopPin) price.append(el('span', 'pin', 'Kept here. Right click it again to let go'));
   head.append(itemPic(k), tx, price);
-  box.replaceChildren(head);
+  box.replaceChildren(head, ...(way.firstChild ? [way] : []));
 }
 
 const perks = i =>
@@ -2195,6 +2258,8 @@ const perks = i =>
 const ALTPIC = {
   clobber: { q: u => ['', '2', '3'][(u.st || 0) - (u.qbuf > 0 ? 1 : 0)] || '' },
   smokey: { e: u => (u.eS ? '2' : '') },
+  /* Tarot's Q is the card that is up */
+  tarot: { q: u => (u.taQ > 0 ? w.hook(u).held(u) + 1 : u.taR > 0 ? u.taN + 1 : '') },
   drunk: { e: u => (w.again(u, 'e') > 0 ? '2' : '') }
 };
 // the bar is built again only when one of these changes
@@ -2208,6 +2273,7 @@ function bar() {
     b.dataset.a = k;
     b.append(el('s'), el('b', '', k === 'passive' ? '' : Keys.short(k === 't' ? '4' : k)), el('i'), el('u'));
     if (sm) b.lastChild.remove();
+    else b.append(el('em')); // what it costs
     const t = Tips.get(me, k, w.cool);
     b.style.backgroundImage = icon(t.id);
     b.setAttribute('aria-label', `${keyOf(t)}. ${t.name}. ${Keys.words(t.text)}`);
@@ -2236,7 +2302,7 @@ function bar() {
     r.dataset.k = bk;
     const life = el('div', 'life');
     life.innerHTML =
-      '<div><i id="hp"></i><em id="sh"></em><span id="hpn"></span></div><div class="xp"><i id="xp"></i></div>';
+      '<div><i id="hp"></i><em id="sh"></em><span id="hpn"></span><b id="hpb"></b></div><div class="mana"><i id="mp"></i><span id="mpn"></span><b id="mpb"></b></div><div class="xp"><i id="xp"></i></div>';
     const gap = el('span', 'gap');
     const abilities = me.def.bare ? [] : [mk('passive', 1), mk('q'), mk('w'), mk('e'), mk('r'), gap];
     r.replaceChildren(...abilities, mk('d', 1), mk('f', 1), mk('t', 1), life);
@@ -2253,7 +2319,7 @@ function bar() {
       const it = items()[k];
       const b = el('button', it ? 'slot full' : 'slot');
       if (it) {
-        b.append(itemPic(k), el('s'), el('em'));
+        b.append(itemPic(k), el('s'), el('em', it.stack ? 'many' : ''));
         if (Items.extrasOf(it).some(q => q.use)) b.append(el('kbd', '', Keys.short(BAGKEYS[i])));
         b.dataset.item = k;
       }
@@ -2291,7 +2357,7 @@ function useSlot(i, click) {
     return;
   }
   if (Items.extrasOf(it).some(q => q.use)) {
-    send({ k: 'use', slot: i });
+    send({ k: 'use', slot: i, ...G(mouse.x, mouse.y) });
   } else {
     say(`${it.name} works by itself`);
   }
@@ -2305,14 +2371,50 @@ function bagLive() {
     const it = all[k];
     if (!it || !b.children[1]) return;
     const cd = me.icd[k] || 0;
+    /* stacks, and whether it is going or ready. For potions how many there are, and whether one is working */
+    const q = it.stack ? { n: w.count(me, k), on: (it.sip ? me.potH : me.potM) > 0 } : (me.tally && me.tally[k]) || { n: 0, on: false };
     const of = Math.max(.1, ...Object.keys(Items.EXTRAS).map(x => (it[x] && it[x].cd) || 0));
     css(b.children[1], 'height', (clamp(cd / of, 0, 1) * 100).toFixed(0) + '%');
-    txt(b.children[2], cd > 0 && of >= 5 ? Math.ceil(cd) + '' : it.rhythm && me.rhN ? me.rhN + '' : '');
-    const on = (it.echo && me.echoT > 0) || (it.sugar && me.buffs.sugar > 0);
-    if (b.classList.contains('lit') !== !!on) b.classList.toggle('lit', !!on);
+    txt(b.children[2], cd > 0 && of >= 5 ? Math.ceil(cd) + '' : q.n ? q.n + '' : '');
+    if (b.classList.contains('lit') !== q.on) b.classList.toggle('lit', q.on);
   });
 }
 
+/* every stat you have right now: [name, value, what it means]. They are always on show left of your face in the bottom bar (#mine),
+   and pointing there or at your face opens a card with what they mean. A new stat is a new line here and in
+   stats() in net.js. The target frame shows the same for whoever you clicked */
+function sheet(s = Net.stats(w, me), def = me.def) {
+  const f = v => String(+v.toFixed(1));
+  const cut = v => `Takes ${Math.round(100 - 1e4 / (100 + v))}% off`;
+  const drains = ['basic attacks', ...Object.keys((def && def.steals) || {}).map(k => k.toUpperCase())].join(', ');
+  return [
+    ['Damage', s.ad, f, ''],
+    ['Ability power', s.ap, f, ''],
+    ['Attack speed', s.rate, v => String(+v.toFixed(2)), 'Attacks a second'],
+    ['Crit', s.crit, v => f(v) + '%', `Basic attacks crit for ${s.critBy}% damage`],
+    ['Flat armor pen', s.fpen, f, 'Ignores this much armor, before armor pen in %'],
+    ['Flat magic pen', s.fmpen, f, 'Ignores this much magic resist, before magic pen in %'],
+    ['Armor pen', s.pen, v => f(v) + '%', 'Ignores this share of the armor that is left'],
+    ['Magic pen', s.mpen, v => f(v) + '%', 'Ignores this share of the magic resist that is left'],
+    ['Life steal', s.steal, v => f(v) + '%', `Works on ${drains} only`],
+    ['Heal and shield', s.hsp, v => f(v) + '%', 'Makes yours this much bigger'],
+    ['Armor', s.armor, f, `${cut(s.armor)} physical damage`],
+    ['Magic resist', s.mr, f, `${cut(s.mr)} magic damage`],
+    ['Tenacity', s.ten, v => f(v) + '%', 'Stuns and slows are this much shorter'],
+    ['Haste', s.haste, f, 'Shorter cooldowns'],
+    ['Attack range', s.range, v => String(Math.round(v)), 'How far basic attacks reach'],
+    ['Move speed', s.ms, v => String(Math.round(v)), 'Right now, with everything that speeds you up or slows you']
+  ].filter(q => q[1] != null).map(([n, v, say, more]) => [n, say(v), more]); // a minion has only some of them
+}
+/* what comes back a second, at the right end of the health and mana bars, here and in the target frame */
+const aSec = v => v > 0 ? `+${+v.toFixed(1)}/s` : '';
+const sheetTip = () => ({ key: `Level ${me.level}`, name: me.def.name, text: me.def.role, rank: 1, rows: sheet().map(([n, v, more]) => ({ n, say: more ? `${v}. ${more}` : v })) });
+function mine() {
+  const box = $('mine');
+  const rows = sheet();
+  if (box.children.length !== rows.length) box.replaceChildren(...rows.map(([n]) => { const d = el('div'); d.append(el('span', '', n), el('b')); return d; }));
+  rows.forEach(([, v], i) => txt(box.children[i].lastChild, v));
+}
 /* an ability card is headed by the key it is on now. t.key is the start key, or a word like Passive */
 const keyOf = t => (/^[QWERDF]$/.test(t.key) ? Keys.name(t.key.toLowerCase()) : t.key === 'Trinket, key 4' ? `Trinket, ${Keys.name('4')}` : t.key);
 
@@ -2322,10 +2424,14 @@ let tipOn = null;
 function tip() {
   const box = $('tip');
   const hit = mode === 'play' && !rmb && !dragMini ? document.elementFromPoint(mouse.x, mouse.y) : null;
-  const b = hit && hit.closest('[data-a],[data-item]');
+  /* clicks go through your face and your stats to the street, so the page never says the cursor is on them */
+  const over = q => { const r = q.getBoundingClientRect(); return mouse.x >= r.left && mouse.x < r.right && mouse.y >= r.top && mouse.y < r.bottom; };
+  const own = hit && hit.id === 'view' && (over($('mug')) || over($('mine')));
+  const far = !own && hit && hit.id === 'view' ? target.tip(mouse.x, mouse.y) : null; // on the target frame
+  const b = own ? $('mug') : far ? far.e : hit && hit.closest('[data-a],[data-item]');
   tipOn = null;
   if (b && b.closest('#shop')) {
-    if (shopAt !== b.dataset.item) about(b.dataset.item);
+    if (!shopPin && !b.closest('#about') && shopAt !== b.dataset.item) about(b.dataset.item);
     box.hidden = true;
     box.dataset.k = '';
     return;
@@ -2336,22 +2442,29 @@ function tip() {
     return;
   }
 
-  const it = items()[b.dataset.item];
-  const t = it
+  const ik = far ? far.item : b.dataset.item;
+  const it = items()[ik];
+  const t = far && far.t ? far.t : it
     ? {
         key: 'Item',
         name: it.name,
         text: Moba.noteOf(it),
         rank: 1,
         rows: [],
-        foot: `Click at home to sell for ${sum(Math.round(it.cost * .7))} gold${Items.extrasOf(it).some(q => q.use) ? `. Press ${Keys.name(BAGKEYS[me.items.indexOf(b.dataset.item)])} to use it` : ''}`
+        foot: far ? '' : `Click at home to sell ${it.stack ? 'one ' : ''}for ${sum(Math.round(it.cost * .7))} gold${Items.extrasOf(it).some(q => q.use) ? `. Press ${Keys.name(BAGKEYS[me.items.indexOf(b.dataset.item)])} to use it` : ''}`
       }
-    : Tips.get(me, b.dataset.a, w.cool);
+    : b.id === 'mug'
+      ? sheetTip()
+      : Tips.get(me, b.dataset.a, w.cool);
   tipOn = t;
   const k = [
     t.id || t.name,
+    far && (far.item || t.text),
     t.rank,
     me.ad,
+    me.ap,
+    me.hsp,
+    b.id === 'mug' && t.rows.map(q => q.say).join(),
     me.max,
     me.haste,
     me.pts,
@@ -2372,7 +2485,7 @@ function tip() {
       i.style.backgroundImage = icon(t.id);
       head.append(i);
     } else if (it) {
-      head.append(itemPic(b.dataset.item));
+      head.append(itemPic(ik));
     }
     nm.append(
       el('b', '', t.name),
@@ -2395,17 +2508,18 @@ function tip() {
         if (q.u) dd.append(el('span', many ? 'mut' : '', q.u));
         const add = [
           q.ad && `${+(q.ad * 100).toFixed(1)}% of your damage`,
+          q.ap && `${+(q.ap * 100).toFixed(1)}% of your ability power`,
           q.plus && `${+(q.plus * 100).toFixed(1)}% of your bonus damage`,
           q.hp && `${+(q.hp * 100).toFixed(1)}% of your max health`,
           q.more
         ].filter(Boolean);
         if (add.length) dd.append(el('span', 'mut', ' + ' + add.join(' + ')));
-        if (t.rank && ((q.dmg && (q.ad || q.plus || q.hp)) || q.now)) {
+        if (t.rank && ((q.dmg && (q.ad || q.ap || q.plus || q.hp)) || q.now)) {
           dd.append(
             el(
               'em',
               '',
-              `${f(q.now ? q.now(me, t.rank - 1) : Math.round(Tips.value(me, q, t.rank) * (q.n === 'Shield' ? 1 : (w.num.rules.spell * me.def.spx) / 1e4)))}${q.n === 'Cooldown' ? ' s' : ''} now`
+              `${f(q.now ? q.now(me, t.rank - 1) : Math.round(Tips.value(me, q, t.rank) * (/^(Shield|Heals)/.test(q.n) ? 1 + me.hsp / 100 : (w.num.rules.spell * me.def.spx) / 1e4)))}${q.n === 'Cooldown' ? ' s' : ''} now`
             )
           );
         }
@@ -2413,7 +2527,7 @@ function tip() {
       dl.append(el('dt', 'mut', q.n), dd);
     }
 
-    const can = t.max && w.canRank(me, b.dataset.a);
+    const can = !far && t.max && w.canRank(me, b.dataset.a);
     const foot =
       t.foot ||
       (can
@@ -2441,7 +2555,22 @@ function tip() {
       Math.max(12, innerWidth - z.width - 12)
     ) + 'px';
   box.style.top = Math.max(8, y - z.height - 10) + 'px';
+  if (far) {
+    box.style.left = clamp(a.left, 12, Math.max(12, innerWidth - z.width - 12)) + 'px';
+    box.style.top = $('target').getBoundingClientRect().bottom + 10 + 'px';
+  }
 }
+
+/* the target frame, see target.js */
+const target = Target({
+  el, face, itemPic, icon, sheet, aSec,
+  txt: (e, t) => txt(e, t),
+  css: (e, k, v) => css(e, k, v),
+  look: id => wire && wire.send({ k: 'look', id }),
+  get w() { return w; },
+  get net() { return net; },
+  get view() { return view; }
+});
 
 panel = Panel({
   houses: setHouses,
@@ -2495,13 +2624,25 @@ panel = Panel({
 });
 
 /* ---------- playing together ---------- */
+/* an enemy's ult on the scoreboard, for Tarot's team: its picture, and the seconds left. left is from w.ults in engine.js */
+function ultOf(key, left) {
+  const d = (w.num.CHAMPS || CHAMPS)[key];
+  const b = el('span', 'ult ' + (left < 0 ? 'none' : left ? 'wait' : 'up'));
+  const pic = el('i');
+  pic.style.backgroundImage = icon((d.kit && d.kit.vKind === 2 && d.pics2 && d.pics2.r) || key + '.r');
+  b.append(pic, left < 0 ? 'Not learned' : left ? left + ' s' : 'Ready');
+  return b;
+}
+
 function scores(on) {
   const s = $('score');
   on = on && !!w;
   s.hidden = !on;
   $('d-score').classList.toggle('on', on);
   if (!on) return;
-  const rows = net ? net.score : [{ name: 'You', key: me.key, team: 0, level: me.level, ...me.score }];
+  const rows = net ? net.score : w.champs.filter(c => c === me || !c.dummy).map(c => ({ id: c.id, name: c.name, key: c.key, team: c.team, level: c.level, ...c.score }));
+  const ults = net ? net.ults : w.ults(me.team); // only when somebody on your team is Tarot
+  s.classList.toggle('ults', !!ults);
   const mine = net && room ? room.all.find(p => p.id === room.you) : null;
 
   const out = [];
@@ -2512,12 +2653,13 @@ function scores(on) {
     for (const t of ['', team ? 'Red team' : 'Blue team', 'Level', 'Kills', 'Deaths', 'Minions', 'Caught', 'Ping']) {
       h.append(el('span', '', t));
     }
+    if (ults) h.children[1].after(el('span', 'ult', team === me.team ? '' : 'Ult'));
     out.push(h);
 
     for (const p of l) {
       const r = el(
         'div',
-        'sc' + (!net || (mine && p.name === mine.name && p.key === me.key && team === me.team) ? ' me' : '')
+        'sc' + ((net ? mine && p.name === mine.name && p.key === me.key && team === me.team : p.id === me.id) ? ' me' : '')
       );
       r.append(
         face(p.key),
@@ -2529,6 +2671,7 @@ function scores(on) {
       for (const v of [p.minions, `${p.caught} of ${p.caught + p.missed}`, p.ping != null ? p.ping + ' ms' : '']) {
         r.append(el('span', '', v));
       }
+      if (ults) r.children[1].after(ults[p.id] != null ? ultOf(p.key, ults[p.id]) : el('span', 'ult'));
       out.push(r);
     }
   }
@@ -2596,10 +2739,10 @@ function dial(code, kind) {
             if (same) return bar();
             say(
               room && room.arena
-                ? `Testing arena. The shop works anywhere, press ${Keys.name('p')}`
-                : room && room.duel
+                ? Items.SHELVES.length ? `Testing arena. The shop works anywhere, press ${Keys.name('p')}` : room && room.duel
                   ? `Press ${Keys.name('tab')} to pick another opponent`
-                  : shopHint()
+                  : 'Testing arena. ' + shopHint()
+                : shopHint()
             );
             play();
           }
@@ -3108,7 +3251,7 @@ function skills() {
 
   const read = (b, a) => {
     for (const q of row.children) q.classList.toggle('on', q === b);
-    h.replaceChildren(words(a)[0], el('span', '', a === 'passive' ? 'Passive' : waits(a) + ' s'));
+    h.replaceChildren(words(a)[0], el('span', '', a === 'passive' ? 'Passive' : waits(a) + ' s' + (c.cost[a][0] ? `, ${c.cost[a][0]} mana` : '')));
     say.textContent = words(a)[1];
   };
 
@@ -3268,8 +3411,8 @@ function build() {
     b.disabled = fixed;
   }
   Splash.set(o.champ, fixed);
-  colors(fixed);
   skills();
+  colors(fixed);
   spells(fixed);
 
   const list = room ? [['city', 'City']] : mapList();
@@ -3368,6 +3511,7 @@ function build() {
   $('hpbars').replaceChildren(
     ...Object.entries(HpBars.LOOKS).map(([k, l]) => {
       const b = el('button', HpBars.lookOf(o.bars) === l ? 'on' : '', l.name);
+      b.type = 'button';
       b.onclick = () => {
         o.bars = k;
         save();
@@ -3704,7 +3848,7 @@ function bars(u, x, y) {
   const mag = full && u.key === 'crow' && !u.dead && !(u.crL > 0) /* then fx/crow-r.js counts */ ? u.crP > 0 && !Crow.six(u) ? { n: u.crP, of: Math.round(u.def.kit.qPMag), load: 0 } /* the pistol of her second Q */ : { n: u.crN ?? Crow.size(u), of: Crow.size(u), load: u.crT > 0 ? clamp(1 - u.crT / u.def.kit.pLoad, .01, 1) : 0 } : null;
   const named = net || u.bot;
 
-  hp(u, x, y, z, 110, 10, tone, 1, { level: u.level, exec, ex: glow, cast, done, atk, pips, mag, named, full });
+  hp(u, x, y, z, 110, 10, tone, 1, { level: u.level, exec, ex: glow, cast, done, atk, pips, mag, mana: u.manaMax > 0 ? clamp(u.mana / u.manaMax, 0, 1) : null, named, full });
 }
 
 /* ---------- marks on the street, under everyone's feet ---------- */
@@ -3764,6 +3908,42 @@ function feet(u, x, y, t) {
       /* Clobber's W makes his body glow instead, in fx/clobber.js */
       pen.circ(x, y, r + 24, 36);
       pen.st(C.yel, 5);
+    }
+  }
+
+  /* what their items reach, and the ally they take damage for */
+  if (u.kind === 'champ' && !u.dead) {
+    if (u.blz > 0) {
+      pen.circ(x, y, u.blz, 60);
+      pen.st('#ff9a3c', 2, [10, 8]);
+    }
+    if (u.nmb > 0) {
+      pen.circ(x, y, u.nmb, 70);
+      pen.st('#9fd4ff', 2, [10, 8]);
+    }
+    if (u.ward) {
+      pen.circ(x, y, r + 30, 6, 0, t * .6, t * .6 + 6.283);
+      pen.st('#c79bff', 4);
+    }
+    if (u.statue > 0) {
+      pen.circ(x, y, r + 26, 36);
+      pen.fill('#ffc72c', .35);
+      pen.st('#ffc72c', 6);
+    }
+    if (u.rise > 0) {
+      const of = Math.max(u.rise, (u.eff && u.eff.rebirth && u.eff.rebirth.dur) || 4);
+      pen.circ(x, y, 120, 60);
+      pen.fill('#ffc72c', .18);
+      pen.circ(x, y, 120, 60, 0, 1.57, 1.57 + 6.283 * (1 - u.rise / of));
+      pen.st('#ffc72c', 7);
+    }
+    if (u.poison) {
+      pen.circ(x, y, r + 24, 24);
+      pen.st('#6fbf3a', 3, [6, 6]);
+    }
+    const pal = u.bondTo && u.team === 0 && w.champs.find(q => q.id === u.bondTo);
+    if (pal && !pal.dead) {
+      pen.line(x, y, pal.x, pal.y, C.yel, 3);
     }
   }
 
@@ -3989,7 +4169,7 @@ function draw(dt) {
 
   // the champions page asks for reach rings
   if ((o.range && !me.dead) || aim) {
-    pen.circ(mx, my, me.range + (w.hook(me).more ? w.hook(me).more(me) : 0) + me.r, 60);
+    pen.circ(mx, my, me.range + w.longer(me) + (w.hook(me).more ? w.hook(me).more(me) : 0) + me.r, 60);
     pen.st(hue(aim ? 'red' : 'mut'), aim ? 3 : 1.5, aim ? null : [4, 4]);
   }
   if (tipOn && tipOn.reach && !me.dead) {
@@ -4192,15 +4372,6 @@ function draw(dt) {
 
   for (const f of fx) {
     if (f.k === 'num') continue;
-    if (f.k === 'booth') {
-      if (f.t < f.life && !f.u.dead) {
-        pen.alpha = 1;
-        pen.circ(f.u.x, f.u.y, f.r);
-        pen.fill(hue(f.c), .3);
-        pen.st(hue(f.c), 6);
-      }
-      continue;
-    }
     pen.alpha = clamp(1 - f.t * 2.4, 0, 1);
     if (f.k === 'ring') {
       pen.circ(f.x, f.y, f.r * (.4 + f.t * 2));
@@ -4575,9 +4746,10 @@ function hud(dt) {
         ? ' up'
         : re || q.on || (k === 'f' && me.buffs.rush)
           ? ' act'
-          : rank && cd <= 0 && !(gp > 0) && !(spell && w.need(me, k))
+          : rank && cd <= 0 && !(gp > 0) && !(spell && (w.need(me, k) || w.short(me, k)))
             ? ' rdy'
             : '') +
+      (spell && rank && w.short(me, k) ? ' low' : '') +
       (can ? (k === next ? ' up next' : ' can') : '') +
       (can && !(cd > 0) && !re && !q.t ? ' plus' : '') +
       ((rank && (gp > 0 || (cd > 0 && !re))) || greyN < 4 ? ' cd' : '');
@@ -4603,9 +4775,16 @@ function hud(dt) {
       b.n0 = rank;
       b.children[3].style.setProperty('--n', rank);
     }
+    if (spell) {
+      const c = rank ? w.cost(me, k) : 0;
+      txt(b.children[4], c ? c + '' : '');
+      const poor = !!rank && w.short(me, k);
+      if (b.children[4].classList.contains('poor') !== poor) b.children[4].classList.toggle('poor', poor);
+    }
   }
 
   bagLive();
+  target.draw(dt);
   tags();
   if ($('row').dataset.k !== barKey()) bar();
 
@@ -4614,13 +4793,18 @@ function hud(dt) {
   css($('sh'), 'left', ((me.hp / tot) * 100).toFixed(1) + '%');
   css($('sh'), 'width', ((me.shield / tot) * 100).toFixed(1) + '%');
   txt($('hpn'), me.dead ? `Back in ${Math.ceil(me.respawn)}` : `${Math.ceil(me.hp)} / ${me.max}`);
+  css($('mp'), 'width', ((me.mana / Math.max(1, me.manaMax)) * 100).toFixed(1) + '%');
+  txt($('mpn'), me.manaMax ? `${Math.floor(me.mana)} / ${me.manaMax}` : '');
+  txt($('hpb'), me.dead ? '' : aSec(w.heals(me)));
+  txt($('mpb'), me.dead || !me.manaMax ? '' : aSec(w.manaBack(me)));
   css($('xp'), 'width', me.level >= 18 ? '100%' : ((me.xp / xpFor(me.level)) * 100).toFixed(1) + '%');
   txt($('lv'), me.level + '');
+  mine();
   $('mug').classList.toggle('dead', !!me.dead);
   txt($('back'), me.dead ? Math.ceil(me.respawn) + '' : '');
   txt(
     $('info'),
-    [me.pts && `${me.pts} to spend`, w.note(me), `damage ${me.ad}`]
+    [me.pts && `${me.pts} to spend`, w.note(me)]
       .filter(Boolean)
       .join(', ')
       .replace(/^./, q => q.toUpperCase())

@@ -29,6 +29,7 @@ function Match(go, settings, send) {
     off: { x: 0, y: 0 },
     stats: { fix: 0, fixes: 0, snaps: 0, delay: 0 },
     score: [],
+    ults: null, // enemy ult cooldowns by id, only sent to a team with a Tarot (w.ults in engine.js)
     rate: go.paused ? 0 : go.rate || 1,
     speed: go.rate || 1,
     paused: !!go.paused,
@@ -149,6 +150,7 @@ function Match(go, settings, send) {
       y: me.y,
       atk: me.atk,
       cd: { ...me.cd },
+      mana: me.mana,
       lk: me.lk ? me.lk.id : 0,
       ext: me.ext || 0,
       halt: me.halt || 0
@@ -235,6 +237,7 @@ function Match(go, settings, send) {
       items = m.it;
       if (M.me) {
         M.me.items = items.slice();
+        M.me.packs = m.pk || {};
         w.refresh(M.me);
         M.bag = true;
       }
@@ -327,6 +330,10 @@ function Match(go, settings, send) {
       late.push({ e: o, at: theirs ? m.n : 0 });
     }
 
+    if (m.tg) M.tg = m.tg; // whoever you clicked, for the target frame
+
+    if ('ul' in m) M.ults = m.ul;
+
     if (m.st) {
       Object.assign(w.opt, m.st.opt);
       w.bare[0] = !!m.st.bare;
@@ -384,18 +391,17 @@ function Match(go, settings, send) {
   function dress(u, a, all) {
     u.hp = a[c.hp];
     u.max = a[c.max];
+    u.manaMax = a[c.manaMax];
+    if (u.pid !== 'me') u.mana = a[c.mana]; // your own is spent at once by your page, see fixMe
     u.level = a[c.level];
     u.shield = a[c.shield];
     u.as = a[c.as];
-    u.purse = a[c.purse];
     u.burn = a[c.burn] ? { left: 1, hot: a[c.blaze] ? 1 : 0 } : null;
     u.ign = a[c.ign] ? { left: 1 } : null;
 
     const was = u.dead;
     u.dead = !!a[c.dead];
     if (was && !u.dead) u.hit = 9;
-    u.fore = a[c.fo] > 0 ? { left: 1 } : null;
-    u.judged = a[c.jud] > 0 ? { left: 1, good: a[c.jud] === 1 } : null;
     for (const k of ['ember', 'flow', 'baron']) {
       if (a[c[k]] > 0) {
         u.buffs[k] = a[c[k]];
@@ -436,12 +442,18 @@ function Match(go, settings, send) {
     u.snE = a[c.snE] ? { by: a[c.snE], t: a[c.snEt] } : null;
     u.rT = a[c.clb] > 0 ? 1 : 0;
     u.rTeam = a[c.clb] - 1;
-    u.chroma = a[c.chr] || 0;
     if (u.pid !== 'me') u.ikQ = a[c.ikQ] || 0;
 
     u.crC = a[c.crC] || 0;
 
     if (!all) return;
+    /* the tarot champion's cards. Your own page keeps its own, see fixMe */
+    if (u.pid !== 'me') {
+      u.taQ = a[c.taQ] || 0;
+      u.taR = a[c.taR] || 0;
+      u.taN = a[c.taN] || 0;
+    }
+    u.chroma = a[c.chr] || 0;
     if (u.key === 'crow') for (const k of ['crN', 'crT', 'crL', 'crE', 'crR', 'crP', 'crPT']) u[k] = a[c[k]] || 0; // her gun: her own page keeps it, this puts it right
     for (const k of ['rush', 'zip', 'aura']) {
       if (a[c[k]] > 0) {
@@ -461,6 +473,19 @@ function Match(go, settings, send) {
     u.st = a[c.st];
     u.stT = a[c.stT];
     u.force = a[c.force];
+    u.blz = a[c.blz] || 0;
+    u.nmb = a[c.nmb] || 0;
+    u.bondTo = a[c.bd] || 0;
+    u.statue = a[c.sta] || 0;
+    u.longT = a[c.lng] || 0;
+    u.insT = a[c.ins] || 0;
+    u.insBy = a[c.insBy] || 0;
+    /* down with Rebirth: your own page drops what it was doing, like when you die */
+    if (a[c.rse] > 0 && !(u.rise > 0) && u.pid === 'me') Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, z: 0 });
+    u.rise = a[c.rse] || 0;
+    u.ward = a[c.wrd] || 0;
+    u.hidT = a[c.hdn] || 0;
+    u.poison = a[c.psn] ? { by: 0, left: 1 } : null;
   }
 
   function other(u, a) {
@@ -518,6 +543,8 @@ function Match(go, settings, send) {
       ad: mine[p.ad],
       ms: mine[p.ms],
       armor: mine[p.armor],
+      ap: mine[p.ap],
+      mr: mine[p.mr],
       streak: mine[p.streak],
       respawn: mine[p.respawn],
       free: !!mine[p.free],
@@ -533,7 +560,6 @@ function Match(go, settings, send) {
     u.rank.w = mine[p.rw];
     u.rank.e = mine[p.re];
     u.rank.r = mine[p.rr];
-    u.steal = 0;
 
     const was = u.dead;
     let at = at0 == null ? null : at0 + (T - ackT);
@@ -544,25 +570,32 @@ function Match(go, settings, send) {
     if (at != null) M.lag = M.lag == null ? n - at : M.lag + (n - at - M.lag) * .1;
 
     const quiet = at == null || (at >= touch && ack >= touchS);
-    u.rhN = mine[p.rhN] || 0;
-    u.rhT = 9;
-    u.echoT = mine[p.echoT] || 0;
     if (quiet) {
       u.qbuf = mine[p.qbuf];
       if (mine[p.zipBy] > 0) u.zipBy = mine[p.zipBy];
-      if (mine[p.sugar] > 0) {
-        u.buffs.sugar = mine[p.sugar];
-      } else {
-        delete u.buffs.sugar;
-      }
+      for (const k of ['potH', 'potHn', 'potM', 'potMn']) u[k] = mine[p[k]] || 0;
       u.icd = {};
       for (let i = 0; i < 6; i++) {
         if (mine[p['ic' + i]] > 0 && u.items[i]) u.icd[u.items[i]] = mine[p['ic' + i]];
       }
     }
+    u.tally = {};
+    for (let i = 0; i < 6; i++) {
+      const v = mine[p['is' + i]];
+      if (v > 0 && u.items[i]) u.tally[u.items[i]] = { n: v % 1000, on: v >= 1000 };
+    }
     const age = at == null ? 0 : Math.max(0, n - at);
     const h = at != null && hist.get(at);
     dress(u, a, quiet);
+    /* the card in her hand and her R run on this page. The server's word counts once it has been another one for a while: right after a key
+       it may not have heard of it yet */
+    if (u.key === 'tarot') {
+      const q = a[c.taQ] || 0;
+      const r = a[c.taR] || 0;
+      const off = u.taQ > 0 !== q > 0 || u.taR > 0 !== r > 0 || (u.taN || 0) !== (a[c.taN] || 0);
+      u.taOff = off && quiet ? (u.taOff || 0) + 1 : 0;
+      if (u.taOff > 12) Object.assign(u, { taQ: q > 0 ? q + age * TICK : 0, taR: r > 0 ? Math.max(TICK, r - age * TICK) : 0, taN: a[c.taN] || 0, taOff: 0 });
+    }
     u.range = w.reach(u);
     /* homeguard, moved up to the present. Full on the server means it still waits in the fountain: this page may have walked out already */
     const hg = a[c.hg] || 0;
@@ -576,12 +609,13 @@ function Match(go, settings, send) {
 
     if (u.dead || was !== u.dead || !h) {
       if (u.dead && !was) {
-        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, rest: 0, halt: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, lk: null, ext: 0, lkG: 0 });
+        Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, stun: 0, root: 0, slow: 0, up: 0, rest: 0, halt: 0, z: 0, qT: 0, qG: 0, st: 0, stT: 0, taQ: 0, taR: 0, taN: 0, lk: null, ext: 0, lkG: 0 });
       }
       u.x = u.px = sx;
       u.y = u.py = sy;
       M.off.x = M.off.y = 0;
       for (const k of 'qwerdft') u.cd[k] = mine[p['cd' + k]];
+      u.mana = a[c.mana];
       hist.clear();
       if (was && !u.dead) {
         u.order = null;
@@ -701,8 +735,8 @@ function Match(go, settings, send) {
       for (let i = at; i <= n; i++) {
         const o = hist.get(i);
         if (o) {
-          if (k === 'atk') {
-            o.atk = Math.max(0, o.atk + e);
+          if (k === 'atk' || k === 'mana') {
+            o[k] = Math.max(0, o[k] + e);
           } else {
             o.cd[k] = Math.max(0, o.cd[k] + e);
           }
@@ -712,6 +746,9 @@ function Match(go, settings, send) {
 
     even('atk', a[c.atk], h.atk, e => {
       u.atk = Math.max(0, u.atk + e);
+    });
+    even('mana', a[c.mana], h.mana, e => {
+      u.mana = Math.min(u.manaMax, Math.max(0, u.mana + e));
     });
     for (const k of 'qwerdft') {
       even(k, mine[p['cd' + k]], h.cd[k], e => {

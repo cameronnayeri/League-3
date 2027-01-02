@@ -9,7 +9,7 @@ const ALL = { has: () => true, add() {} };
 (root.JerryParts ||= {}).r = {
   card: ['Oil twister', 'Send a slow twister of oil in a line, through everyone and over walls. It slows enemies inside it. Halfway it catches fire: it no longer slows, but burns everyone inside it. Fire, or a basic attack on an enemy inside it, lights it early, and it then burns the rest of the way.'],
   cd: [110, 95, 80],
-  dmg: { r3: ['Fire, each half second', [55, 85, 115], { ad: .25 }] },
+  dmg: { r3: ['Fire, each half second', [55, 85, 115], { ap: .25 }] },
   kit: {
     rFar: ['R range', 1400, ' units'], rFast: ['R speed', 300, '', [50, 1200, 10]], rWide: ['R twister size', 170, ' units'], rLit: ['R lights itself after', 50, '% of the way', [0, 100, 5]], rDrag: ['R oil slow', 40, '%'],
     rWind: ['R wind up', .25, ' s', [0, 1, .05]], rTick: ['R burns every', .5, ' s', [.1, 2, .05]], rRest2: ['R stands still after', .1, ' s', [0, 1, .05]]
@@ -26,7 +26,7 @@ const ALL = { has: () => true, add() {} };
       show(u, 'jerryrlit', { v: 'none', x: s.x, y: s.y, r: s.w });
       if (left <= 1) return;
       beam(u, 'jerryrfire', [s.dx, s.dy], { x: s.x, y: s.y, ox: s.ox, oy: s.oy, v: s.v, w: s.w, len: left, lit: 1, seen: ALL, step(f) {
-        hits(u, f.x, f.y, f.w, t => { if ((next.get(t) || 0) > w.t) return; next.set(t, w.t + k(u).rTick - .001); oil.hurts(u, t, dm(u, 'r3'), 'r', { nocrit: 1 }); });
+        hits(u, f.x, f.y, f.w, t => { if ((next.get(t) || 0) > w.t) return; next.set(t, w.t + k(u).rTick - .001); oil.hurts(u, t, dm(u, 'r3'), 'r'); });
       } });
     };
     return {
