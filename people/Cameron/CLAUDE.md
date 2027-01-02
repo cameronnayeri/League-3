@@ -419,6 +419,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-02: The white view box on the small map is a plain rectangle, as in League. Top and bottom are what the screen really shows, the width is the one at the middle of the screen
 - 2027-01-02: Jerry's E has its real look: torn sheets of oil when he pushes off, a wake that is highest at the back, a trail of torn oil, fire that runs along it as a wedge and burns dragged out flat, then low grey smoke with a few sparks. Drawn by `drawn/jerrye.js` after the clips Cameron picked, played by `fx/jerry-e.js`
 - 2027-01-02: Jerry loads about 400 MB less: the drawings of his old kit wait until somebody has it. His new abilities are in the effects library, also all four in one go
 - 2027-01-02: Jerry's R has its real look: a dark oil twister is pulled up out of a puddle, fire catches at its foot and climbs it, and at the end the spiral breaks into loose arcs. Drawn by `drawn/jerryr.js` after the clips Cameron picked, played by `fx/jerry-r.js`

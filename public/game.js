@@ -4339,17 +4339,18 @@ function minimap() {
     }
   }
 
+  /* what the screen shows, as a plain rectangle like League's. The camera is tilted, so it really sees more at the
+     top than at the bottom: top and bottom are exact, the width is the one at the middle of the screen */
+  const at = (sx, sy) => {
+    const q = G(sx, sy);
+    return T(q.x, q.y);
+  };
+  const left = at(0, VH / 2)[0];
+  const right = at(VW, VH / 2)[0];
+  const top = at(VW / 2, 0)[1];
+  const low = at(VW / 2, VH)[1];
   mg.beginPath();
-  [[0, 0], [VW, 0], [VW, VH], [0, VH]].forEach((v, i) => {
-    const q = G(v[0], v[1]);
-    const [x, y] = T(q.x, q.y);
-    if (i) {
-      mg.lineTo(x, y);
-    } else {
-      mg.moveTo(x, y);
-    }
-  });
-  mg.closePath();
+  mg.rect(left, top, right - left, low - top);
   mg.strokeStyle = C.fg;
   mg.lineWidth = 2;
   mg.stroke();
