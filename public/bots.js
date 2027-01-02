@@ -47,7 +47,7 @@ const Brain = X => {
     if (!q) return 0;
     const [, v, o = {}] = q, K = u.def.kit, r = clamp(u.rank[id[0]] || 1, 1, 5);
     if (!Array.isArray(v)) return o.kit ? (K[o.kit + 'Dmg'] || 0) + (K[o.kit + 'Up'] || 0) * (r - 1) : v && v.kit ? (K[v.kit + 'Dmg'] || 0) + (K[v.kit + 'Up'] || 0) * (r - 1) : 0;
-    return v[Math.min(r, v.length) - 1] + (o.ad || 0) * u.ad + (o.plus || 0) * (u.ad - u.def.ad) + (o.pct || 0) * u.max;
+    return v[Math.min(r, v.length) - 1] + (o.ad || 0) * u.ad + (o.ap || 0) * (u.ap || 0) + (o.plus || 0) * (u.ad - u.def.ad) + (o.pct || 0) * u.max;
   };
   const hits = (u, k) => PLAY[u.key] && PLAY[u.key].hurts && PLAY[u.key].hurts[k] ? PLAY[u.key].hurts[k](u, id => number(u, id)) : number(u, k);
   const up = (u, k, soon = .5) => u.rank[k] > 0 && (u.cd[k] <= soon || w.again(u, k) > 0);
@@ -290,7 +290,9 @@ const Brain = X => {
   }
 
   /* ---------- pressing keys ---------- */
-  const ready = (u, k) => u.rank[k] > 0 && (w.again(u, k) > 0 ? !(w.gap(u, k) > 0) : !(u.cd[k] > 0)) && !w.need(u, k) && !(w.short && w.short(u, k)) && !(hook(u).tied && hook(u).tied(u, k));
+  /* not enough mana, or not enough for R after it while R is ready */
+  const thrift = (u, k) => w.short(u, k) || (k !== 'r' && !(w.again(u, k) > 0) && w.cost(u, k) > 0 && u.rank.r > 0 && !(u.cd.r > 0) && !w.need(u, 'r') && u.mana - w.cost(u, k) < w.cost(u, 'r'));
+  const ready = (u, k) => u.rank[k] > 0 && (w.again(u, k) > 0 ? !(w.gap(u, k) > 0) : !(u.cd[k] > 0)) && !w.need(u, k) && !thrift(u, k) && !(hook(u).tied && hook(u).tied(u, k));
   function hands(B) {
     const { u, S } = B;
     const wobble = (p, by = 1) => { if (!S.aim) return p; const a = (Math.random() + Math.random() - 1) * 1.6 * S.aim * by, x = p.x - u.x, y = p.y - u.y, c = Math.cos(a), s = Math.sin(a); return { ...p, x: u.x + x * c - y * s, y: u.y + x * s + y * c }; };
@@ -492,7 +494,7 @@ const Brain = X => {
     for (const k of ['r', ...Object.keys(ai).filter(q => q !== 'r')]) {
       if (!ai[k]) continue;
       const [how, range, v = 0, wait = 0, p = .8, when, foe = 0] = ai[k];
-      if (!(u.rank[k] > 0) || u.cd[k] > 0 || w.again(u, k) > 0 || w.need(u, k) || (w.short && w.short(u, k)) || (hold && hold(u, k, t))) continue;
+      if (!(u.rank[k] > 0) || u.cd[k] > 0 || w.again(u, k) > 0 || w.need(u, k) || thrift(u, k) || (hold && hold(u, k, t))) continue;
       if (!all && (k === 'r' || (how !== 'lead' && how !== 'ally'))) continue; // from afar only what can be thrown
       const far = typeof range === 'string' ? u.def.kit[range] : range, chance = p * S.press;
       if (how === 'ally') {
@@ -693,18 +695,83 @@ const Brain = X => {
     return true;
   }
 
-  /* the next thing on the shopping list. planN is how far down they are, since an upgrade does not fill another slot */
-  const wants = u => CAST.LIST[u.key].plan && CAST.LIST[u.key].plan[(u.planN = u.planN || 0)];
+  /* ---------- what bots buy: plan in champs.js ---------- */
+  /* the other team deals mostly magic damage, going by who is in it */
+  const partsOf = i => [].concat(i.from || []), PARTS = new Set(Object.values(ITEMS).flatMap(partsOf));
+  const facesMagic = u => {
+    const them = w.champs.filter(q => q.team !== u.team && !q.dummy);
+    return them.filter(q => q.def.magic).length * 2 > them.length;
+  };
+  /* the first item of the plan they do not have yet. Of a pair, either one counts as having it */
+  const wants = u => {
+    const next = (CAST.LIST[u.key].plan || []).find(i => ![].concat(i).some(k => u.items.includes(k)));
+    return Array.isArray(next) ? next[facesMagic(u) ? 1 : 0] : next;
+  };
+  /* what they started with and potions, which make room for something better */
+  const spare = u => u.items.findIndex(k => !PARTS.has(k) && (ITEMS[k].stack || ITEMS[k].tier === 1));
+  /* the item itself if the gold is enough, or else the biggest part of it that is missing. has: parts that are already put to use */
+  const nextBuy = (u, k, has = u.items.slice()) => {
+    const q = w.deal(u, k);
+    if (u.gold >= q.cost && (!q.why || (u.items.length >= 6 && !q.own && !q.pair && spare(u) >= 0))) return k;
+    for (const p of partsOf(ITEMS[k])) {
+      const n = has.indexOf(p);
+      if (n >= 0) {
+        has.splice(n, 1);
+        continue;
+      }
+      const got = nextBuy(u, p, has);
+      if (got) return got;
+    }
+    return null;
+  };
   function shop(u) {
-    for (let i; (i = wants(u)); u.planN++) {
-      if (!ITEMS[i]) continue;
-      const q = w.deal(u, i);
-      if (q.why) continue;
-      if (u.gold < q.cost) break;
-      take(u, i, q);
+    const get = k => {
+      if (w.deal(u, k).why && spare(u) >= 0) obey(u, { k: 'sell', slot: spare(u) });
+      const q = w.deal(u, k);
+      if (q.why || u.gold < q.cost) return false;
+      take(u, k, q);
+      return true;
+    };
+    const first = wants(u);
+    if (!first) return;
+    /* the start of a match: one of the three items to start with */
+    const magic = u.def.magic;
+    if (!u.items.length && u.level < 3 && u.gold < ITEMS[first].cost / 2) get(magic ? 'aphpreg' : 'adhpls');
+    for (let goal, k; (goal = wants(u)) && (k = nextBuy(u, goal)); ) if (!get(k)) break;
+    /* what is left goes into potions, until they have something better than parts */
+    if (!u.items.some(k => ITEMS[k].tier > 1) && u.items.length < 5) {
+      for (const k of ['hppot', magic ? 'manapot' : 'hppot']) if (w.count(u, k) < (magic ? 1 : 2) && u.gold >= ITEMS[k].cost) get(k);
     }
   }
-  const price = u => { const i = wants(u); return i && ITEMS[i] ? w.deal(u, i).cost : 1e9; };
+  /* the gold worth going home for: enough for a good piece of the next item, or for the rest of it */
+  const price = u => { const k = wants(u); return k && nextBuy(u, k) ? Math.max(600, Math.min(1200, w.deal(u, k).cost)) : 1e9; };
+  /* when a bot uses an active or a potion. t: the closest enemy champion they see, d: how far, hp: their share of health. True means now, a spot means there */
+  const PRESS = {
+    sip: (u, x, t, d, hp) => hp < .65 && !(u.potH > 0) && !u.atPad,
+    gulp: u => u.mana < u.manaMax * .5 && !(u.potM > 0) && !u.atPad,
+    whirl: (u, x, t, d, hp) => d < x.reach && hp < .85,
+    venom: (u, x, t, d) => d < u.range + 250,
+    blight: (u, x, t, d) => d < 650,
+    sprint: (u, x, t, d, hp) => d < 900 && (hp < .3 || (d > u.range + 100 && t.hp < t.max * .5)),
+    longshot: (u, x, t, d) => d < u.range + x.more + t.r,
+    statue: (u, x, t, d, hp) => hp < .25 && d < 700 && u.hurtT < 1 && !u.leap,
+    unshackle: (u, x, t, d) => d < 1000 && (u.stun > .4 || !!u.charm),
+    gust: (u, x, t, d) => d < 900,
+    font: (u, x) => w.champs.filter(q => q.team === u.team && !q.dead && q.hp < q.max * .5 && q.hurtT < 3 && dist(q, u) < x.reach).sort((a, b) => a.hp / a.max - b.hp / b.max)[0]
+  };
+  w.presses = Object.keys(PRESS);
+  function gear(u, t) {
+    if (u.recall > 0 || u.port) return;
+    for (let n = 0; n < u.items.length; n++) {
+      const i = ITEMS[u.items[n]];
+      const x = Object.keys(PRESS).find(q => i[q]);
+      if (!x || u.icd[u.items[n]] > 0 || (!t && x !== 'sip' && x !== 'gulp' && x !== 'font')) continue;
+      const at = PRESS[x](u, i[x], t, t ? dist(u, t) : Infinity, u.hp / u.max);
+      if (at) return obey(u, { k: 'use', slot: n, x: at.x ?? u.x, y: at.y ?? u.y });
+    }
+  }
+  /* too little mana for any of their basic abilities: home for more */
+  const dry = u => u.mana < u.manaMax * .5 && 'qwe'.split('').every(k => !u.rank[k] || !w.cost(u, k) || w.short(u, k));
   function learn(u) {
     const f = (PLAY[u.key] && PLAY[u.key].first) || 'qwe';
     while (u.pts > 0) {
@@ -760,6 +827,7 @@ const Brain = X => {
     if (lampFor(u)) return;
     if (u.pts > 0) learn(u);
     if (u.home) shop(u);
+    if (u.items.length) gear(u, w.champs.filter(c => foes(u, c) && !(c.inv > 0) && w.sees(u.team, c) && dist(u, c) < 1700).sort((a, b) => dist(u, a) - dist(u, b))[0]);
     /* a swing that can still be aimed follows them */
     if (u.swing && (u.dash || u.cast) && A.t && S.lead > .5 && !A.t.dead && w.sees(u.team, A.t)) obey(u, { k: 'aim', x: A.t.x, y: A.t.y });
     if (busy(u) || u.stun > 0 || u.up > 0 || u.charm || u.wind || u.port) return;
@@ -767,7 +835,7 @@ const Brain = X => {
     u.lane = P.lane.get(u) ?? u.lane;
     /* healing at home, unless somebody is there */
     const siege = u.atPad && w.champs.some(c => foes(u, c) && dist(c, u) < 1000 && w.sees(u.team, c));
-    if (u.atPad && hp < .9 && !w.map.arena && !siege) { A.why = 'base'; A.run = A.home = false; A.go = false; return; }
+    if (u.atPad && (hp < .9 || u.mana < u.manaMax * .9) && !w.map.arena && !siege) { A.why = 'base'; A.run = A.home = false; A.go = false; return; }
     const B = scan(u, A, S);
     hands(B);
     choose(B);
@@ -857,7 +925,8 @@ const Brain = X => {
 
     /* shopping: enough for the next thing, and the wave is not wasted */
     A.why = 'home';
-    if (!t && !u.home && u.hurtT > 4 && !A.camp && u.gold >= Math.max(1000, price(u)) && (B.wave.length < 2 || u.gold > price(u) + 900)) { obey(u, { k: 'recall' }); return; }
+    if (!t && !u.home && u.hurtT > 4 && !A.camp && !w.map.arena && dry(u)) { A.why = 'mana'; obey(u, { k: 'recall' }); return; }
+    if (!t && !u.home && u.hurtT > 4 && !A.camp && u.gold >= price(u) && (B.wave.length < 2 || u.gold > price(u) + 900)) { obey(u, { k: 'recall' }); return; }
     if (!t && !u.home && u.hurtT > 4 && hp < .3 && !B.wave.length && S.team) { obey(u, { k: 'recall' }); return; }
 
     /* a wave was here and is gone, and ours walks on */
@@ -876,7 +945,7 @@ const Brain = X => {
     if (!u.ikQ && u.order && u.order.k === 'attack' && u.order.t.kind === 'minion' && u.atk > .25 && gapOf(u, u.order.t) < u.range && !S.team) return;
     hover(B, shy);
   }
-  return { think };
+  return { presses: Object.keys(PRESS), think };
 };
 root.Bots = { Brain, SKILL, LEVELS, spellsFor };
 if (typeof module !== 'undefined') module.exports = root.Bots;

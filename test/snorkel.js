@@ -341,5 +341,5 @@ const foe = (t, x, y) => {
   ok('she starts with it', M.World(MAPS.city).num.CHAMPS.snorkel.kit.vKind === 2);
   t.w.set('CHAMPS.snorkel.kit.vKind', 1);
   const w1 = T.get(t.u, 'w', cool);
-  ok('and the first one is as it was', T.get(t.u, 'passive', cool).name === 'Goggles' && w1.name === 'No running!' && w1.rows.map(r => r.n).join() === 'Reaches,Slow at rank 1,Slow each rank after,Slow lasts,Cooldown' && w1.reach === 450, w1.rows.map(r => r.n).join());
+  ok('and the first one is as it was', T.get(t.u, 'passive', cool).name === 'Goggles' && w1.name === 'No running!' && w1.rows.map(r => r.n).join() === 'Reaches,Slow at rank 1,Slow each rank after,Slow lasts,Mana cost,Cooldown' && w1.reach === 450, w1.rows.map(r => r.n).join());
 }

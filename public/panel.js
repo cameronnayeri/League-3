@@ -369,7 +369,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       ),
       sws(
         sw(
-          'No cooldowns',
+          'No cooldowns or mana costs',
           () => m().free,
           v => pt('free', { v })
         ),

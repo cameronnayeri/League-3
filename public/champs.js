@@ -2,17 +2,25 @@
 /* The cast. Every champion in this file is one block: who they are, their numbers, and what the keys do.
    The engine turns a block into a playable champion, the ability cards, the sliders and the bot.
 
-     stats   health, damage and so on. G on the end means added per level
+     stats   health, damage and so on. G on the end means added per level. mr is magic resist, keep it under armor
+     magic   1: all their abilities deal magic damage, which magic resist stops and not armor. Basic attacks stay physical
+     steals  { q: 100 }: life steal works on Q, at this % of it. The hit has to name it too: damage(u, t, n, { spell: 1, steal: 'q' }).
+             The card says so by itself. Every other ability gets nothing from life steal
      cd      seconds, by rank
-     dmg     q: ['Name on the card', [by rank], { ad: share of your damage, plus: share of your bonus damage, pct: share of max health }]
+     cost    mana, by ability: [at rank 1, more for every rank after that]. Paid when it goes off. Pressing the same key again (again, below) is free
+     mana    how much they have at level 1, manaG per level. mreg is how much comes back a second, mregG per level
+     dmg     q: ['Name on the card', [by rank], { ad: share of your damage, ap: share of your ability power, plus: share of your bonus damage, pct: share of max health }]
              the first letter says which ability's rank counts. Read it with dm(u, 'q')
      kit     every other number. [name on the slider, value, unit, and if you want [lowest, highest, step] for the slider]. Read it with k(u).name
+     heals   heal(t, v, u) and shield(t, v, s, u): u is who casts it, for their heal and shield power. Leave it out only on yourself
      make    gets the tools A from the engine and returns q, w, e, r and the hooks below
              tick(u) every step | power(u, t, d) changes a basic attack | landed(u, t) after one lands | hurt(u, d, src) changes damage taken
              fatal(u) return true to survive | rate(u) attacks a second | speed(u, v) | done(u) when stT runs out | note(u) text by the level
              swingWay(u, a) which way a swing around direction a goes if the player did not pick a side, 1 or -1
              tied(u, key) true while another of their abilities must wait, though they can still walk: it goes off right after
              fire(u, t) a basic attack that hits at once and does everything itself (the engine has already said 'swing') | reach(u) attack range right now
+     plan    what a bot buys: six items from items.js, in this order. It buys their parts on the way. ['msar', 'msmrten'] is one of the two: the first
+             against a team that deals mostly physical damage, the second against mostly magic. An active in here needs a line in PRESS in bots.js
      ai2     for the second kind of an ability or a kit (vKind 2, see Snorkel): what differs from ai
      ai      how a bot uses it, unless the champion has a block in PLAY in bots.js: [how to aim ('ally': at the most hurt friend in range), range (or the name of a kit number), shot speed, wind up, chance, when,
              for 'ally': use it on an enemy this close when no friend needs it]
@@ -37,7 +45,7 @@
              extra(u, t) gold on top for a minion they last hit or a champion they kill
              dealt(u, t, d, o) after they hurt someone | drain(u) % of damage that heals them | feast(u, t) when anything dies close by
    tuneCd  true gives sliders for the cooldowns too
-   dmg     with { kit: 'q' } reads its numbers from the sliders qDmg, qUp and qAd. See hurts() in boulder.js
+   dmg     with { kit: 'q' } reads its numbers from the sliders qDmg, qUp and qAp (ability power). See hurts() in boulder.js
    quiet   numbers that have a slider but are not on the ability card
    look    rest: moves for when they stand around. spin: the move for an R like Smokey's. shot: what basic attacks look like
            fx: basic attacks and hits use the sparks and ribbons from juice.js
@@ -52,10 +60,10 @@
 const T = 1 / 60, LIST = {}, add = (key, o) => { LIST[key] = o; };
 
 /* ---------- 1. the lobster who became a boxer ---------- */
-add('clobber', { name: 'Clobber', role: 'Fighter. The longer the combo, the harder he hits', hp: 620, hpG: 102, ad: 60, adG: 3.1, armor: 30, arG: 4.4, as: .67, asG: 3, ms: 340, range: 125, body: 66, regen: 5, wind: .18,
+add('clobber', { name: 'Clobber', role: 'Fighter. The longer the combo, the harder he hits', hp: 620, hpG: 102, ad: 60, adG: 3.1, armor: 30, arG: 4.4, mr: 24, mrG: 2.2, as: .67, asG: 3, ms: 340, range: 125, body: 66, regen: 5, mana: 300, manaG: 40, mreg: 1.6, mregG: .08, wind: .18,
   passive: ['Combo', 'Each hit adds a combo stack, up to 10. Each stack gives attack speed and damage.'], q: ['One, two, three', 'Can be used 3 times. The first two each make his next basic attack come right away, faster and with bonus damage: a jab, then a hook. The third is an uppercut that deals more damage and lifts every enemy in a rectangle in front of him. Land each punch before the next use, which is ready once a normal attack fits in between.'], w: ['Bob and weave', 'Dash a short distance with a shield that holds until shortly after. If damage breaks the shield, his next Q within 5 s is the uppercut right away, with bonus damage. If Q is on cooldown, the uppercut waits until it is ready.'],
   e: ['Haymaker', 'Short dash, then a narrow slam that knocks enemies back, further the closer they are. Aim the slam after the dash. Enemies knocked into a wall are stunned.'], r: ['Ten count', 'Only on a champion lifted by his Q uppercut, or stunned by his E slamming them into a wall. Works at any distance, if you can see them. Teleports to them, punches repeatedly while keeping them in the air, then slams them down. All of it deals more damage the further away they are when he uses it. Can\'t be hurt during it.'],
-  cd: { q: [9, 8.5, 8, 7.5, 7], w: [13, 12, 11, 10, 9], e: [13, 12, 11, 10, 9], r: [100, 85, 70] }, dmg: { q: ['Each punch', [28, 46, 64, 82, 100], { ad: .4 }], w: ['Shield', [60, 90, 120, 150, 180]], e: ['Haymaker', [75, 110, 145, 180, 215], { ad: .6 }], r: ['All the punches', [120, 190, 260], { ad: .6 }], r2: ['The slam', [100, 160, 220], { ad: .5 }] },
+  cost: { q: [20, 0], w: [20, 0], e: [25, 0], r: [50, 0] }, cd: { q: [9, 8.5, 8, 7.5, 7], w: [13, 12, 11, 10, 9], e: [13, 12, 11, 10, 9], r: [100, 85, 70] }, dmg: { q: ['Each punch', [28, 46, 64, 82, 100], { ad: .4 }], w: ['Shield', [60, 90, 120, 150, 180]], e: ['Haymaker', [75, 110, 145, 180, 215], { ad: .6 }], r: ['All the punches', [120, 190, 260], { ad: .6 }], r2: ['The slam', [100, 160, 220], { ad: .5 }] },
   kit: { pUp: ['Passive each', 3, '% attack speed'], pDmg: ['Passive each hit', 2, '% damage'], pTime: ['Combo lasts', 4, ' s'], qBig: ['Q uppercut reach', 380, ' units'], qWide: ['Q uppercut to each side', 100, ' units'], qHard: ['Q uppercut damage', 150, '% of a punch'], qTime: ['Q time to use it again', 4, ' s'], qWait: ['Q uppercut wind up', .18, ' s'], qUp: ['Q uppercut lift', .8, ' s'], qRest: ['Q stands still after the uppercut', .1, ' s', [0, 1, .05]], qBuf: ['Q powered punch waits', 4, ' s'], qAs: ['Q attack speed for a powered punch', 40, '%'], qGap: ['Q next use is ready after a powered punch', 1, ' normal attacks', [0, 2, .05]], wLen: ['W step', 260, ' units'], wTime: ['W shield stays after the step', .5, ' s', [0, 3, .05]], wRest: ['W stands still after the step', .05, ' s', [0, 1, .05]], wMore: ['W uppercut bonus damage', 50, '%'], eDash: ['E dash', 170, ' units'], eWait: ['E slam wind up after the dash', .38, ' s'], eRest: ['E stands still after the slam', .1, ' s', [0, 1, .05]], eLock: ['E aim locks after the dash', .2, ' s'], eLen: ['E slam reach', 300, ' units'], eDeg: ['E slam to each side', 7, ' degrees'], ePush: ['E push up close', 500, ' units'], eFar: ['E push at the tip', 160, ' units'], eSpeed: ['E push speed', 1600, ''], rFar: ['R bonus damage from afar', 100, '%', [0, 200, 5]], rTop: ['R full bonus from', 1500, ' units', [200, 6000, 50]], rGone: ['R time he is gone before he shows up', .15, ' s'], rTime: ['R punching lasts', 1.3, ' s'], rHits: ['R punches', 20, ' hits'], rRest: ['R stands still after the slam', .1, ' s', [0, 1, .05]] }, quiet: ['qRest', 'wRest', 'eRest', 'rRest'],
   make: ({ w, k, dm, aim, cast, rest, beam, damage, shove, lift, stun, ward, hits, tug, cone, line, march, put, show, move, cd, CL, dist }) => { /* his W shield was broken: the next Q is the uppercut at once. st is 2 without the time of a combo (qT), so his own page knows it too */ const gift = u => u.st === 2 && !(u.qT > 0) && !(u.qbuf > 0), up = (u, n) => { u.force = Math.min(10, (u.force || 0) + n); u.forceT = k(u).pTime; }, more = u => 1 + k(u).pDmg / 100 * (u.force || 0), hurts = (u, t, d) => damage(u, t, d * more(u), { spell: 1 });
     /* R only opens on a champion he set up himself: lifted by his uppercut, or slammed into a wall by his E, for as long as that stuns them. A push that meets no wall does not count, and no other stun does. t.rT is how long it stays open, t.rBy who opened it. air: somebody he threw who has not landed yet, so an early press can wait */
@@ -103,14 +111,15 @@ add('clobber', { name: 'Clobber', role: 'Fighter. The longer the combo, the hard
         for (const o of live) if (o !== t && dist(o, t) > 90) { const e = dist(o, t), s = 1500 * T; tug(o, (t.x - o.x) / e * s, (t.y - o.y) / e * s); }
         while (n < num && q.t >= gone + n * K.rTime / num) { n++; for (const o of live) if (!o.dead) { hurts(u, o, dm(u, 'r') * big / num); show(u, 'flurry', { v: 'punch', x: o.x + (Math.random() - .5) * 70, y: o.y + (Math.random() - .5) * 70 }); } up(u, 1); }
         if (!down && q.t >= gone + K.rTime) { down = true; move(u, 'slam', .3); } }; } }; },
-  snd: { wind: 'cwind', swing: 'chit' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: { r: ['at', 800], q: ['at', 330], e: ['at', 430, 0, 0, .4], w: ['at', 420, 0, 0, .5, 'hurt'] },
+  plan: ['hpad2', ['msar', 'msmrten'], 'hpad1', 'hpadas1', ['adar2', 'admrten1'], 'hpadhaste1'],
+  snd: { wind: 'cwind', swing: 'chit' }, ai: { r: ['at', 800], q: ['at', 330], e: ['at', 430, 0, 0, .4], w: ['at', 420, 0, 0, .5, 'hurt'] },
   look: { attack: ['swing2', 'swing1'], hold: 'barrage' } }); /* swing1 and swing2 are timed for basic attacks already: quick wind up, hit at .2 s, so no snap */
 
 /* ---------- 2. Eon, the boy with the fallen star. He has the abilities of the old test archer until Omie gives him his own, see people/Omie/designs/eon.md ---------- */
-add('eon', { name: 'Eon', role: 'Ranged. Long shots and a blink', hp: 600, hpG: 102, ad: 60, adG: 2.75, armor: 24, arG: 4.2, as: .625, asG: 2.5, ms: 325, range: 550, body: 58, regen: 3.5, wind: .18839, shot: 2000,
+add('eon', { name: 'Eon', role: 'Ranged. Long shots and a blink', hp: 600, hpG: 102, ad: 60, adG: 2.75, armor: 24, arG: 4.2, mr: 19, mrG: 2.1, as: .625, asG: 2.5, ms: 330, range: 550, body: 58, regen: 3.5, mana: 350, manaG: 45, mreg: 1.6, mregG: .1, wind: .18839, shot: 2000,
   passive: ['Star power', 'Landing an ability gives attack speed, stacking up to 5 times.'], q: ['Star shot', 'Long shot that stops on the first enemy hit. On hit, lowers all his cooldowns.'], w: ['Falling star', 'Shot that marks the first champion or boss hit. His next hit on them deals bonus damage.'],
   e: ['Starstep', 'Jump up to 475 units away, over walls.'], r: ['Bow of light', 'After 1 s, fires a wide wave across the whole map.'],
-  cd: { q: [5.5, 5.25, 5, 4.75, 4.5], w: [8, 8, 8, 8, 8], e: [26, 23, 20, 17, 14], r: [120, 105, 90] }, dmg: { q: ['Shot', [30, 55, 80, 105, 130], { ad: 1.3 }], w: ['Pop', [80, 135, 190, 245, 300], { plus: 1.15 }], r: ['Champions', [350, 600, 850], { plus: 1.1 }], r2: ['Everyone else', [150, 225, 300], { plus: 1.1 }] },
+  cost: { q: [40, 3], w: [40, 3], e: [50, 3], r: [80, 0] }, cd: { q: [5.5, 5.25, 5, 4.75, 4.5], w: [8, 8, 8, 8, 8], e: [26, 23, 20, 17, 14], r: [120, 105, 90] }, dmg: { q: ['Shot', [30, 55, 80, 105, 130], { ad: 1.3 }], w: ['Pop', [80, 135, 190, 245, 300], { plus: 1.15 }], r: ['Champions', [350, 600, 850], { plus: 1.1 }], r2: ['Everyone else', [150, 225, 300], { plus: 1.1 }] },
   kit: { pUp: ['Passive each', 10, '% attack speed'], pTime: ['Passive lasts', 6, ' s'], qLen: ['Q range', 1200, ' units'], qWide: ['Q width', 48, ' units'], qFast: ['Q speed', 2000, ''], qBack: ['Q takes off', 1.5, ' s'], wLen: ['W range', 1200, ' units'], wWide: ['W width', 54, ' units'], wFast: ['W speed', 1700, ''], wTime: ['W mark lasts', 4, ' s'], eLen: ['E range', 475, ' units'], rWide: ['R width', 160, ' units'], rFast: ['R speed', 2000, ''] },
   make: ({ k, dm, aim, cast, beam, damage, mark, put, show, move }) => { const up = u => { u.force = Math.min(5, (u.force || 0) + 1); u.forceT = k(u).pTime; }, pop = (u, t) => { if (!t.marks || t.marks.by !== u || t.dead) return; t.marks = null; show(u, 'eonpop', { v: 'ring', x: t.x, y: t.y, r: 130, tint: '#9be8ff' }); damage(u, t, dm(u, 'w'), { spell: 1 }); }; return {
     rate: u => u.as + u.def.as * k(u).pUp / 100 * u.force, tags: u => [u.force > 0 && { a: 'passive', n: u.force, t: u.forceT, of: k(u).pTime }], note: u => u.force ? `Star power ${u.force} of 5` : '', landed: pop,
@@ -118,7 +127,8 @@ add('eon', { name: 'Eon', role: 'Ranged. Long shots and a blink', hp: 600, hpG: 
     w(u, c) { const K = k(u); move(u, 'attack2', .25); cast(u, aim(u, c), .25, () => { show(u, 'eonw'); beam(u, 'orb', aim(u, c), { v: K.wFast, w: K.wWide, len: K.wLen, big: 1, boss: 1, hit(t) { up(u); mark(u, t, K.wTime, 1); show(u, 'eonwhit', { v: 'spark', x: t.x, y: t.y }); } }); }); },
     e(u, c) { const K = k(u); show(u, 'eone'); move(u, 'blink', .25); cast(u, aim(u, c), .25, () => { const a = aim(u, c), m = Math.min(K.eLen, a[2]), x = u.x, y = u.y; put(u, x + a[0] * m, y + a[1] * m); show(u, 'eonblink', { v: 'blink', x2: x, y2: y }); }); },
     r(u, c) { const K = k(u), a = aim(u, c); show(u, 'eonrc'); move(u, 'ult', 1); cast(u, a, 1, () => { show(u, 'eonr'); beam(u, 'wave', a, { v: K.rFast, w: K.rWide, len: 20000, seen: new Set(), hit(t) { up(u); pop(u, t); damage(u, t, dm(u, t.kind === 'champ' ? 'r' : 'r2'), { spell: 1 }); } }); }); u.cast.big = 1; } }; },
-  snd: { wind: 'eondraw', loose: 'eonaa', hit: 'eonhit' }, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: { r: ['lead', 2000, 2000, 1, 1, 'low'], w: ['lead', 1000, 1700, .25, .5], q: ['lead', 1100, 2000, .25], e: ['away', 220] },
+  plan: ['adcritl1', 'msas', 'adcrit2', 'adcritpen1', 'critasms2', 'adls2'],
+  snd: { wind: 'eondraw', loose: 'eonaa', hit: 'eonhit' }, ai: { r: ['lead', 2000, 2000, 1, 1, 'low'], w: ['lead', 1000, 1700, .25, .5], q: ['lead', 1100, 2000, .25], e: ['away', 220] },
   look: { attack: ['attack', 'attack2'], fx: 1 } });
 
 /* ---------- 3. Jerry (Jerry Diesel, Smokey in files and code), who lays down oil and lights it. Cameron's ---------- */
@@ -131,10 +141,10 @@ const gush = z => Math.min(.4, z.half * .6);
 const flood = z => 1 - (1 - Math.min(1, z.t / gush(z))) ** 2;
 function spill(z, x, y) { const r = Math.min(1, Math.hypot(x - z.x, y - z.y) / z.r), a = (((Math.atan2(y - z.y, x - z.x) - z.fx) / TAU) % 1 + 1) % 1; return { wet: z.t - gush(z) * (1 - Math.sqrt(1 - r)), lit: z.t - z.half - a * z.fy - r * FIRELAG }; }
 /* his second kit, where everything starts as oil and lights itself, is public/jerry.js. This is the first one, and the oil and fire both use */
-add('smokey', (root.Jerry || require('./jerry.js')).kit({ name: 'Jerry', role: 'Mage. Pours oil, then lights it', hp: 600, hpG: 100, ad: 54, adG: 2.6, armor: 23, arG: 4.1, as: .64, asG: 2.2, ms: 330, range: 475, body: 58, regen: 3.5, wind: .2, shot: 1500,
+add('smokey', (root.Jerry || require('./jerry.js')).kit({ name: 'Jerry', role: 'Mage. Pours oil, then lights it', magic: 1, hp: 600, hpG: 100, ad: 54, adG: 2.6, armor: 23, arG: 4.1, mr: 18, mrG: 2, as: .64, asG: 2.2, ms: 330, range: 475, body: 58, regen: 3.5, mana: 400, manaG: 50, mreg: 1.8, mregG: .12, wind: .2, shot: 1500,
   passive: ['Slow burn', 'Abilities set enemies on fire, dealing damage over time. New hits refresh the duration. Hit by 2 different fires (Q, W, E, R) within 3 s, a champion goes up in flames and burns much harder until it goes out. Any fire that touches oil ignites it.'], q: ['Flick', 'Throw a cigarette in a line. Bursts into a burning circle on the first enemy hit or where it lands. Ignites oil it passes over.'], w: ['Jerry can', 'Throw a can that leaves a circle of oil. 2 charges. Oil slows enemies. Burning oil damages everyone in it.'],
   e: ['Gas and go', 'Gain move speed and leave a trail of oil. Recast, up to 3 s after the trail ends, to ignite the oil under him. The fire spreads along the trail.'], r: ['Grease fire', 'Splash oil around him that slows enemies heavily, then spin and ignite all of it. Almost unable to move during it. Stunning him before the fire starts cancels it.'],
-  cd: { q: [6.5, 6, 5.5, 5, 4.5], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] }, dmg: { p: ['Burn, each half second', [7], { ad: .07 }], p2: ['In flames, each half second', [20], { ad: .18 }], q: ['Damage', [65, 105, 145, 185, 225], { ad: .7 }], w: ['Fire, each half second', [22, 34, 46, 58, 70], { ad: .16 }], e: ['Fire, each half second', [16, 24, 32, 40, 48], { ad: .12 }], r: ['When it lights', [130, 210, 290], { ad: .7 }], r2: ['Fire, each half second', [30, 45, 60], { ad: .16 }] },
+  cost: { q: [60, 5], w: [70, 5], e: [60, 5], r: [120, 0] }, cd: { q: [6.5, 6, 5.5, 5, 4.5], w: [14, 13, 12, 11, 10], e: [16, 15, 14, 13, 12], r: [110, 95, 80] }, dmg: { p: ['Burn, each half second', [7], { ap: .07 }], p2: ['In flames, each half second', [20], { ap: .18 }], q: ['Damage', [65, 105, 145, 185, 225], { ap: .7 }], w: ['Fire, each half second', [22, 34, 46, 58, 70], { ap: .16 }], e: ['Fire, each half second', [16, 24, 32, 40, 48], { ap: .12 }], r: ['When it lights', [130, 210, 290], { ap: .7 }], r2: ['Fire, each half second', [30, 45, 60], { ap: .16 }] },
   kit: { pTime: ['Passive lasts', 3, ' s'], pBoth: ['Passive two fires within', 3, ' s'], qLen: ['Q range', 900, ' units'], qWide: ['Q width', 70, ' units'], qFast: ['Q speed', 1700, ''], qSpot: ['Q circle', 160, ' units'], qStay: ['Q fire lasts', 1.2, ' s'], qRest: ['Q stands still after', .1, ' s', [0, 1, .05]], wLen: ['W range', 600, ' units'], wSize: ['W oil size', 190, ' units'], wOil: ['W oil stays', 7, ' s'], wSlow: ['W slow', 28, '%'], wFire: ['W burns for', 3.5, ' s'], wCans: ['W carries', 2, ' cans'], wRest: ['W stands still after', .1, ' s', [0, 1, .05]],
     eTime: ['E pours for', 2.5, ' s'], eFast: ['E move speed', 35, '%'], eWide: ['E oil width', 80, ' units'], eStep: ['E oil spot every', 50, ' units'], eOil: ['E oil stays', 6, ' s'], eSlow: ['E oil slow', 20, '%'], eLight: ['E time to light it after', 3, ' s'], eFire: ['E burns for', 3, ' s'], eRest: ['E stands still after lighting it', .05, ' s', [0, 1, .05]],
     rSize: ['R size', 430, ' units'], rSlow: ['R oil slow', 60, '%'], rOil: ['R oil spin', .75, ' s'], rFire: ['R fire spin', .95, ' s'], rBurn: ['R burns for', 2.5, ' s'], rWalk: ['R walking speed', 10, '%'], rRest: ['R stands still after the spin', .1, ' s', [0, 1, .05]] }, quiet: ['qRest', 'wRest', 'eRest', 'rRest'],
@@ -143,14 +153,14 @@ add('smokey', (root.Jerry || require('./jerry.js')).kit({ name: 'Jerry', role: '
        hot, a much bigger burn that lasts until the fire goes out. t.fires holds when each of his fires last touched them */
     const burn = (u, t, form) => { if (k(u).vKind === 2 /* his second kit has another passive */ || t.dead || t.kind === 'building' || t.inv > 0) return; const K = k(u), f = t.fires && t.fires.by === u ? t.fires : (t.fires = { by: u }); if (form) f[form] = w.t;
       const was = (t.burns || []).some(b => b.id === 'smokey' && b.by === u && b.hot), hot = was || (t.kind === 'champ' && 'qwer'.split('').filter(q => f[q] != null && w.t - f[q] <= K.pBoth).length >= 2);
-      ablaze(t, 'smokey', { by: u, left: K.pTime, dps: dm(u, hot ? 'p2' : 'p'), hot: hot ? 1 : 0 }); }, hurts = (u, t, d, form, o) => { damage(u, t, d, { spell: 1, ...o }); burn(u, t, form); };
+      ablaze(t, 'smokey', { by: u, left: K.pTime, dps: dm(u, hot ? 'p2' : 'p'), hot: hot ? 1 : 0, magic: 1 }); }, hurts = (u, t, d, form, o) => { damage(u, t, d, { spell: 1, ...o }); burn(u, t, form); };
     /* oil: 'oil' is a W puddle (the can lies in it), 'slick' a spot of the E trail */
     const oils = u => w.zones.filter(z => (z.k === 'oil' || z.k === 'slick') && z.own === u && !z.done);
     /* fire is anything burning on the ground: oil on fire, the cigarette's circle, the dragon's breath and the burning part of an R */
     const burning = (f, o) => { if (f === o || f.done) return false; const d = Math.hypot(f.x - o.x, f.y - o.y); if (d >= f.r + o.r) return false; if (f.k === 'flame') return f.t >= .06; /* a moment before oil on fire lights the next, so fire runs along a trail */ if (f.k === 'ember' || f.fire) return true;
       if (f.k !== 'spill') return false; const m = Math.min(1, Math.max(0, d - o.r) / (d || 1)); return spill(f, f.x + (o.x - f.x) * m, f.y + (o.y - f.y) * m).lit >= 0; };
     /* one fire tick per half second on each enemy, however many burning spots they stand in */
-    const scorch = (u, t, key) => { /* key: the damage in dmg, its first letter says which fire */ const m = u.scorch || (u.scorch = new Map()); if ((m.get(t) || 0) > w.t) return; m.set(t, w.t + .45); hurts(u, t, dm(u, key), key[0], { nocrit: 1 }); };
+    const scorch = (u, t, key) => { /* key: the damage in dmg, its first letter says which fire */ const m = u.scorch || (u.scorch = new Map()); if ((m.get(t) || 0) > w.t) return; m.set(t, w.t + .45); hurts(u, t, dm(u, key), key[0]); };
     const light = (u, z) => { if (z.done) return; z.done = 1; const trail = z.k === 'slick', key = z.hurt || (trail ? 'e' : 'w'); show(u, trail ? (z.fx != null ? 'jerrycatch' /* the slide of his second kit, fx/jerry-e.js */ : 'spread') : 'ignite', { v: z.fx != null ? 'none' : 'flare', x: z.x, y: z.y, r: trail ? z.r * .5 : z.r });
       zone(u, 'flame', z.x, z.y, z.r, z.burns || (trail ? k(u).eFire : k(u).wFire), { half: trail ? 1 : 0 /* drawn without a ring */, fx: z.fx, fy: z.fy /* where the slide of his second kit came from, for its drawing */, every: .5, run: (f, all) => { for (const t of all()) scorch(u, t, key); } }); };
     /* is anything burning here: fire on the ground, or a shot of his that is alight (lit: 1, size w) */
@@ -183,19 +193,20 @@ add('smokey', (root.Jerry || require('./jerry.js')).kit({ name: 'Jerry', role: '
       zone(u, 'spill', u.x, u.y, K.rSize, T1 + K.rFire + K.rBurn, { fx: Math.atan2(a[1], a[0]), fy: K.rFire, half: T1, every: .1, run(z, all) { if (z.t < T1 && (u.dead || !(u.stT > 0))) { z.done = 1; return; }
         if (!z.said && z.t >= T1) { z.said = 1; show(u, 'breath', { v: 'none', x: z.x, y: z.y }); }
         for (const t of all()) { const d = dist(t, z) || 1, m = Math.max(0, d - t.r * .5) / d, q = spill(z, z.x + (t.x - z.x) * m, z.y + (t.y - z.y) * m); if (q.lit >= 0) { const n = seen.get(t) || 0; if (z.t >= n) { seen.set(t, z.t + .5); hurts(u, t, dm(u, n ? 'r2' : 'r'), 'r'); } } else if (q.wet >= 0) slow(t, K.rSlow / 100, .25); } } }); } }; },
-  snd: { loose: 'ash', hit: 'ashhit' }, plan: ['stone', 'boots', 'bright', 'blade', 'prism', 'runners', 'cutter', 'opener', 'hourglass'], ai: { r: ['at', 330], w: ['lead', 600, 900, .3, .7], q: ['lead', 800, 1700, .22], e: ['away', 260] },
+  plan: ['hpmanaap1', 'msmp', 'hpap2', 'hpap1', ['apar1', 'apmrten1'], 'ap1'],
+  snd: { loose: 'ash', hit: 'ashhit' }, ai: { r: ['at', 330], w: ['lead', 600, 900, .3, .7], q: ['lead', 800, 1700, .22], e: ['away', 260] },
   look: { attack: ['attack', 'attack3', 'attack2'], rest: ['smoke', 'sway'], spin: 'ult', shot: 'ash' } }));
 
 /* ---------- 4. Snorkel, the pool kid with the water guns. Cameron's, brought over from cameron-legacy ---------- */
 /* st is how many shots of her R are left, stT how long she has for them, rG the wait between two */
-add('snorkel', { name: 'Snorkel', role: 'Ranged. Pool kid with two water guns', hp: 630, hpG: 107, ad: 64, adG: 3.4, armor: 27, arG: 4.5, as: .7, asG: 3, ms: 330, range: 525, body: 58, regen: 3.5, wind: .18, shot: 1900,
+add('snorkel', { name: 'Snorkel', role: 'Ranged. Pool kid with two water guns', hp: 630, hpG: 107, ad: 64, adG: 3.4, armor: 27, arG: 4.5, mr: 22, mrG: 2.2, as: .7, asG: 3, ms: 330, range: 525, body: 58, regen: 3.5, mana: 350, manaG: 45, mreg: 1.6, mregG: .1, wind: .18, shot: 1900,
   passive: ['Goggles', 'Champions she hits are Revealed: her whole team sees them for a while, unless they are invisible.'], q: ['Squirt', 'Shot that stops on the first enemy hit. Recast for a second shot before the cooldown starts. The first shot marks an enemy champion. If the second one hits them too, it pops the mark and both shots together deal double damage.'], w: ['No running!', 'Slows all nearby enemies.'],
   /* her second kit (vKind 2), the one she has from the start. The first is still there: a switch in the testing tools under Practice while you play her */
   passive2: ['Soaked', 'Her abilities mark enemy champions. The next ability that hits a marked champion deals bonus damage and uses up the mark.'], q2: ['Squirt', 'Shot that stops on the first enemy hit. Recast for a second shot before the cooldown starts.'], w2: ['Wet floor', 'Throws a water bomb that damages enemies where it lands and leaves a slippery puddle. Enemy champions who move in it or walk into it slip and are stunned, once for each puddle. Standing still is safe.'],
   only: { pSee: 1, qMark: 1, qPop: 1, wLen: 1, wSlow: 1, wMore: 1, wTime: 1, pMark: 2, pDmg: 2, pUp: 2, pAd: 2, w: 2, wFar: 2, wSize: 2, wFly: 2, wStay: 2, wStun: 2, wGrace: 2 }, per: { wStun: 'wStunUp' },
   e: ['Blowback', 'Shot that damages and slows the first enemy hit. Knocks her backward. A netted champion can be attacked from much further away, and her next basic attack on them is bigger and deals double damage.'], r: ['Super soaker', 'Two shots. First: wide, slows, less damage at long range. Second: longer range, more damage the lower the target\'s health.'],
   r2: ['Super soaker', 'Two shots. First: wide, slows, less damage at long range, and leaves a mark on every champion it hits, even if it used one up. Second: longer range, more damage the lower the target\'s health.'],
-  cd: { q: [7, 6.5, 6, 5.5, 5], w: [15, 14, 13, 12, 11], e: [15, 14, 13, 12, 11], r: [110, 95, 80] }, dmg: { q: ['Each shot', [35, 57, 79, 101, 123], { ad: .85 }], w: ['Where it lands', [50, 80, 110, 140, 170], { ad: .5 }], e: ['Damage', [80, 125, 170, 215, 260], { ad: .6 }], r: ['First shot', [95, 150, 205], { plus: .55 }], r3: ['Sniper shot', [150, 225, 300], { plus: .9, more: '20 / 25 / 30% of the health they are missing' }] },
+  cost: { q: [40, 3], w: [50, 3], e: [45, 3], r: [80, 0] }, cd: { q: [7, 6.5, 6, 5.5, 5], w: [15, 14, 13, 12, 11], e: [15, 14, 13, 12, 11], r: [110, 95, 80] }, dmg: { q: ['Each shot', [35, 57, 79, 101, 123], { ad: .85 }], w: ['Where it lands', [50, 80, 110, 140, 170], { ad: .5 }], e: ['Damage', [80, 125, 170, 215, 260], { ad: .6 }], r: ['First shot', [95, 150, 205], { plus: .55 }], r3: ['Sniper shot', [150, 225, 300], { plus: .9, more: '20 / 25 / 30% of the health they are missing' }] },
   kit: { vKind: ['Kit (the new one is 2)', 2, ' of 2'], pSee: ['Passive Revealed lasts', 3, ' s'], pMark: ['Passive mark lasts', 4, ' s'], pDmg: ['Passive bonus damage at level 1', 45, '', [0, 400, 5]], pUp: ['Passive bonus damage each level after', 11, '', [0, 60, 1]], pAd: ['Passive bonus damage, of her damage', 40, '%'], qTime: ['Q time for the second shot', 3.5, ' s'], qGap: ['Q wait between shots', 1, ' s'], qLen: ['Q range', 970, ' units'], qWide: ['Q width', 42, ' units'], qFast: ['Q speed at the start', 2300, ''], qEnd: ['Q speed at the end of its range', 45, '%'], qCurve: ['Q slows down early (below 1) or late (above 1)', 1, ' x'], qMark: ['Q mark lasts', 4, ' s'], qPop: ['Q both shots when the mark pops', 200, '% damage', [100, 400, 5]], qRest: ['Q stands still after each shot', .1, ' s', [0, 1, .05]], wLen: ['W reaches', 450, ' units'], wSlow: ['W slow at rank 1', 35, '%'], wMore: ['W slow each rank after', 5, '%'], wTime: ['W slow lasts', 2, ' s'], wRest: ['W stands still after', .1, ' s', [0, 1, .05]],
     wFar: ['W throw range', 850, ' units'], wSize: ['W puddle size', 200, ' units'], wFly: ['W flies for, at full range', .7, ' s', [.1, 3, .05]], wStay: ['W puddle stays', 3, ' s'], wStun: ['W stun', 1, ' s', [0, 4, .05]], wStunUp: ['W stun each rank after', .15, ' s', [0, 1, .05]], wSlide: ['W slides them', 90, ' units'], wGrace: ['W time to stop when it lands on you', .25, ' s', [0, 1, .05]],
     eLen: ['E range', 610, ' units'], eWide: ['E net to each side', 95, ' units'], eFast: ['E speed', 1240, ''], eBack: ['E throws her back', 375, ' units'], eSlow: ['E slow', 50, '%'], eTime: ['E slow lasts', 1, ' s'], eSpare: ['E bigger attack reaches past the furthest net hit by', 50, ' units', [0, 400, 10]], eNet: ['E net and the bigger attack last', 4, ' s'], eAuto: ['E bigger attack', 200, '% damage', [100, 400, 5]], eShot: ['E bigger attack speed', 7000, '', [1000, 9000, 100]], eRest: ['E stands still after she lands', .05, ' s', [0, 1, .05]], rLen: ['R range, first shot', 1310, ' units'], r3Len: ['R sniper shot range', 1800, ' units'], r1Wide: ['R first shot to each side', 12, ' degrees'], r1Slow: ['R first shot slow', 40, '%'], rFar: ['R first shot at full range', 40, '% damage'], rGap: ['R wait between shots', 1.25, ' s'], rTime: ['R time for both shots', 8, ' s'], rRest: ['R stands still after each shot', .1, ' s', [0, 1, .05]] }, quiet: ['qRest', 'wRest', 'wStunUp', 'wSlide', 'eSpare', 'eRest', 'rRest'],
@@ -250,7 +261,8 @@ add('snorkel', { name: 'Snorkel', role: 'Ranged. Pool kid with two water guns', 
         let wet = null; cone(u, u.x, u.y, a[0], a[1], len, deg, t => { if (!wet || (t.kind === 'champ' && wet.kind !== 'champ')) wet = t; const far = clamp((Math.max(0, dist(t, u) - t.r) - 120) / Math.max(1, len - 120), 0, 1); if (by) slow(t, by, 1.5); damage(u, t, dm(u, 'r') * (1 - (1 - K.rFar / 100) * far) + soak(u, t, a[0], a[1], 1), { spell: 1 }); });
         if (wet) show(u, 'prhit', { v: 'none', t: wet, x: wet.x, y: wet.y }); /* one splash for everyone it hit */ }); return; }
       show(u, 'pr3c'); move(u, 'ult', .55); cast(u, a, .55, () => { rest(u, K.rRest); show(u, 'pr3'); beam(u, 'snipe', a, { v: 4200, w: 50, len: K.r3Len, big: 1, hit(t) { const miss = [.2, .25, .3][Math.max(1, u.rank.r) - 1] * (t.max - t.hp); show(u, 'pr3hit', { v: 'squirt', p: 'r', x: t.x, y: t.y, dx: a[0], dy: a[1] }); damage(u, t, dm(u, 'r3') + (t.kind === 'champ' ? miss : Math.min(400, miss)) + soak(u, t, a[0], a[1]), { spell: 1 }); } }); }); u.cast.big = 1; } }; },
-  snd: { loose: 'sa', hit: 'sh' }, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: { r: ['lead', 1150, 4200, .3, .9, 'low'], w: ['at', 420, 0, 0, .6], e: ['lead', 600, 1240, .12, .6], q: ['lead', 900, 1700, .2] }, ai2: { w: ['lead', 800, 1200, .2, .6] },
+  plan: ['adl2', 'mshaste', 'adlhaste1', 'adcritl1', 'adpen1', ['adar2', 'admr1']],
+  snd: { loose: 'sa', hit: 'sh' }, ai: { r: ['lead', 1150, 4200, .3, .9, 'low'], w: ['at', 420, 0, 0, .6], e: ['lead', 600, 1240, .12, .6], q: ['lead', 900, 1700, .2] }, ai2: { w: ['lead', 800, 1200, .2, .6] },
   look: { attack: ['attack'], rest: ['twirl', 'flair'], shot: 'water' } });
 
 /* ---------- 5. Goro (key nue), the monkey with a snake for a tail, who brings the storm. Cameron's ---------- */
@@ -266,13 +278,13 @@ const SKY = k => {
   return [.7 + .3 * q, 1 - q ** 3];
 };
 
-add('nue', { name: 'Goro', role: 'Fighter. Lunges in and bites', hp: 640, hpG: 105, ad: 64, adG: 3.3, armor: 32, arG: 4.5, as: .68, asG: 2.8, ms: 345, range: 150, body: 64, regen: 5, wind: .2,
+add('nue', { name: 'Goro', role: 'Fighter. Lunges in and bites', hp: 640, hpG: 105, ad: 64, adG: 3.3, armor: 32, arG: 4.5, mr: 26, mrG: 2.2, as: .68, asG: 2.8, ms: 340, range: 150, body: 64, regen: 5, mana: 300, manaG: 40, mreg: 1.6, mregG: .08, wind: .2,
   passive: ['Frenzy', 'Basic attacks within a few seconds of each other give attack speed, stacking up to 5 times.'], q: ['Lunge', 'After a short wind up, lunge forward. Minions and monsters on the way take the full damage. Bites the first enemy champion hit, dealing damage, holding them in place briefly and healing him. If he hits nothing, he slides a little further and is slowed for a moment.'], w: ['Screech', 'Removes slows from him and gives a burst of movement speed. For a few seconds, his basic attacks deal more damage to everyone in front of him and all his damage heals him. Nearby enemies take damage.'],
   e: ['Sting', 'After a wind up, strikes a target area, damaging and stunning enemies in a small circle. The further away it is, the longer it takes to land.'], r: ['Thunderfall', 'Leap into the air and can\'t be targeted, then crash down at the target area, damaging and stunning enemies there.'],
-  cd: { q: [12, 11, 10, 9, 8], w: [14, 13, 12, 11, 10], e: [13, 12, 11, 10, 9], r: [100, 85, 70] }, dmg: { q: ['Bite', [85, 125, 165, 205, 245], { ad: .9 }], w: ['Scream', [40, 65, 90, 115, 140], { ad: .3 }], e: ['Tail', [60, 95, 130, 165, 200], { ad: .6 }], r: ['The crash', [200, 320, 440], { ad: .8 }] },
+  cost: { q: [20, 0], w: [25, 0], e: [20, 0], r: [50, 0] }, cd: { q: [12, 11, 10, 9, 8], w: [14, 13, 12, 11, 10], e: [13, 12, 11, 10, 9], r: [100, 85, 70] }, dmg: { q: ['Bite', [85, 125, 165, 205, 245], { ad: .9 }], w: ['Scream', [40, 65, 90, 115, 140], { ad: .3 }], e: ['Tail', [60, 95, 130, 165, 200], { ad: .6 }], r: ['The crash', [200, 320, 440], { ad: .8 }] },
   kit: { pUp: ['Passive each', 8, '% attack speed'], pTime: ['Passive lasts', 3, ' s'], qWind: ['Q coils for', .15, ' s'], qLen: ['Q lunge', 320, ' units'], qFast: ['Q speed', 2300, ''], qHold: ['Q bite holds', .6, ' s'], qSlide: ['Q slide when it misses', 150, ' units'], qMiss: ['Q miss slows him', 30, '%'], qMissT: ['Q miss slow lasts', 1, ' s'], qHeal: ['Q bite heals', 60, '%'], qRest: ['Q stands still after the lunge', .1, ' s', [0, 1, .05]], wTime: ['W lasts', 5, ' s'], wDmg: ['W attack damage', 30, '%'], wReach: ['W attacks reach', 215, ' units'], wSpill: ['W attacks deal to the others', 100, '%'], wHeal: ['W heals', 20, '%'], wSize: ['W size', 300, ' units'], wFast: ['W movement speed', 25, '%'], wFastT: ['W speed lasts', 1.25, ' s'], wWind: ['W screeches after', .1, ' s', [0, 1, .05]],
     eWind: ['E tail cocks for', .12, ' s', [.05, 1, .01]], eFar: ['E takes longer at full range by', .18, ' s', [0, 1, .01]], eLock: ['E stays planted', .15, ' s'], eLen: ['E range', 420, ' units'], eMin: ['E closest spot', 160, ' units'], eSize: ['E circle size', 122, ' units'], eStun: ['E stun', .75, ' s'], rLen: ['R range', 750, ' units'], rWind: ['R crouch', .3, ' s'], rFall: ['R time in the air', .6, ' s'], rHigh: ['R height', 650, ' units'], rWide: ['R crash size', 320, ' units'], rStun: ['R stun', 1, ' s'], rRest: ['R stands still after the crash', .1, ' s', [0, 1, .05]] }, quiet: ['qRest', 'rRest'],
-  make: ({ w, k, dm, aim, cast, rest, jump, hits, cone, damage, slow, stun, hold, show, move, at, zone, march, dist, clamp, CL }) => { const up = u => { u.force = Math.min(5, (u.force || 0) + 1); u.forceT = k(u).pTime; };
+  make: ({ w, k, dm, aim, cast, rest, jump, hits, cone, damage, heal, slow, stun, hold, show, move, at, zone, march, dist, clamp, CL }) => { const up = u => { u.force = Math.min(5, (u.force || 0) + 1); u.forceT = k(u).pTime; };
     /* a basic attack lands. While W lasts it hits everyone the red slash passes, half a circle in front of him. The others take the same damage, without crits or what items do on a hit */
     const landed = (u, t, d) => { up(u); if (u.wT > 0) cone(u, u.x, u.y, u.fx, u.fy, k(u).wReach, 80, o => { if (o !== t) damage(u, o, d * k(u).wSpill / 100); }); };
     /* Q goes through minions and monsters: each takes the damage once. The page only remembers them, so that it knows this was no miss */
@@ -286,7 +298,7 @@ add('nue', { name: 'Goro', role: 'Fighter. Lunges in and bites', hp: 640, hpG: 1
     q(u, c) { const K = k(u), a = aim(u, c); u.fx = a[0]; u.fy = a[1]; move(u, 'lunge', K.qWind); show(u, 'coil', { v: 'none' }); cast(u, a, K.qWind, () => { show(u, 'rush', { v: 'none', dx: a[0], dy: a[1] }); u.path = null; if (u.order && u.order.k !== 'attack') u.order = null;
       u.dash = { dx: a[0], dy: a[1], left: Math.max(1, march(u, a[0], a[1], K.qLen)), v: K.qFast, raked: new Set(), step() { if (u.dash.skid) { u.dash.v = Math.max(260, u.dash.v * .9); if (u.dash.left <= .01) rest(u, K.qRest); return; } /* missed: sliding to a stop, slower every step */ rake(u); const t = w.champs.find(t => foe(u, t) && dist(u, t) < u.r + t.r + 10);
         if (!t) { if (u.dash.left <= .01) { if (u.dash.raked.size) { rest(u, K.qRest); return; } if (!u.dash.missed) { u.dash.missed = 1; slow(u, K.qMiss / 100, K.qMissT); u.qMissT = K.qMissT; } const more = march(u, a[0], a[1], K.qSlide); if (more > 5) { u.dash.left = more; u.dash.v = K.qFast * .55; u.dash.skid = 1; move(u, 'skid', .05); show(u, 'skid', { v: 'none', dx: a[0], dy: a[1] }); } else rest(u, K.qRest); } return; } u.dash.left = 0; rest(u, K.qRest); u.fx = t.x - u.x; u.fy = t.y - u.y; const d = Math.hypot(u.fx, u.fy) || 1; u.fx /= d; u.fy /= d;
-        hold(t, K.qHold); move(u, 'bite', .12); show(u, 'bite', { v: 'none', x: t.x, y: t.y, dx: u.fx, dy: u.fy }); if (!CL) { const hp = t.hp; damage(u, t, dm(u, 'q'), { spell: 1 }); u.hp = Math.min(u.max, u.hp + Math.max(0, hp - t.hp) * K.qHeal / 100); } } }; }); },
+        hold(t, K.qHold); move(u, 'bite', .12); show(u, 'bite', { v: 'none', x: t.x, y: t.y, dx: u.fx, dy: u.fy }); if (!CL) { const hp = t.hp; damage(u, t, dm(u, 'q'), { spell: 1 }); heal(u, Math.max(0, hp - t.hp) * K.qHeal / 100); } } }; }); },
     /* never stops him: he keeps walking, and wGo counts down to the screech, which comes from wherever he is then */
     w(u) { const K = k(u); u.wT = K.wTime; u.slow = 0; u.slowBy = 0; u.slows = null; u.wFastT = K.wFastT; /* shakes off slows and gets a burst of speed */ move(u, 'screech', Math.max(.05, K.wWind)); show(u, 'inhale', { v: 'none' }); u.wGo = K.wWind; if (!(u.wGo > 0)) screech(u); },
     /* a circle where the cursor is. The tail comes over his head, so it lands on a spot, not in a line. Three moves reach near, middle and far: the closest one plays. The further the spot, the later it lands (wait): eWind up close, eFar more at full range. The move, the circle and the hit all go by it */
@@ -295,7 +307,8 @@ add('nue', { name: 'Goro', role: 'Fighter. Lunges in and bites', hp: 640, hpG: 1
     /* a crouch where he stands, then up into the sky where nothing can touch him, a moment at the top, and down as a bolt. The circle on the street shows where */
     r(u, c) { const K = k(u), a = aim(u, c), p = at(u, c, K.rLen); u.fx = a[0]; u.fy = a[1]; move(u, 'skyfall', K.rWind + K.rFall); show(u, 'charge', { v: 'none' }); zone(u, null, p.x, p.y, K.rWide, K.rWind + K.rFall, {});
       cast(u, a, K.rWind, () => { u.inv = K.rFall; show(u, 'rise', { v: 'none' }); jump(u, () => p, K.rFall, K.rHigh, () => { u.inv = 0; rest(u, K.rRest); show(u, 'thunder', { v: 'blast', x: u.x, y: u.y, r: K.rWide, tint: '#9fd8ff' }); hits(u, u.x, u.y, K.rWide, t => { damage(u, t, dm(u, 'r'), { spell: 1 }); stun(t, K.rStun); }); }, SKY); }); u.cast.big = 1; } }; },
-  snd: { wind: 'nswing', swing: 'nattack' }, plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'], ai: { q: ['at', 320, 0, .15, .7], e: ['at', 420, 0, .22], w: ['at', 280], r: ['at', 700, 0, .9, 1, 'low'] },
+  plan: ['hpadhaste1', ['msar', 'msmrten'], 'hpad1', 'hpad2', ['adar2', 'admrten1'], 'adls2'],
+  snd: { wind: 'nswing', swing: 'nattack' }, ai: { q: ['at', 320, 0, .15, .7], e: ['at', 420, 0, .22], w: ['at', 280], r: ['at', 700, 0, .9, 1, 'low'] },
   look: { attack: ['attack', 'attack2'], tail: 1 /* its end can light up and leaves a trail, see E in fx/goro-cel.js */ } });
 
 /* ---------- 6. Servo, a laser arm on wheels. Stage 1.5: the rules, drawn as a stand-in capsule. The plan:
@@ -332,12 +345,14 @@ add('servo', {
   adG: 3,
   armor: 24,
   arG: 4.2,
+  mr: 19,
+  mrG: 2.1,
   as: .85,
   asG: 0,
   ms: 330,
   range: 475,
   body: 56,
-  regen: 3.5,
+  regen: 3.5, mana: 350, manaG: 45, mreg: 1.6, mregG: .1,
   wind: .15,
   passive: [
     'Emitters',
@@ -359,7 +374,7 @@ add('servo', {
     'Convergence',
     'Opens his barrel for 6 seconds. His basic attacks become lasers that hit at once and go on far past the target, through everyone on the line. He drives, builds emitters and uses everything else as usual. Q fires one much wider beam.'
   ],
-  cd: { q: [10, 9, 8, 7, 6], w: [9, 8.5, 8, 7.5, 7], e: [16, 15, 14, 13, 12], r: [100, 85, 70] },
+  cost: { q: [40, 3], w: [45, 3], e: [50, 3], r: [80, 0] }, cd: { q: [10, 9, 8, 7, 6], w: [9, 8.5, 8, 7.5, 7], e: [16, 15, 14, 13, 12], r: [100, 85, 70] },
   dmg: { q: ['Each lit emitter', [12, 16, 20, 24, 28], { ad: .1 }], w: ['Damage', [60, 95, 130, 165, 200], { ad: .5 }], e: ['Damage', [70, 110, 150, 190, 230], { plus: .6 }] },
   kit: { pPer: ['Passive attacks a second per emitter', .275, '/s'], pWait: ['Passive stays lit after the last hit', 1.5, ' s'], pDrop: ['Passive then one goes dark every', .3, ' s'], pBolt: ['Passive bolt speed', 3000, ''],
     pMax: ['Passive arm stretches up to', 125, ' units', [0, 250, 5]], pReach: ['Passive reach: 1 off, 2 target, 3 cone', 2, ' of 3'], pGain: ['Passive stretch for each unit driven away', 1, '', [0, 2, .05]], pGrace: ['Passive lock lasts without contact', .75, ' s', [.1, 3, .05]], pCone: ['Passive cone, only with reach 3', 60, ' degrees', [10, 180, 5]], pTurn: ['Passive cone turns, only with reach 3', 90, ' degrees a second', [0, 720, 10]],
@@ -798,7 +813,7 @@ add('servo', {
   },
   quiet: ['eRec', 'eDrag', 'pReach', 'pGain', 'pGrace', 'pCone', 'pTurn'],
   snd: {},
-  plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
+  plan: ['critasms1', 'msas', 'adcrit2', 'adcritpen1', 'adls2', 'adcrit1'],
   ai: { w: ['lead', 560, 2400, .15], q: ['at', 450, 0, 0, .5], e: ['at', 'eReach'], r: ['at', 475, 0, 0, .7] },
   look: { stub: 'servo', near: SERVO_NEAR, /* the ability aimed by holding its key: see swing in game.js */ swing: 'e' }
 });
@@ -815,9 +830,11 @@ add('beebo', {
   adG: 3.4,
   armor: 32,
   arG: 4.5,
+  mr: 26,
+  mrG: 2.2,
   as: .75,
   asG: 3,
-  ms: 335,
+  ms: 340,
   range: 74,
   body: 58,
   regen: 4.5,
@@ -832,7 +849,6 @@ add('beebo', {
   kit: {},
   make: () => ({ need: () => 'Not made yet' }),
   snd: { swing: 'bbcrack' },
-  plan: ['boots', 'blade', 'vest', 'riot', 'cutter', 'runners', 'spiked', 'dumbbell', 'opener', 'porcupine'],
   ai: {},
   look: { human: 'beebo' /* moved by human.js, from public/moves/beebo.json */ }
 });
@@ -843,7 +859,7 @@ add('beebo', {
 const stabOf = u => { const K = u.def.kit; return K.vKind === 2 ? { key: 'w', qMax: K.wMax, qKeep: K.wKeep, qMin: K.wMin, qLen: K.wLen, qFront: K.wFront, qSide: K.wSide, qFast: K.wFast, qSlow: K.wSlow, qMore: K.wMore, qHide: K.wHide, qRest: K.wRest } : { ...K, key: 'q' }; };
 const bladeOf = u => { const K = u.def.kit; return K.vKind === 2 ? { key: 'q', hits: K.qHits, time: K.qTime, as: K.qAs, range: K.qReach } : { key: 'e', hits: K.eHits, time: K.eTime, as: K.eAs, range: K.eRange }; };
 const markOf = u => { const K = u.def.kit; return K.vKind === 2 ? { time: K.pTime, ready: K.pReady, ms: K.pMs, msFor: K.pMsFor } : { time: K.wTime, ready: K.wReady, ms: K.wMs, msFor: K.wMsFor }; };
-add('ike', { name: 'Slick', role: 'Assassin. Sizes you up, then cashes in', hp: 610, hpG: 100, ad: 62, adG: 3.2, armor: 28, arG: 4.3, as: .66, asG: 2.8, ms: 345, range: 150, body: 60, regen: 5, wind: .1,
+add('ike', { name: 'Slick', role: 'Assassin. Sizes you up, then cashes in', hp: 610, hpG: 100, ad: 62, adG: 3.2, armor: 28, arG: 4.3, mr: 22, mrG: 2.1, as: .66, asG: 2.8, ms: 340, range: 150, body: 60, regen: 5, mana: 300, manaG: 40, mreg: 1.6, mregG: .08, wind: .1,
   passive: ['Side hustle', 'Every minion he kills pays a random amount of extra gold. Killing an enemy champion pays extra gold too.'],
   q: ['Switchblade', 'Hold to charge, release to dash forward through enemies, then stab once in front of where he lands. The stab hits the first enemy in its way, the dash itself hurts nobody. The longer the charge, the longer the dash and the harder the stab. It pops a full Sized up mark, but adds no hits to it. After 1.2 s of charging he is invisible to enemies until he lets go. Releases by itself after a while.'],
   w: ['Sized up', 'Always on. Three hits on the same enemy champion mark them. Basic attacks, Katana attacks and his E dash count as one each. His next basic attack, Q or R on a marked champion pops the mark for bonus damage and gives him a burst of move speed that fades out.'],
@@ -856,7 +872,7 @@ add('ike', { name: 'Slick', role: 'Assassin. Sizes you up, then cashes in', hp: 
   e2: ['Kick off', 'Dash to the enemy nearest the cursor and kick them, then spring back off them, the way he came from, also over walls. Damages and slows them, and pops a full Sized up mark. Works on minions and monsters too, and on dead champions of both teams.'],
   pics2: { passive: 'ike.w', q: 'ike.e', w: 'ike.q', e: 'ike.e2' }, cd2: { q: [9, 8.5, 8, 7.5, 7], w: [10, 9.5, 9, 8.5, 8], e: [12, 11, 10, 9, 8], r: [90, 75, 60] },
   only: { ...Object.fromEntries('q w e e2 wTime wReady wMs wMsFor qMax qKeep qMin qLen qFront qSide qFast qSlow qMore qHide eDash eHits eTime eAs eRange'.split(' ').map(n => [n, 1])), ...Object.fromEntries('q2 w2 e3 pDmg pUp pAd pTime pReady pMs pMsFor qHits qTime qAs qReach wMax wKeep wMin wLen wFront wSide wFast wSlow wMore wHide eFar eBack eSlow eSlowT'.split(' ').map(n => [n, 2])) },
-  cd: { q: [10, 9.5, 9, 8.5, 8], w: [0, 0, 0, 0, 0], e: [12, 11.5, 11, 10.5, 10], r: [90, 75, 60] }, dmg: { q: ['Stab', [60, 95, 130, 165, 200], { ad: .8 }], w: ['Popping the mark', [50, 85, 120, 155, 190], { ad: .6 }], e: ['Each katana attack', [15, 25, 35, 45, 55], { ad: .25 }], e2: ['The dash', [50, 75, 100, 125, 150], { ad: .4 }], r: ['Heart rip', [150, 250, 350], { ad: .9 }], r2: ['Heals him', [60, 100, 140], { ad: .3 }],
+  cost: { q: [20, 0], w: [20, 0], e: [15, 0], r: [50, 0] }, cd: { q: [10, 9.5, 9, 8.5, 8], w: [0, 0, 0, 0, 0], e: [12, 11.5, 11, 10.5, 10], r: [90, 75, 60] }, dmg: { q: ['Stab', [60, 95, 130, 165, 200], { ad: .8 }], w: ['Popping the mark', [50, 85, 120, 155, 190], { ad: .6 }], e: ['Each katana attack', [15, 25, 35, 45, 55], { ad: .25 }], e2: ['The dash', [50, 75, 100, 125, 150], { ad: .4 }], r: ['Heart rip', [150, 250, 350], { ad: .9 }], r2: ['Heals him', [60, 100, 140], { ad: .3 }],
     q2: ['Each katana attack', [15, 25, 35, 45, 55], { ad: .25 }], w2: ['Stab', [60, 95, 130, 165, 200], { ad: .8 }], e3: ['The kick', [50, 80, 110, 140, 170], { ad: .4 }] },
   kit: { vKind: ['Kit (the new one is 2)', 2, ' of 2'], pDmg: ['Passive pop damage at level 1', 50, '', [0, 400, 5]], pUp: ['Passive pop damage each level after', 9, '', [0, 60, 1]], pAd: ['Passive pop damage, of his damage', 60, '%'], pTime: ['Passive marks last', 4, ' s'], pReady: ['Passive stays ready to pop', 6, ' s'], pMs: ['Passive move speed after the pop', 30, '%'], pMsFor: ['Passive move speed fades out over', 3, ' s'],
     qHits: ['Q katana attacks', 3, ' attacks'], qTime: ['Q katana lasts', 6, ' s'], qAs: ['Q attack speed', 50, '%'], qReach: ['Q extra reach', 125, ' units'],
@@ -933,20 +949,21 @@ add('ike', { name: 'Slick', role: 'Assassin. Sizes you up, then cashes in', hp: 
         let room = -1, sx = bx, sy = by; for (const g of [0, .5, -.5, 1, -1, 1.6, -1.6, 2.3, -2.3, 3.14]) { const dx = bx * Math.cos(g) - by * Math.sin(g), dy = bx * Math.sin(g) + by * Math.cos(g), m = march({ x: t.x, y: t.y }, dx, dy, gap); if (m > room + 1) { room = m; sx = dx; sy = dy; } if (room >= gap - 1) break; }
         put(u, t.x + sx * room, t.y + sy * room); show(u, 'ikeblink', { v: 'none', x: u.x, y: u.y, x2: x, y2: y, d: K.rHit * .6 }); move(u, 'q_stab', K.rHit);
         cast(u, [-sx, -sy], K.rHit, () => { rest(u, K.rRest); if (t.dead || t.gone || t.inv > 0 || !w.champs.includes(t)) return; const d = dist(u, t) || 1; u.fx = (t.x - u.x) / d; u.fy = (t.y - u.y) / d; rip(u, t); }); } }; },
-  snd: {}, plan: ['blade', 'boots', 'cutter', 'tooth', 'opener', 'fang', 'skate', 'jackhammer'], ai: { q: ['at', 520, 0, .3, .7], e: ['at', 350], r: ['at', 450, 0, 0, .8, 'low'] }, ai2: { q: ['at', 320, 0, 0, .9], w: ['at', 520, 0, .3, .7], e: ['at', 'eFar', 0, 0, .9] },
+  plan: ['adl1', 'mshaste', 'adlhaste1', 'adl2', 'adpen1', ['adar2', 'admr1']],
+  snd: {}, ai: { q: ['at', 520, 0, .3, .7], e: ['at', 350], r: ['at', 450, 0, 0, .8, 'low'] }, ai2: { q: ['at', 320, 0, 0, .9], w: ['at', 520, 0, .3, .7], e: ['at', 'eFar', 0, 0, .9] },
   look: { attack: ['stab', 'stab2'], follow: .3, /* the stab's follow through takes at most .3 s, then he is back in his stance */ armed: u => u.ikK > 0 ? ['katana1', 'katana2'] : null, loop: u => u.ikQ > 0 ? 'sneak' : null, /* creeping while Q charges */ hide: u => u.ikK > 0 ? ['katanaS', 'knife'] : ['katana'], /* the katana is in its sheath on his right hip (katanaS) until E, then in his left hand (katana) instead of the switchblade */ run: 'swagger', calm: { from: 'idle', k: .75, re: /^(shoulder|arm|fore|hand)[LR]$/, pin: 'hips' } } });
 
 /* ---------- 8. Porter (Roamer in files and code), a traveller with a suitcase full of ghosts. Cameron's. How his abilities look is in fx/roamer.js ---------- */
 /* the shape of his W: how far it goes at angle a from the way he faces (to the left is plus), as a share of its reach. A circle pushed a little ahead, the same as quakeEdge in fx/quake.js, which draws it. test/roamer.js checks that they stay the same */
 const oval = a => .94 + .06 * Math.cos(a); let wide = 0; for (let i = 0; i < 720; i++) wide = Math.max(wide, oval(i / 360 * Math.PI)); const quakeEdge = a => oval(a) / wide;
-add('roamer', { name: 'Porter', role: 'Mage. A traveller with ghosts in his suitcase', hp: 600, hpG: 101, ad: 58, adG: 3, armor: 24, arG: 4.2, as: .65, asG: 2.6, ms: 330, range: 550, body: 58, regen: 3.5, wind: .2, shot: 1700,
+add('roamer', { name: 'Porter', role: 'Mage. A traveller with ghosts in his suitcase', magic: 1, hp: 600, hpG: 101, ad: 58, adG: 3, armor: 24, arG: 4.2, mr: 19, mrG: 2.1, as: .65, asG: 2.6, ms: 330, range: 550, body: 58, regen: 3.5, mana: 400, manaG: 50, mreg: 1.8, mregG: .12, wind: .2, shot: 1700,
   passive: ['No passive yet', 'He does not have one yet.'], q: ['Black cats', 'Throw a swarm of black cats out of his suitcase in a narrow cone, after a moment of standing still. They damage every enemy they run through and push them back. A stun during that moment stops it.'], w: ['Tremor', 'Stand still for a moment, then stomp the ground. The street shakes in a circle that reaches a little further in front of him, damaging enemies and scaring them: they run away from him, slower than usual, and can do nothing else.'],
   e: ['Round trip', 'Throw out a ghostly cat with his train ticket in its mouth. It walks in circles where it lands. Use this again while the cat is there to travel back to that spot, over walls. Enemies can see the cat.'], r: ['End of the line', 'Chain up an enemy champion near him. They are damaged and stunned.'],
   /* his second kit (vKind 2), a mage support, the one he has from the start. The first is still there: a switch in the testing tools under Practice while you play him. Q also fears, W is two small slams, E is a lantern an ally can take, R is the same */
   q2: ['Black cats', 'Throw a swarm of black cats out of his suitcase in a narrow cone, after a moment of standing still. They damage every enemy they run through, push them back a little and scare them: they run away from him and can do nothing else. A stun during that moment stops it.'], w2: ['Aftershock', 'Stomp the ground. The street breaks open in a small circle at his feet, and right after it in another one where you aimed. Enemies can see where the second one will land from the start. Each damages enemies and slows them heavily, and stuns enemy champions for a very short moment.'],
   e2: ['Night light', 'Throw out a ghostly cat that sets down a lantern. The first ally champion to right click it gets a shield and is pulled to him, over walls. The lantern goes out if he moves too far away from it.'],
   only: { qFear: 2, qPace: 2, qNudge: 2, qPush: 1, w: 1, wSize: 1, wFear: 1, wPace: 1, w2: 2, wFar: 2, wPit: 2, wGap: 2, wHeavy: 2, wHeavyT: 2, wJolt: 2, e: 2, eLen: 1, eTime: 1, eFar: 2, eStay: 2, eTake: 2, eHold: 2, eLeash: 2 },
-  cd: { q: [8, 7.5, 7, 6.5, 6], w: [13, 12, 11, 10, 9], e: [20, 18, 16, 14, 12], r: [110, 95, 80] }, dmg: { q: ['Damage', [70, 110, 150, 190, 230], { ad: .7 }], w: ['Damage', [60, 95, 130, 165, 200], { ad: .6 }], w2: ['Each slam', [45, 75, 105, 135, 165], { ad: .45 }], e: ['Shield', [50, 80, 110, 140, 170], { pct: .03 }], r: ['Damage', [150, 250, 350], { ad: .8 }] },
+  cost: { q: [65, 5], w: [60, 5], e: [70, 5], r: [120, 0] }, cd: { q: [8, 7.5, 7, 6.5, 6], w: [13, 12, 11, 10, 9], e: [20, 18, 16, 14, 12], r: [110, 95, 80] }, dmg: { q: ['Damage', [70, 110, 150, 190, 230], { ap: .7 }], w: ['Damage', [60, 95, 130, 165, 200], { ap: .6 }], w2: ['Each slam', [45, 75, 105, 135, 165], { ap: .45 }], e: ['Shield', [50, 80, 110, 140, 170], { ap: .3, pct: .03 }], r: ['Damage', [150, 250, 350], { ap: .8 }] },
   kit: { vKind: ['Kit (the new one is 2)', 2, ' of 2'], qNudge: ['Q pushes back', 90, ' units'], qFear: ['Q fear lasts', 1, ' s'], qPace: ['Q feared enemies run at', 60, '% of their speed', [0, 150, 5]],
     wFar: ['W second slam reaches', 600, ' units'], wPit: ['W size of each slam', 175, ' units'], wGap: ['W second slam comes after', .3, ' s', [0, 3, .05]], wHeavy: ['W slow', 60, '%'], wHeavyT: ['W slow lasts', 1.5, ' s'], wJolt: ['W stuns for', .15, ' s', [0, 1, .05]],
     eFar: ['E range', 900, ' units'], eStay: ['E lantern stays for', 6, ' s'], eTake: ['E ally can take it from', 300, ' units'], eHold: ['E shield lasts', 3, ' s'], eLeash: ['E lantern goes out past', 1500, ' units', [300, 5000, 50]], ePull: ['E pull speed', 1500, '', [300, 4000, 50]],
@@ -985,7 +1002,7 @@ add('roamer', { name: 'Porter', role: 'Mage. A traveller with ghosts in his suit
       /* the lantern of his second kit. lamp: the zone an ally can take with a right click. The engine asks take() whether they can from where they are, and grab() pulls t to him. Both also run on the page of whoever takes it */
       lamp: 'lantern', take: (u, z, t) => z.t >= k(u).eFly && dist(z, t) <= k(u).eTake + t.r,
       grab(u, z, t) { const K = k(u), x = t.x, y = t.y, d = dist(u, t), gap = u.r + t.r + 15, time = clamp(d / K.ePull, .15, .8); z.done = 1; Object.assign(t, { order: null, path: null, wind: null, cast: null, dash: null, recall: 0 });
-        if (!CL) { shield(t, dm(u, 'e'), K.eHold); show(u, 'roamtake', { v: 'none', t, x: z.x, y: z.y, x2: u.x, y2: u.y, d: time }); }
+        if (!CL) { shield(t, dm(u, 'e'), K.eHold, u); show(u, 'roamtake', { v: 'none', t, x: z.x, y: z.y, x2: u.x, y2: u.y, d: time }); }
         /* to the side of him they come from, wherever he goes meanwhile. Somebody closer than that stays where they are */
         jump(t, () => { const l = Math.hypot(x - u.x, y - u.y) || 1; return d <= gap ? { x, y } : { x: u.x + (x - u.x) / l * gap, y: u.y + (y - u.y) / l * gap }; }, time, 45, () => {}); },
       e(u, c) { const K = k(u), old = ticket(u);
@@ -1000,16 +1017,17 @@ add('roamer', { name: 'Porter', role: 'Mage. A traveller with ghosts in his suit
       r(u, c) { const K = k(u), t = prey(u, c); if (typeof t === 'string') { show(u, 'no', { say: t }); return false; } const a = aim(u, t); move(u, 'attack', K.rWait);
         cast(u, a, K.rWait, () => { rest(u, K.rRest); if (t.dead) return; cd(u, 'r'); show(u, 'roamchain', { v: 'none', t, x: t.x, y: t.y, d: K.rFly + K.rStun }); if (CL) return;
           after(K.rFly, () => { if (t.dead || t.inv > 0 || !w.champs.includes(t)) return; stun(t, K.rStun); show(u, 'roambind', { v: 'none', t, x: t.x, y: t.y }); damage(u, t, dm(u, 'r'), { spell: 1 }); }); }); } }; },
-  snd: { loose: 'ratk', over: 'rmew', hit: 'rhit', hitOver: 'rhmew' }, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'], ai: { r: ['at', 480], w: ['at', 300, 0, 0, .8], q: ['lead', 600, 1200, .4, .8], e: ['away', 450, 0, 0, .5, 'hurt'] }, ai2: { w: ['lead', 560, 99999, .5, .8], e: ['ally', 'eFar', 0, 0, .8, 'hurt'] },
+  plan: ['aphastemana1', 'mshaste', 'apmp1', ['apar1', 'apmrten1'], 'ap1', 'apmpen1'],
+  snd: { loose: 'ratk', over: 'rmew', hit: 'rhit', hitOver: 'rhmew' }, ai: { r: ['at', 480], w: ['at', 300, 0, 0, .8], q: ['lead', 600, 1200, .4, .8], e: ['away', 450, 0, 0, .5, 'hurt'] }, ai2: { w: ['lead', 560, 99999, .5, .8], e: ['ally', 'eFar', 0, 0, .8, 'hurt'] },
   look: { run: 'walk', goo: {} /* basic attacks are the ghost magic of fx/hex.js, from the bone handtip. What is in here differs from its sliders, like { size: 1.2 } */ } });
 
 /* ---------- 9. Lush (Drunk in files and code), the tipsy support. Cameron's. Her moves are rough first versions (people/Cameron/drunk/moves.json) ---------- */
 /* R is on its own (tie and yank below), so it can be swapped for another ult without touching the rest */
-add('drunk', { name: 'Lush', role: 'Support. Gets faster the more she helps', hp: 590, hpG: 98, ad: 52, adG: 2.5, armor: 27, arG: 4.3, as: .64, asG: 2.2, ms: 335, range: 425, body: 58, regen: 4.5, wind: .19, shot: 1500,
+add('drunk', { name: 'Lush', role: 'Support. Gets faster the more she helps', magic: 1, hp: 590, hpG: 98, ad: 52, adG: 2.5, armor: 27, arG: 4.3, mr: 22, mrG: 2.1, as: .64, asG: 2.2, ms: 330, range: 425, body: 58, regen: 4.5, mana: 400, manaG: 50, mreg: 1.8, mregG: .12, wind: .19, shot: 1500,
   passive: ['Tipsy', 'Healing an ally champion or damaging an enemy champion with an ability gives move speed. Pulling one back with E counts too. It stacks. Basic attacks do not count.'], q: ['On the house', 'Send out a slow, wide orb. It passes through everyone and heals each ally champion it touches. It bounces off the first wall it meets, and then it can heal everyone again. It heals her too, if it touches her after it left her hands. Enemies it touches take damage once each, minions a little less. Champions are also slowed a little.'], w: ['Liquid courage', 'Toss a drink to the champion nearest the cursor, or drink it herself: point at her or press Alt+W. She or an ally gets a shield, move speed and attack speed. When it wears off they are hungover and slowed for a moment. An enemy gets a bad one: they move and attack a little slower for a short time, without taking damage.'],
   e: ['Kicked out', 'A sudden, hard kick in a narrow line. Damages enemies and sends them flying back. If it hits, press E again within a moment to pull them back to her. Both end in a very short stun. She needs a moment to find her feet again, hit or miss, but the pull does not have to wait for it.'], r: ['Pay your tab', 'Tie a rope of liquor to every enemy champion around her. They are slowed while it holds, and she can move and use her other abilities. Then she yanks them all in and damages them. Getting far enough away breaks the rope.'],
   r2: ['Pay your tab', 'Everyone has had enough. Every enemy champion around her is poisoned and takes damage over time, however far they run. It stops short of killing them.'], only: { r: 1, r2: 2, rTime: 1, rSlow: 1, rSnap: 1, rLast: 2 } /* on the ability card with which kind of R */,
-  cd: { q: [8, 7.5, 7, 6.5, 6], w: [14, 13, 12, 11, 10], e: [12, 11, 10, 9, 8], r: [120, 105, 90] }, dmg: { q: ['Heals each ally', [50, 75, 100, 125, 150], { pct: .04 }], q2: ['Damage to enemies', [40, 60, 80, 100, 120], { ad: .3 }], w: ['Shield', [60, 90, 120, 150, 180], { pct: .04 }], e: ['Damage', [60, 95, 130, 165, 200], { ad: .5 }], r: ['Damage', [150, 225, 300], { ad: .7 }], r2: ['Damage in all', [225, 350, 475], { ad: 1 }] },
+  cost: { q: [65, 5], w: [75, 5], e: [55, 5], r: [120, 0] }, cd: { q: [8, 7.5, 7, 6.5, 6], w: [14, 13, 12, 11, 10], e: [12, 11, 10, 9, 8], r: [120, 105, 90] }, dmg: { q: ['Heals each ally', [50, 75, 100, 125, 150], { ap: .25, pct: .04 }], q2: ['Damage to enemies', [40, 60, 80, 100, 120], { ap: .3 }], w: ['Shield', [60, 90, 120, 150, 180], { ap: .3, pct: .04 }], e: ['Damage', [60, 95, 130, 165, 200], { ap: .5 }], r: ['Damage', [150, 225, 300], { ap: .7 }], r2: ['Damage in all', [225, 350, 475], { ap: 1 }] },
   kit: { pUp: ['Passive each', 6, '% move speed'], pMax: ['Passive stacks up to', 5, ' times', [1, 10, 1]], pTime: ['Passive lasts', 4, ' s'],
     qLen: ['Q range', 900, ' units'], qWide: ['Q to each side', 90, ' units'], qFast: ['Q speed', 425, ''], qBank: ['Q bounces off walls', 1, ' times', [0, 5, 1]], qLess: ['Q damage to minions', 75, '%', [0, 200, 5]], qSlow: ['Q slows enemies', 15, '%'], qSlowT: ['Q slow lasts', 1, ' s'], qWait: ['Q wind up', .2, ' s', [0, 1, .05]], qRest: ['Q stands still after', .1, ' s', [0, 1, .05]],
     wRange: ['W range', 650, ' units'], wTime: ['W lasts', 4, ' s'], wMs: ['W move speed', 25, '%'], wAs: ['W attack speed', 35, '%'], wSlow: ['W hangover slow', 30, '%'], wSick: ['W hangover lasts', 1.75, ' s'], wFoeMs: ['W slows an enemy', 15, '%'], wFoeAs: ['W enemy attacks slower', 20, '%'], wFoeT: ['W on an enemy lasts', 2, ' s'], wWait: ['W wind up', .1, ' s', [0, 1, .05]], wRest: ['W stands still after', .05, ' s', [0, 1, .05]],
@@ -1036,8 +1054,8 @@ add('drunk', { name: 'Lush', role: 'Support. Gets faster the more she helps', hp
        u.sick: { t, n: beats left, at: the next one, each: its damage }. st is 2 while it runs, so ropes and poison are told apart.
        Only the first beat counts as her attacking them, or towers would turn on her for all of it */
     const spike = u => { const K = k(u); u.st = 2; u.stT = K.rLast; if (CL) return; const n = Math.max(1, Math.round(K.rLast / K.rBeat)), all = near(u);
-      u.sick = [...(u.sick || []).filter(q => !all.includes(q.t)), ...all.map(t => ({ t, n, at: w.t + K.rBeat, gap: K.rBeat, each: dm(u, 'r2') / n, first: 1 }))]; for (const t of all) { up(u); show(u, 'drunkpoison', { v: 'none', sly: 1, t, d: K.rLast }); } };
-    const ache = u => { if (CL || !u.sick) return; for (const q of u.sick) { if (q.t.dead || !w.champs.includes(q.t)) q.n = 0; else if (w.t >= q.at - 1e-6) { q.at += q.gap; q.n--; show(u, 'drunkache', { v: 'none', sly: 1, t: q.t }); damage(u, q.t, q.each, { spell: 1, burn: 1, spare: 1, back: !q.first }); q.first = 0; } }
+      u.sick = [...(u.sick || []).filter(q => !all.includes(q.t)), ...all.map(t => ({ t, n, at: w.t + K.rBeat, gap: K.rBeat, each: dm(u, 'r2') / n, first: 1, cause: u.cause }))]; for (const t of all) { up(u); show(u, 'drunkpoison', { v: 'none', sly: 1, t, d: K.rLast }); } };
+    const ache = u => { if (CL || !u.sick) return; for (const q of u.sick) { if (q.t.dead || !w.champs.includes(q.t)) q.n = 0; else if (w.t >= q.at - 1e-6) { q.at += q.gap; q.n--; show(u, 'drunkache', { v: 'none', sly: 1, t: q.t }); damage(u, q.t, q.each, { spell: 1, burn: 1, spare: 1, back: !q.first, cause: q.cause }); q.first = 0; } }
       if (!(u.sick = u.sick.filter(q => q.n > 0)).length) u.sick = null; };
     /* E twice: the kick, then the pull. eS is how long she can still press it again, from the first press on, and the page of whoever plays her is told.
        eNow is the same on her own page only, until the server's answer gets there. booted: who the kick hit, only the server knows */
@@ -1062,11 +1080,11 @@ add('drunk', { name: 'Lush', role: 'Support. Gets faster the more she helps', hp
         beam(u, 'booze', aim(u, c), { v: K.qFast, w: K.qWide, len: K.qLen, champs: 1, fly: 1, seen: new Set(), left: K.qBank, hit() {}, step(s) { if (bank(s)) { healed = new Set(); gone = true; show(u, 'drunkbounce', { v: 'none', x: s.x, y: s.y }); } if (CL) return; if (!gone && dist(s, u) > K.qWide + u.r) { gone = true; healed.delete(u); }
           for (const t of w.units) { if (t.dead || (t.kind !== 'champ' && (t.kind !== 'minion' || t.team === u.team)) || dist(s, t) > K.qWide + t.r) continue;
           if (t.team !== u.team) { if (stung.has(t) || t.inv > 0) continue; stung.add(t); show(u, 'drunksting', { v: 'none', sly: 1, t }); const small = t.kind !== 'champ'; damage(u, t, dm(u, 'q2') * (small ? K.qLess / 100 : 1), { spell: 1 }); if (!t.dead && !small) slow(t, K.qSlow / 100, K.qSlowT); continue; }
-          if (healed.has(t)) continue; healed.add(t); heal(t, dm(u, 'q')); if (t !== u) up(u); show(u, 'drunkheal', { v: 'none', t }); } } }); }); },
+          if (healed.has(t)) continue; healed.add(t); heal(t, dm(u, 'q'), u); if (t !== u) up(u); show(u, 'drunkheal', { v: 'none', t }); } } }); }); },
       w(u, c) { const K = k(u), t = pal(u, c); if (typeof t === 'string') { show(u, 'no', { say: t }); return false; } move(u, 'w', K.wWait);
         cast(u, aim(u, t), K.wWait, () => { rest(u, K.wRest); if (t.dead) return;
           if (t.team !== u.team) { show(u, 'drunkw', { v: 'zap', x2: t.x, y2: t.y, tint: '#e8a33a', foe: 1 }); slow(t, K.wFoeMs / 100, K.wFoeT); dull(t, K.wFoeAs / 100, K.wFoeT); return; }
-          show(u, 'drunkw', { v: 'zap', x2: t.x, y2: t.y, tint: '#e8a33a', own: t === u ? 1 : 0 }); shield(t, dm(u, 'w'), K.wTime); zip(t, K.wMs, K.wTime);
+          show(u, 'drunkw', { v: 'zap', x2: t.x, y2: t.y, tint: '#e8a33a', own: t === u ? 1 : 0 }); shield(t, dm(u, 'w'), K.wTime, u); zip(t, K.wMs, K.wTime);
           pep(t, K.wAs / 100, K.wTime, () => { slow(t, K.wSlow / 100, K.wSick); show(u, 'drunkhang', { v: 'none', t }); }); }); },
       e(u, c) { const K = k(u); if (twice(u) > 0) { const all = caught(u); over(u); move(u, 'pull', K.eTug); show(u, 'drunkhook', { v: 'none' }); for (const t of all) show(u, 'drunkreel', { v: 'none', sly: 1, t, d: K.eTug + .3 });
           cast(u, [u.fx, u.fy], K.eTug, () => { rest(u, K.eCalm); for (const t of all) if (!t.dead) reel(u, t); }); return; }
@@ -1074,15 +1092,17 @@ add('drunk', { name: 'Lush', role: 'Support. Gets faster the more she helps', hp
         cast(u, a, K.eWait, () => { rest(u, K.eRest); show(u, 'drunke', { v: 'box', dx: a[0], dy: a[1], r: K.eLen, wide: K.eWide, tint: '#e8a33a' }); if (CL) return; u.booted = []; u.eS = K.eAgain;
           line(u, u.x, u.y, a[0], a[1], K.eLen, K.eWide, t => { show(u, 'drunkkicked', { v: 'none', sly: 1, t, x: t.x, y: t.y, dx: a[0], dy: a[1] }); damage(u, t, dm(u, 'e'), { spell: 1 }); if (t.dead || t.kind === 'building') return; u.booted.push(t); shove(t, a[0], a[1], K.ePush, { v: K.eFast, ease: 1, hold: K.eHold, done: () => stun(t, K.eStun) }); }); if (!u.booted.length) over(u); }); },
       r(u, c) { const K = k(u); move(u, 'ult', K.rWait); cast(u, [u.fx, u.fy], K.rWait, () => { rest(u, K.rRest); show(u, 'drunkr', { v: 'ring', r: K.rSize, tint: '#e8a33a', kind: K.rKind }); if (K.rKind === 2) spike(u); else tie(u); }); } }; },
-  snd: { loose: 'da', hit: 'dh' }, plan: ['boots', 'vest', 'riot', 'runners', 'daruma', 'megaphone', 'hourglass', 'boulder', 'racers'], ai: { r: ['at', 400, 0, 0, .7], q: ['ally', 'qLen', 425, .2, .8, 'hurt', 500], w: ['ally', 'wRange', 0, 0, .5, 0, 550], e: ['at', 440, 0, 0, .7] },
+  plan: ['aphsp1', 'mshaste', 'aphsp5', 'aphsp2', ['arhastemana1', 'mrhastemana1'], 'aphsp4'],
+  snd: { loose: 'da', hit: 'dh' }, ai: { r: ['at', 400, 0, 0, .7], q: ['ally', 'qLen', 425, .2, .8, 'hurt', 500], w: ['ally', 'wRange', 0, 0, .5, 0, 550], e: ['at', 440, 0, 0, .7] },
   look: { attack: ['attack', 'attack2'], shot: 'booze', run: 'walk', rest: ['idle2'], pace: 'dr.pace' /* a slider in public/fx/drunk.js */ } });
 /* ---------- 10. Boulder. Clug's, in a file of his own ---------- */
 (root.Boulder || require('./boulder.js')).add(add);
 /* ---------- 11. the tarot champion. Clug's, in a file of her own ---------- */
 (root.Tarot || require('./tarot.js')).add(add);
 /* ---------- 12. the cowgirl with the repeater: Rook, called Crow in files and code. Her gun, her passive and her abilities are in crow.js and the folder crow. Cameron's ---------- */
-add('crow', (root.Crow || require('./crow.js')).kit({ name: 'Rook', role: 'Marksman. A cowgirl gunslinger', hp: 600, hpG: 101, ad: 60, adG: 3, armor: 24, arG: 4.2, as: .65, asG: 3, ms: 330, range: 500, body: 58, regen: 3.5, wind: .19, shot: 2400,
-  snd: { loose: 'crowshot', hit: 'crowhit' } /* all the others: fx/crow-sound.js */, plan: ['blade', 'boots', 'gloves', 'wraps', 'tooth', 'fang', 'speedbag', 'dice', 'jaws', 'belt'],
+add('crow', (root.Crow || require('./crow.js')).kit({ name: 'Rook', role: 'Marksman. A cowgirl gunslinger', hp: 600, hpG: 101, ad: 60, adG: 3, armor: 24, arG: 4.2, mr: 19, mrG: 2.1, as: .65, asG: 3, ms: 330, range: 500, body: 58, regen: 3.5, mana: 350, manaG: 45, mreg: 1.6, mregG: .1, cost: { q: [40, 3], w: [45, 3], e: [40, 3], r: [80, 0] }, wind: .19, shot: 2400,
+  plan: ['adcritl1', 'msas', 'adcrit2', 'adcritpen1', 'critasms1', 'adls2'],
+  snd: { loose: 'crowshot', hit: 'crowhit' } /* all the others: fx/crow-sound.js */,
   look: { attack: ['attack'], mix: .1 /* the rifle comes up to her shoulder instead of being there at once */, run: 'walk' /* Cameron's rifle run, both hands on the gun */,
     /* her second Q: the pistol is out, the repeater put away */ armed: u => root.Crow.six(u) /* the revolver: one hand, and at her waist for Q */ ? u.crP > 0 ? (u.crP === 1 ? ['hipend'] : ['hip', 'hip2', 'hip3']) : ['gunshot', 'gunshot2'] : u.crPT > 0 ? (u.crP === 1 ? ['pistolend'] : ['pistol', 'pistol2', 'pistol3']) : null,
     gait: u => root.Crow.six(u) ? u.crPT > 0 ? ['hipidle', 'hipwalk'] : ['gunidle', 'pistolwalk'] : u.crPT > 0 ? ['pistolidle', 'pistolwalk'] : null, upper: ['draw', 'holster', 'hipdraw', 'hipup', 'gunload'], flip: ['hipup'] /* between her quick shots and the special bullet it goes on while she already aims */,

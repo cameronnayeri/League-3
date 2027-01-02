@@ -5,7 +5,7 @@
 (root.JerryParts ||= {}).e = {
   card: ['Gas and go', 'Slide a short distance and leave a trail of oil that slows enemies. The oil lights itself a moment later, in the order he poured it, and damages everyone in it.'],
   cd: [16, 14.75, 13.5, 12.25, 11],
-  dmg: { e2: ['Fire, each half second', [20, 30, 40, 50, 60], { ad: .15 }] },
+  dmg: { e2: ['Fire, each half second', [20, 30, 40, 50, 60], { ap: .15 }] },
   kit: { eFar: ['E slide', 320, ' units'], eDash: ['E slide takes', .25, ' s', [.1, 1, .05]], eSize: ['E oil size', 80, ' units'], eGap: ['E oil each', 50, ' units', [20, 150, 5]], eDrag: ['E slow', 30, '%'], eFuse: ['E oil lights itself after', 1, ' s'], eBurn: ['E fire lasts', 2.5, ' s'], ePause: ['E stands still after the slide', .1, ' s', [0, 1, .05]] },
   quiet: ['eDash', 'eGap', 'ePause'],
   ai: ['away', 300, 0, 0, .7],

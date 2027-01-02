@@ -44,3 +44,8 @@ ok('and says so with nobody at the cursor', typeof pick({ x: -900, y: 900 }) ===
 const s = world('snorkel', 1), shows = () => Object.keys(Aims.of(s.w, s.u, 'r', { x: 150, y: 0 })[0])[0], first = shows();
 s.u.st = 1;
 ok('Snorkel R shows the spray first, then the sniper shot', first === 'cone' && shows() === 'lane');
+
+const t = world('tarot'), tq = () => Aims.of(t.w, t.u, 'q', { x: 150, y: 0 }), key = k => { t.w.send('me', { k, x: 150, y: 0 }); for (let i = 0; i < 6; i++) t.w.tick(); };
+ok('Tarot Q with Shift is the key alone: she holds it', tq() === 'now');
+key('r');
+ok('in her R it shows where the next card will land', t.u.taR > 0 && !!tq()[0].shape);

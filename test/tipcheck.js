@@ -1,3 +1,4 @@
+require('./stock/items.js');
 // every damage number on a card against what the engine really does
 const { M, MAPS, ok } = require('./lib.js');
 const T = require('../public/tips.js');
@@ -10,7 +11,8 @@ const mk = (key, rk) => {
   for (const c of w.camps) c.next = 1e9;
   for (let i = 1; i < 9; i++) w.hack.level(u);
   w.hack.gold(u, 5000);
-  u.items = ['blade', 'fang'];
+  u.items = ['tSword', 'tPick'];
+  w.set(`CHAMPS.${key}.ap`, 150); // so a share of ability power counts too
   for (const q of w.units)
     if (q.kind === 'building') {
       q.range = 0;
@@ -21,8 +23,8 @@ const mk = (key, rk) => {
   const d = w.hack.dummy(-200, 2130, 'clobber');
   d.post = {x:-200,y:2130};
   for (let i = 0; i < 5; i++) w.tick();
-  d.def = Object.assign({}, d.def, {armor:0,arG:0});
-  d.armor = 0;
+  d.def = Object.assign({}, d.def, {armor:0,arG:0,mr:0,mrG:0});
+  d.armor = d.mr = 0;
   d.max = d.hp = 1e6;
   const go = s => {
     for (let i = 0; i < s * 60; i++) {
