@@ -415,7 +415,7 @@ function out(r, p) {
 
 /* ---------- what each player is sent ---------- */
 const PRIV = new Set(['catch', 'toss', 'miss', 'loot', 'no', 'cancel', 'blocked', 'buy', 'rank', 'level', 'recall', 'buff', 'warn']);
-const ALL = new Set(['over', 'fall', 'rise', 'boss', 'slain']);
+const ALL = new Set(['over', 'fall', 'rise', 'boss', 'slain', 'wanted']);
 const SKIP = new Set(['land', 'die', 'spell', 'calm']);
 const r1 = v => Math.round(v * 10) / 10;
 let ids = 1;
@@ -611,7 +611,8 @@ function feed(r, p, evs) {
           c.score.missed,
           Math.round(c.score.earned),
           r.all.get(c.pid) && r.all.get(c.pid).ping,
-          c.score.assists
+          c.score.assists,
+          w.bounty(c)
         ])
     });
     if (st !== p.st) {

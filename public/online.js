@@ -371,7 +371,8 @@ function Match(go, settings, send) {
         missed: q[9],
         earned: q[10],
         ping: q[11],
-        assists: q[12]
+        assists: q[12],
+        bounty: q[13]
       }));
       if (M.me) {
         const q = M.score.find(v => v.id === go.you);
@@ -565,6 +566,7 @@ function Match(go, settings, send) {
       ap: mine[p.ap],
       mr: mine[p.mr],
       streak: mine[p.streak],
+      cxp: mine[p.cxp],
       respawn: mine[p.respawn],
       free: !!mine[p.free],
       god: !!mine[p.god],

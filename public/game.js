@@ -696,6 +696,12 @@ const SVHITW = { r: .45, g: .13, b: .012 },
   SVHIT = { r: .1, g: .42, b: .55 };
 
 // captures only
+/* who got the bounty of somebody who died, for the line at the top */
+const shutdown = e =>
+  !e.prize ? '' : e.by && e.to.id === e.by.id ? `. Shutdown, ${e.prize} gold` : `. ${e.to === me ? 'You get' : e.to.name + ' gets'} the bounty, ${e.prize} gold`;
+/* the gold on somebody's head, worked out by the server when there is one */
+const bountyOf = u => (net ? (net.score.find(q => q.id === u.id) || {}).bounty || 0 : w.bounty(u));
+
 function react(e) {
   const mine = e.u === me;
   const S = Snd.play;
@@ -879,14 +885,17 @@ function react(e) {
       if (e.by === me && e.t !== me && me.key !== 'beebo') shake = Math.max(shake, (.35 * Juice.J.shake) / 100);
       S(e.t === me ? 'dead' : 'crash', e.t);
       tell(
-        e.t === me
+        (e.t === me
           ? 'You died'
           : e.by && e.by.kind === 'champ'
             ? `${e.by === me ? 'You' : e.by.name} killed ${e.t.name}`
-            : `${e.t.name} died`,
+            : `${e.t.name} died`) + shutdown(e),
         e.t.team ? 'good' : 'bad'
       );
       if (e.t === me) shop(shopOpen);
+      return;
+    case 'wanted':
+      tell(`${mine ? 'You have' : e.u.name + ' has'} a bounty of ${e.g} gold`);
       return;
     case 'back':
       if (mine) {
@@ -2525,7 +2534,7 @@ function scores(on) {
   s.hidden = !on;
   $('d-score').classList.toggle('on', on);
   if (!on) return;
-  const rows = net ? net.score : w.champs.filter(c => c === me || !c.dummy).map(c => ({ id: c.id, name: c.name, key: c.key, team: c.team, level: c.level, ...c.score }));
+  const rows = net ? net.score : w.champs.filter(c => c === me || !c.dummy).map(c => ({ id: c.id, name: c.name, key: c.key, team: c.team, level: c.level, ...c.score, bounty: w.bounty(c) }));
   const ults = net ? net.ults : w.ults(me.team); // only when somebody on your team is Tarot
   s.classList.toggle('ults', !!ults);
   const mine = net && room ? room.all.find(p => p.id === room.you) : null;
@@ -2535,7 +2544,7 @@ function scores(on) {
     const l = rows.filter(q => q.team === team);
     if (!l.length && !net) continue;
     const h = el('div', 'sc hd' + (team ? ' r' : ''));
-    for (const t of ['', team ? 'Red team' : 'Blue team', 'Level', 'Kills', 'Deaths', 'Assists', 'Minions', 'Caught', 'Ping']) {
+    for (const t of ['', team ? 'Red team' : 'Blue team', 'Level', 'Kills', 'Deaths', 'Assists', 'Bounty', 'Minions', 'Caught', 'Ping']) {
       h.append(el('span', '', t));
     }
     if (ults) h.children[1].after(el('span', 'ult', team === me.team ? '' : 'Ult'));
@@ -2553,7 +2562,7 @@ function scores(on) {
         el('span', 'k', p.kills),
         el('span', 'd', p.deaths)
       );
-      for (const v of [p.assists, p.minions, `${p.caught} of ${p.caught + p.missed}`, p.ping != null ? p.ping + ' ms' : '']) {
+      for (const v of [p.assists, p.bounty || '', p.minions, `${p.caught} of ${p.caught + p.missed}`, p.ping != null ? p.ping + ' ms' : '']) {
         r.append(el('span', '', v));
       }
       if (ults) r.children[1].after(ults[p.id] != null ? ultOf(p.key, ults[p.id]) : el('span', 'ult'));
@@ -3697,7 +3706,11 @@ function bars(u, x, y) {
   const tone = mine ? 'grn' : u.team === 0 ? 'blu' : 'red';
   const full = near() >= .9; // from far away only the bar itself
   const q = over(u, x, y, z);
-  if ((net || u.bot) && near() > .45) word(u.name, q[0], q[1] - look.up);
+  if ((net || u.bot) && near() > .45) {
+    word(u.name, q[0], q[1] - look.up);
+    const gold = bountyOf(u);
+    if (gold) word(gold + ' gold', q[0], q[1] - look.up - 17, C.yel); // the bounty on them
+  }
 
   /* an execute line, like Pyke's: Ike's R kills enemies below it */
   const H = me && u.team !== me.team && !u.dead && w.hook && w.hook(me);
@@ -4701,7 +4714,7 @@ function hud(dt) {
   txt($('back'), me.dead ? Math.ceil(me.respawn) + '' : '');
   txt(
     $('info'),
-    [me.pts && `${me.pts} to spend`, w.note(me)]
+    [me.cxp >= 1 && `${me.cxp}% more experience`, me.pts && `${me.pts} to spend`, w.note(me)]
       .filter(Boolean)
       .join(', ')
       .replace(/^./, q => q.toUpperCase())

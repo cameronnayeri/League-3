@@ -10,7 +10,7 @@ const TICK = 1 / 60, clamp = (v, a, b) => v < a ? a : v > b ? b : v, dist = (a, 
 /* ---------- numbers to tune ---------- */
 const RULES = {
   startGold: 500, trickle: 2, firstWave: 20, trickleFrom: 30, waveEvery: 30, cannonEvery: 3, xpRange: 1500, inhibDown: 240, baronFrom: 600, charmSlow: 50, ventEvery: 12, ventUp: 5, recall: 6, sight: 500, chase: 750,
-  settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, cost: 100, mregen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, hgUp: 50, hgT: 8, bounty: 300, crit: 200, tenMax: 60, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
+  settle: 0, move: 100, hurt: 80, ghost: 1, auto: 0, spell: 100, cool: 100, regen: 100, cost: 100, mregen: 100, calm: 3, xp: 100, respawn: 5, respawnLv: 1.5, hgUp: 50, hgT: 8, bounty: 300, bountyKill: 50, bountyFree: 150, bountyMax: 700, bountyFarm: 10, bountyLow: 75, bountyMin: 100, catchUp: 35, catchFrom: .5, catchMax: 100, crit: 200, tenMax: 60, buffTime: 90, baronTime: 150, dragonPow: 6, grow: 100, heat: 40,
   gold: { dist: 25, extra: 50, spread: 60, lead: 30, fly: 1, gap: .74, size: 80, keep: 50, near: 1.5, join: .4, claim: 1 } }; // gold: the catch mechanic. lead: how much of the way you run meanwhile is added
 const MINION = {
   melee: { hp: 480, ad: 12, range: 60, as: 1.1, r: 40, ms: 325, gold: 21, xp: 60, grow: 20 }, caster: { hp: 300, ad: 23, range: 500, as: .667, r: 36, ms: 325, gold: 14, xp: 30, grow: 12, shot: 900 },
@@ -84,7 +84,10 @@ for (const [k, n] of [['melee', 'Melee'], ['caster', 'Caster'], ['cannon', 'Cann
   tune(B + '.gold', 'Minions', n + ' gold', 0, 300, 1);
   tune(B + '.xp', 'Minions', n + ' experience', 0, 500, 1);
 }
-tune('rules.startGold', 'Gold and levels', 'Starting gold', 0, 5000, 50); tune('rules.trickle', 'Gold and levels', 'Gold a second', 0, 50, .5); tune('rules.move', 'All champions', 'Move speed of everyone', 20, 300, 1, '%'); tune('rules.crit', 'All champions', 'Crit damage', 100, 500, 5, '%'); tune('rules.tenMax', 'All champions', 'Most tenacity', 0, 95, 5, '%'); tune('rules.bounty', 'Gold and levels', 'Gold for a kill', 0, 1500, 10); tune('rules.xp', 'Gold and levels', 'Experience', 0, 1000, 10, '%'); tune('rules.xpRange', 'Gold and levels', 'Experience range', 300, 4000, 50, ' units');
+tune('rules.startGold', 'Gold and levels', 'Starting gold', 0, 5000, 50); tune('rules.trickle', 'Gold and levels', 'Gold a second', 0, 50, .5); tune('rules.move', 'All champions', 'Move speed of everyone', 20, 300, 1, '%'); tune('rules.crit', 'All champions', 'Crit damage', 100, 500, 5, '%'); tune('rules.tenMax', 'All champions', 'Most tenacity', 0, 95, 5, '%'); tune('rules.bounty', 'Gold and levels', 'Gold for a kill', 0, 1500, 10); tune('rules.xp', 'Gold and levels', 'Experience', 0, 1000, 10, '%');
+tune('rules.bountyKill', 'Bounties', 'Share of the gold for a kill that goes on your own head', 0, 200, 5, '%'); tune('rules.bountyFree', 'Bounties', 'The first part does not count', 0, 1000, 10, ' gold'); tune('rules.bountyMax', 'Bounties', 'Biggest bounty, the rest stays for the next life', 0, 3000, 50, ' gold'); tune('rules.bountyFarm', 'Bounties', 'Share of a lead in minion and jungle gold', 0, 100, 1, '%'); tune('rules.bountyLow', 'Bounties', 'Worth less for each death in a row, after the first', 0, 300, 5, ' gold'); tune('rules.bountyMin', 'Bounties', 'A kill is always worth at least', 0, 1000, 10, ' gold');
+tune('rules.catchUp', 'Catching up', 'More experience for each level behind the others', 0, 200, 5, '%'); tune('rules.catchFrom', 'Catching up', 'Starts this far behind', 0, 5, .1, ' levels'); tune('rules.catchMax', 'Catching up', 'At most this much more', 0, 500, 10, '%');
+ tune('rules.xpRange', 'Gold and levels', 'Experience range', 300, 4000, 50, ' units');
 tune('rules.gold.dist', 'Gold catch', 'Lands this far away', 0, 800, 5, ' units'); tune('rules.gold.extra', 'Gold catch', 'Plus up to', 0, 600, 5, ' units'); tune('rules.gold.lead', 'Gold catch', 'Further ahead when you run', 0, 100, 5, '%'); tune('rules.gold.spread', 'Gold catch', 'Spread ahead of you', 0, 180, 5, ' degrees'); tune('rules.gold.fly', 'Gold catch', 'Time in the air', .2, 5, .05, ' s'); tune('rules.gold.size', 'Gold catch', 'Circle size', 30, 400, 5, ' units'); tune('rules.gold.keep', 'Gold catch', 'Kept without a catch', 0, 100, 5, '%'); tune('rules.gold.gap', 'Gold catch', 'Gap between landings', 0, 2, .02, ' s'); tune('rules.gold.near', 'Gold catch', 'Coin range, times your attack range', .5, 6, .1, ' x'); tune('rules.gold.claim', 'Gold catch', 'In a shared lane only for who attacked it (1 is on)', 0, 1, 1); tune('rules.gold.join', 'Gold catch', 'Joins a coin still flying this long (0 is never)', 0, 2, .05, ' s');
 tune('rules.settle', 'All champions', 'Wait to attack after a spell', 0, 1, .01, ' s'); tune('rules.hurt', 'All champions', 'Body size that shots can hit', 20, 200, 5, '%'); tune('rules.ghost', 'All champions', 'Walk through units (1 is on)', 0, 1, 1); tune('rules.charmSlow', 'All champions', 'Charm slows by', 0, 100, 5, '%'); tune('rules.auto', 'All champions', 'Auto attack when standing still (1 is on)', 0, 1, 1); tune('rules.spell', 'All champions', 'Ability damage', 0, 500, 5, '%'); tune('rules.cool', 'All champions', 'Cooldowns', 0, 300, 5, '%'); tune('rules.regen', 'All champions', 'Healing over time', 0, 2000, 10, '%'); tune('rules.cost', 'All champions', 'Mana costs (0 is free)', 0, 300, 5, '%'); tune('rules.mregen', 'All champions', 'Mana over time', 0, 2000, 10, '%'); tune('rules.calm', 'All champions', 'Fountain and training healing waits after damage', 0, 15, .5, ' s'); tune('rules.respawn', 'All champions', 'Respawn time', 0, 60, 1, ' s'); tune('rules.respawnLv', 'All champions', 'Respawn added per level', 0, 10, .1, ' s'); tune('rules.hgUp', 'All champions', 'Homeguard: speed when leaving the fountain', 0, 200, 5, '%'); tune('rules.hgT', 'All champions', 'Homeguard: fades over', 0, 30, .5, ' s'); tune('rules.recall', 'All champions', 'Recall time', .5, 20, .5, ' s'); tune('SIGHTS.champ', 'All champions', 'Champion sight', 200, 4000, 50, ' units'); tune('SIGHTS.minion', 'All champions', 'Minion sight', 200, 3000, 50, ' units');
 tune('TRINKET.dur', 'Trinket', 'Shows the place for', .5, 60, .5, ' s'); tune('TRINKET.size', 'Trinket', 'Circle size', 100, 1500, 25, ' units'); tune('TRINKET.range', 'Trinket', 'Range', 100, 4000, 25, ' units'); tune('TRINKET.cd', 'Trinket', 'Cooldown', 1, 300, 1, ' s'); tune('TRINKET.show', 'Trinket', 'Enemies it catches stay revealed for', 0, 20, .5, ' s');
@@ -1303,6 +1306,9 @@ function World(mapSettings, opt = {}) {
       buffs: {},
       idle: 0,
       streak: 0,
+      bty: 0,
+      farm: 0,
+      cxp: 0,
       force: 0,
       forceT: 0,
       qT: 0,
@@ -1485,11 +1491,50 @@ function World(mapSettings, opt = {}) {
   const spellCd = s => (s === 'blink' ? BLINK.cd : s === 'rush' ? RUSH.cd : SPELLS[s].cd);
   w.cool = (u, k) => (k === 't' ? (u.free ? 1 : TRINKET.cd) : k === 'd' || k === 'f' ? (u.free ? 1 : spellCd(u.spells[k])) : u.rank[k] ? cool(u, k) : 1);
 
-  function give(u, g) {
+  /* farm: it came from minions or monsters, which counts for bounties */
+  function give(u, g, farm) {
     if (CL) return;
     u.gold += g;
     u.score.earned += g;
+    if (!farm || u.dummy) return;
+    u.farm += g;
+    if (u.bty < 0) u.bty = Math.min(0, u.bty + (g * rules.bountyFarm) / 100);
   }
+
+  /* ---------- bounties: u.bty goes up with every kill and down with every death in a row. A lead in minion and jungle gold over
+     the average enemy counts on top. What is left after the free part, in steps of 50, is paid to whoever ends it ---------- */
+  const farmLead = u => {
+    const foes = w.champs.filter(c => c.team !== u.team && !c.dummy);
+    return foes.length ? Math.max(0, u.farm - foes.reduce((a, c) => a + c.farm, 0) / foes.length) : 0;
+  };
+  const onHead = u => (u.dummy ? 0 : Math.max(0, u.bty) + (farmLead(u) * rules.bountyFarm) / 100 - rules.bountyFree);
+  w.bounty = u => {
+    const g = Math.floor(Math.min(rules.bountyMax, onHead(u)) / 50 + 1e-6) * 50;
+    return g < 100 ? 0 : g; // less is not worth hunting
+  };
+  /* what the kill itself pays: less for somebody who keeps dying, the first death is free */
+  w.killGold = u => Math.min(rules.bounty, Math.max(rules.bountyMin, rules.bounty + Math.min(0, u.bty + rules.bountyLow)));
+
+  /* somebody died to a champion: their bounty is gone, and what was over the most stays for their next life */
+  function headOff(t, paid) {
+    if (t.dummy) return;
+    if (paid) {
+      t.bty = onHead(t) > rules.bountyMax ? onHead(t) - rules.bountyMax + rules.bountyFree : 0;
+      t.farm -= farmLead(t);
+    } else t.bty = Math.max(rules.bountyMin - rules.bounty - rules.bountyLow, Math.min(t.bty, 0) - rules.bountyLow); // no lower than the least a kill pays, so one good kill is felt
+  }
+
+  /* ---------- catching up: % more experience for whoever is behind the average level of everybody else in the match ---------- */
+  const levelOf = u => u.level + (u.level < 18 ? u.xp / xpFor(u.level) : 0);
+  w.catchUp = u => {
+    if (u.dummy || u.level >= 18) return 0;
+    const all = w.champs.filter(c => c !== u && !c.dummy && !c.lock);
+    if (!all.length) return 0;
+    const gap = all.reduce((a, c) => a + levelOf(c), 0) / all.length - levelOf(u);
+    return clamp((gap - rules.catchFrom) * rules.catchUp, 0, rules.catchMax);
+  };
+  /* experience from playing. Tools and bots that are set to a level use learn() */
+  const earn = (u, x) => learn(u, x * (1 + w.catchUp(u) / 100));
 
   // what somebody's kit pays them on top of a last hit or a kill
   const extra = (u, t) => (!CL && hook(u).extra ? hook(u).extra(u, t) : 0);
@@ -2252,7 +2297,7 @@ function World(mapSettings, opt = {}) {
   function shareOut(t, k, by) {
     const near = w.champs.filter(c => c.team !== t.team && !c.dead && !c.dummy && dist(c, t) < rules.xpRange);
     const split = near.length > 1 ? .62 : 1;
-    for (const c of near) learn(c, k.xp * split);
+    for (const c of near) earn(c, k.xp * split);
 
     // wherever they are, no coin to catch
     if (t.kind === 'monster') {
@@ -2260,7 +2305,7 @@ function World(mapSettings, opt = {}) {
       const g = k.gold / team.length;
       if (g > 0) {
         for (const c of team) {
-          give(c, g);
+          give(c, g, 1);
           emit('loot', { u: c, t, g, x: t.x, y: t.y, m: k.boss || k.buff ? 0 : 1, camp: k.boss ? 2 : k.buff ? 1 : 0 });
         }
       }
@@ -2276,7 +2321,7 @@ function World(mapSettings, opt = {}) {
 
     if (last) {
       const g = k.gold + extra(last, t);
-      give(last, g);
+      give(last, g, 1);
       emit('loot', { u: last, t, g, x: t.x, y: t.y, m: 1 });
     }
 
@@ -2326,7 +2371,7 @@ function World(mapSettings, opt = {}) {
       for (const c of w.champs) {
         if (c.team !== t.team && !c.dummy) {
           give(c, t.b.gold * (dist(c, t) < 1600 ? 1 : .5));
-          learn(c, 120);
+          earn(c, 120);
         }
       }
       emit('fall', { t });
@@ -2412,16 +2457,29 @@ function World(mapSettings, opt = {}) {
         const lately = (m, q) => !!m && w.t - m.get(q) <= 10;
         for (const q of w.champs) if (q !== killer && q.team !== t.team && (lately(t.hurtBy, q) || (killer && lately(killer.helpedBy, q)))) q.score.assists++;
       }
+      /* a minion, tower or monster had the last hit: the bounty goes to the last enemy champion who hurt them. With nobody
+         around it stays on their head */
+      const hunter = killer || (t.hurtBy && [...t.hurtBy].filter(([q, at]) => q.team !== t.team && w.t - at <= 10).sort((a, b) => b[1] - a[1]).map(([q]) => q)[0]) || null;
+      const prize = !CL && hunter ? w.bounty(t) : 0;
+      const worth = w.killGold(t);
+      if (!CL && hunter) headOff(t, prize > 0);
       t.hurtBy = t.helpedBy = null;
+      if (prize && !killer) {
+        give(hunter, prize);
+        emit('loot', { u: hunter, t, g: prize, x: t.x, y: t.y });
+      }
       if (killer) {
         killer.score.kills++;
         w.team[killer.team].kills++;
-        const g = rules.bounty + extra(killer, t) + (killer.eff.collect ? killer.eff.collect.gold : 0);
+        const g = worth + prize + extra(killer, t) + (killer.eff.collect ? killer.eff.collect.gold : 0);
         give(killer, g);
-        learn(killer, 100 + 20 * t.level);
+        earn(killer, 100 + 20 * t.level);
         if (g) emit('loot', { u: killer, t, g, x: t.x, y: t.y });
       }
-      emit('slain', { t, by });
+      const before = hunter ? w.bounty(hunter) : 0;
+      if (!CL && hunter && !t.dummy && !hunter.dummy) hunter.bty += ((killer ? worth + prize : prize) * rules.bountyKill) / 100;
+      emit('slain', { t, by, prize, to: prize ? hunter : null });
+      if (!CL && hunter && !before && w.bounty(hunter)) emit('wanted', { u: hunter, g: w.bounty(hunter) });
     }
   }
 
@@ -2432,7 +2490,7 @@ function World(mapSettings, opt = {}) {
     // many at once: they all fly to the coin already in the air and land with it
     if (ride) {
       const keep = (gold * g.keep) / 100;
-      give(c, keep);
+      give(c, keep, 1);
       ride.g += gold - keep;
       ride.big = ride.big || gold >= 50;
 
@@ -2471,7 +2529,7 @@ function World(mapSettings, opt = {}) {
     q = nearFree(n, q.x, q.y);
     c.lastLand = land;
     const keep = (gold * g.keep) / 100;
-    give(c, keep);
+    give(c, keep, 1);
 
     const o = { own: c, x0: t.x, y0: t.y, x: q.x, y: q.y, t: 0, fly: land - w.t, g: gold - keep, big: gold >= 50 };
     w.coins.push(o);
@@ -2494,7 +2552,7 @@ function World(mapSettings, opt = {}) {
 
       if (c.inside) {
         const g = c.g;
-        give(u, g);
+        give(u, g, 1);
         u.streak++;
         u.score.caught++;
         emit('catch', { c, g, u, streak: u.streak });
@@ -3328,6 +3386,7 @@ function World(mapSettings, opt = {}) {
     }
     u.mana = Math.min(u.manaMax, u.mana + TICK * (u.atPad ? u.manaMax * .12 : u.dummy ? u.manaMax * .2 : refill(u)));
     if (!u.dummy && w.t > rules.trickleFrom) give(u, rules.trickle * TICK);
+    if (!CL) u.cxp = Math.round(w.catchUp(u)); // shown to its player
     if (u.shields.length) {
       for (const q of u.shields) q.left -= TICK;
       u.shields = u.shields.filter(q => q.left > 1e-6);
@@ -5261,7 +5320,7 @@ function World(mapSettings, opt = {}) {
       }
       case 'fresh': {
         const p = M['pad' + u.team];
-        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], packs: {}, potH: 0, potM: 0, icd: {}, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, zips: null, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, shields: [], force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0 });
+        Object.assign(u, { level: 1, xp: 0, pts: u.def.bare ? 0 : 1, gold: rules.startGold, items: [], packs: {}, potH: 0, potM: 0, icd: {}, rank: { q: 0, w: 0, e: 0, r: 0 }, buffs: {}, zips: null, x: p.x, y: p.y, px: p.x, py: p.y, dead: false, respawn: 0, order: null, path: null, dash: null, leap: null, z: 0, cast: null, wind: null, knock: null, shield: 0, shields: [], force: 0, qT: 0, qG: 0, st: 0, stT: 0, streak: 0, bty: 0, farm: 0 });
         u.range = u.def.range;
         for (const k in u.cd) u.cd[k] = 0;
         refresh(u);
@@ -5386,6 +5445,9 @@ function World(mapSettings, opt = {}) {
     /* for the tests: a shield, and damage with nobody behind it that armor does not change */
     shield: (u, v, s) => guard(u, v, s),
     hurt: (u, v) => damage(null, u, v, { pure: 1 }),
+    /* dead at once, by somebody or by nobody, and somebody who hurt them so many seconds ago */
+    strike: (by, t) => die(t, by),
+    hurtBy: (by, t, ago) => (t.hurtBy = t.hurtBy || new Map()).set(by, w.t - ago),
     hit: (by, u, v) => damage(by, u, v, { pure: 1 }),
     mend: (u, v, by) => mend(u, v, by),
     gold(u, g) {
