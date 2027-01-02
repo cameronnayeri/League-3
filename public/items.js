@@ -23,6 +23,7 @@ const STATS = {
   regen: ['Regen', 'health a second', 100, .5, '', v => `+${v} health a second`],
   hreg: ['Base regen', 'base health regen', 2000, 10, '%', v => `+${v}% base health regen`],
   mana: ['Mana', 'mana', 3000, 10, '', v => `+${v} mana`],
+  breg: ['Base mana regen', 'base mana regen', 2000, 5, '%', v => `+${v}% base mana regen`],
   mreg: ['Mana regen', 'mana a second', 100, .5, '', v => `+${v} mana a second`],
   armor: ['Armor', 'armor', 300, 1, '', v => `+${v} armor`],
   mr: ['Magic resist', 'magic resist', 300, 1, '', v => `+${v} magic resist`],
@@ -32,9 +33,9 @@ const STATS = {
   ms: ['Speed', 'move speed', 400, 5, '', v => `+${v} move speed`],
   msp: ['Speed %', 'move speed', 100, 1, '%', v => `+${v}% move speed`] };
 /* Gold efficiency: an item that costs 3000 gives stats worth 120% of that, 3600 gold, with its passive or active on top. What a point of each
-   stat is worth, from League's chart. hreg is for 1% of base health regen, msp for 1% move speed (the average on League's wiki, it was
+   stat is worth, from League's chart. hreg and breg are for 1% of base health and mana regen, msp for 1% move speed (the average on League's wiki, it was
    not on the chart). Life steal, tenacity, crit, attack speed, pen and hsp are for 1% too. regen and mreg, a flat amount a second, have no price */
-const WORTH = { ad: 35, haste: 50, ap: 20, armor: 20, mr: 20, hp: 8 / 3, mana: 1, hreg: 3, crit: 40, as: 25, ms: 12, pen: 41.666667, hsp: 50, fpen: 30, steal: 53.55, fmpen: 46.666667, mpen: 46.15, ten: 10.333334, msp: 65.105 };
+const WORTH = { ad: 35, haste: 50, ap: 20, armor: 20, mr: 20, hp: 8 / 3, mana: 1, hreg: 3, breg: 4, crit: 40, as: 25, ms: 12, pen: 41.666667, hsp: 50, fpen: 30, steal: 53.55, fmpen: 46.666667, mpen: 46.15, ten: 10.333334, msp: 65.105 };
 /* Rend and Erode count as the armor pen or magic pen they are at full stacks */
 const worthOf = i => Object.keys(WORTH).reduce((a, k) => a + (i[k] || 0) * WORTH[k], 0) + (i.rend ? i.rend.by * i.rend.max * WORTH.pen : 0) + (i.erode ? i.erode.by * i.erode.max * WORTH.mpen : 0);
 /* Passives and actives.
@@ -89,9 +90,15 @@ const EXTRAS = {
   sharp: { name: 'Sharp', p: { by: ['more crit damage', 200, 5, '%'] }, say: v => `Your crits deal ${v.by}% more of your damage.` },
   toppler: { name: 'Toppler', p: { by: ['more basic attack damage', 100, 1, '%'] }, say: v => `Your basic attacks deal ${v.by}% more damage to enemies with more max health than you.` },
   collect: { name: 'Collect', p: { below: ['kills below', 50, 1, '% health'], gold: ['gold for a champion', 500, 5, ''] }, say: v => `Damage of yours that leaves an enemy champion below ${v.below}% health kills them. Every champion you kill gives ${v.gold} more gold.` },
-  longshot: { name: 'Longshot', use: 1, p: { more: ['more attack range', 1000, 10, ' units'], dur: ['time', 30, .5, ' s'], cd: ['cooldown', 300, 1, ' s'] }, say: v => `Your basic attacks reach ${v.more} units further for ${v.dur} s. ${v.cd} s cooldown.` } };
+  longshot: { name: 'Longshot', use: 1, p: { more: ['more attack range', 1000, 10, ' units'], dur: ['time', 30, .5, ' s'], cd: ['cooldown', 300, 1, ' s'] }, say: v => `Your basic attacks reach ${v.more} units further for ${v.dur} s. ${v.cd} s cooldown.` },
+  inspire: { name: 'Inspire', p: { by: ['faster attacks', 200, 5, '%'], dur: ['time', 30, .5, ' s'] }, say: v => `When you heal, shield or strengthen an ally champion, they attack ${v.by}% faster for ${v.dur} s.` },
+  font: { name: 'Downpour', use: 1, p: { n: ['heal at level 1', 1000, 10, ''], lv: ['heal added per level', 100, 1, ''], ap: ['plus ability power', 200, 5, '%'], delay: ['comes after', 10, .25, ' s'], r: ['size of the circle', 2000, 25, ' units'], reach: ['reach', 5000, 50, ' units'], cd: ['cooldown', 300, 5, ' s'] }, say: v => `Mark a circle at your cursor, up to ${v.reach} units away. After ${v.delay} s it heals every ally champion inside, you too, for ${v.n}, ${v.lv} more for each of your levels after the first and ${v.ap}% of your ability power. ${v.cd} s cooldown.` },
+  mercy: { name: 'Mercy', use: 1, p: { reach: ['reach', 3000, 25, ' units'], fly: ['time to get there', 3, .05, ' s'], cd: ['cooldown', 300, 5, ' s'] }, say: v => `Point at an ally champion within ${v.reach} units, or at yourself. After ${v.fly} s it ends every stun, root, slow, charm and fear on them, but not knock ups. You cannot use it while stunned. ${v.cd} s cooldown.` },
+  gust: { name: 'Tailwind', use: 1, p: { by: ['move speed', 200, 5, '%'], dur: ['time', 30, .5, ' s'], reach: ['reach', 3000, 50, ' units'], cd: ['cooldown', 300, 5, ' s'] }, say: v => `You and ally champions within ${v.reach} units move ${v.by}% faster for ${v.dur} s. ${v.cd} s cooldown.` },
+  bloom: { name: 'Bloom', p: { up: ['more heal and shield power', 200, 5, '%'] }, say: v => `All your heal and shield power is ${v.up}% higher.` },
+  surefoot: { name: 'Surefoot', p: { by: ['weaker slows', 100, 5, '%'] }, say: v => `Slows on you are ${v.by}% weaker. Charms and fears are not.` } };
 /* key: { name, tier, cost, from, stats, extras }, see the top. The names are Clug's stand ins: tier, stats, and a number for items with the same stats */
-const T3 = { tier: 3, cost: 3000 }, BLAZE = { n: 6, lv: .5, every: .5, reach: 325 }, VENOM = { dur: 6, by: 50, last: 3, cd: 30 }, BLIGHT = { dur: 6, cut: 50, last: 4, cd: 30 }, CLEAVE = { by: 40, reach: 250, far: 50 };
+const T1 = { tier: 1, cost: 400 }, T2 = { tier: 2, cost: 1200, boots: 1 }, T3 = { tier: 3, cost: 3000 }, BLAZE = { n: 6, lv: .5, every: .5, reach: 325 }, VENOM = { dur: 6, by: 50, last: 3, cd: 30 }, BLIGHT = { dur: 6, cut: 50, last: 4, cd: 30 }, CLEAVE = { by: 40, reach: 250, far: 50 }, HELP = { ap: 45, haste: 18, breg: 225, hsp: 18 };
 const ITEMS = {
   /* ---------- tank. Haste stops at 20 and move speed at 4% for now, the rest of the gold goes to the other stats ---------- */
   hpar1: { name: 'Tier 3 HP AR #1', ...T3, hp: 675, armor: 90, blaze: { ...BLAZE } },
@@ -150,17 +157,37 @@ const ITEMS = {
   adcritpen1: { name: 'Tier 3 AD Crit %ARpen #1', ...T3, ad: 36, crit: 25, pen: 32, toppler: { by: 5 } },
   adcritl1: { name: 'Tier 3 AD Crit L #1', ...T3, ad: 38, crit: 25, fpen: 42, collect: { below: 5, gold: 25 } },
   critasms1: { name: 'Tier 3 Crit AS %MS #1', ...T3, crit: 25, as: 94, msp: 4, chase: { ms: 20, dur: 4 } },
-  critasms2: { name: 'Tier 3 Crit AS %MS #2', ...T3, crit: 25, as: 94, msp: 4, longshot: { more: 100, dur: 6, cd: 45 } } };
+  critasms2: { name: 'Tier 3 Crit AS %MS #2', ...T3, crit: 25, as: 94, msp: 4, longshot: { more: 100, dur: 6, cd: 45 } },
+  /* ---------- support: these may have up to 30 haste ---------- */
+  aphsp1: { name: 'Tier 3 AP Haste Regen HSP #1', ...T3, ...HELP, inspire: { by: 30, dur: 4 } },
+  aphsp2: { name: 'Tier 3 AP Haste Regen HSP #2', ...T3, ...HELP, font: { n: 100, lv: 10, ap: 40, delay: 2, r: 500, reach: 1500, cd: 90 } },
+  aphsp3: { name: 'Tier 3 AP Haste Regen HSP #3', ...T3, ...HELP, mercy: { reach: 700, fly: .25, cd: 90 } },
+  aphsp4: { name: 'Tier 3 AP Haste Regen HSP #4', ...T3, ...HELP, gust: { by: 30, dur: 4, reach: 700, cd: 60 } },
+  aphsp5: { name: 'Tier 3 AP Haste Regen HSP #5', ...T3, ...HELP, bloom: { up: 20 } },
+  /* ---------- boots: tier 2, stats worth 110% of the price (not the pair that only gives speed). boots: 1 means one pair each, see deal() in engine.js ---------- */
+  msmrten: { name: 'Tier 2 MS MR Tenacity', ...T2, ms: 45, mr: 20, ten: 37 },
+  msmp: { name: 'Tier 2 MS MP', ...T2, ms: 45, fmpen: 17 },
+  msar: { name: 'Tier 2 MS AR', ...T2, ms: 45, armor: 39 },
+  msas: { name: 'Tier 2 MS AS', ...T2, ms: 45, as: 31 },
+  mshaste: { name: 'Tier 2 MS Haste', ...T2, ms: 45, haste: 16 },
+  ms1: { name: 'Tier 2 MS', ...T2, ms: 65, surefoot: { by: 25 } },
+  /* ---------- to start with: tier 1, stats worth 150% of the price ---------- */
+  adhpls: { name: 'Tier 1 AD HP LS', ...T1, ad: 8, hp: 80, steal: 2 },
+  aphpreg: { name: 'Tier 1 AP HP Mana regen', ...T1, ap: 16, hp: 80, breg: 17 },
+  hpreg: { name: 'Tier 1 HP Regen', ...T1, hp: 112, hreg: 100 } };
 /* how the shop lays them out: [name, rows], up to four items a row. Once items are built from others a row is tier 1 to tier 4, and the tiers stand
    over them. While it is empty the shop says that there are no items yet */
 const SHELVES = [
+  ['Start', [['adhpls', 'aphpreg', 'hpreg']]],
   ['Tank', [['hpar1', 'hparhastereg1', 'hparms1', 'arhastemana1'], ['hpmr1', 'hpmrreg1', 'mrmsten1', 'mrhastemana1'], ['hparmr1', 'hparmr2', 'hparmrhaste1', 'hparmrhaste2'], ['hpreg1']]],
   ['Damage', [['hpad1', 'hpad2', 'hpadhaste1', 'hpadas1'], ['hpadms1', 'adar1', 'admrten1', 'adpen1'], ['adl1', 'adl2', 'adlhaste1', 'adlhaste2'], ['adlms1', 'adls1', 'adls2', 'admr1'], ['adar2']]],
   ['Crit', [['adcrit1', 'adcrit2', 'adcrithaste1', 'adcritpen1'], ['adcritl1', 'critasms1', 'critasms2']]],
-  ['Power', [['hpap1', 'hpap2', 'hpaphaste1', 'hpaphastems1'], ['hpmanaap1', 'apar1', 'apmrten1', 'ap1'], ['apmp1', 'apmp2', 'apmpen1', 'apms1'], ['apmana1', 'aphaste1', 'aphastemana1']]]];
+  ['Power', [['hpap1', 'hpap2', 'hpaphaste1', 'hpaphastems1'], ['hpmanaap1', 'apar1', 'apmrten1', 'ap1'], ['apmp1', 'apmp2', 'apmpen1', 'apms1'], ['apmana1', 'aphaste1', 'aphastemana1']]],
+  ['Support', [['aphsp1', 'aphsp2', 'aphsp3', 'aphsp4'], ['aphsp5']]],
+  ['Boots', [['msmrten', 'msmp', 'msar', 'msas'], ['mshaste', 'ms1']]]];
 /* what an item gives, worded from its current numbers */
 const statsOf = i => Object.keys(STATS).filter(k => i[k]).map(k => STATS[k][5](i[k])), extrasOf = i => Object.keys(EXTRAS).filter(k => i[k]).map(k => ({ k, name: EXTRAS[k].name, use: !!EXTRAS[k].use, text: EXTRAS[k].say(i[k]) }));
-const noteOf = i => statsOf(i).join(', '), mainOf = i => Object.keys(i).find(k => STATS[k]) || 'ad';
+const noteOf = i => statsOf(i).join(', '), mainOf = i => Object.keys(i).filter(k => STATS[k]).find((k, n, all) => !(i.boots && k === 'ms' && all.length > 1)) || 'ad';
 /* everything below an item in its chain, and whether two items are in one chain */
 const below = (I, k) => { const out = []; for (let q = I[k] && I[k].from; q && I[q] && !out.includes(q); q = I[q].from) out.push(q); return out; };
 root.Items = { WORTH, worthOf, ITEMS, STATS, EXTRAS, SHELVES, statsOf, extrasOf, noteOf, mainOf, below };

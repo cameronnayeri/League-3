@@ -25,6 +25,7 @@ const Target = o => {
     hidden: ['Invisible', () => 'Enemies cannot see them', P('M2 12c5-8 15-8 20 0-5 8-15 8-20 0zM3 21L21 3')],
     recharge: ['Recharge', () => 'The next basic attack on a champion gives mana', P('M12 3c4 6 6 8 6 12a6 6 0 0 1-12 0c0-4 2-6 6-12z', fill)],
     longshot: ['Longshot', () => 'Basic attacks reach further', P('M3 12h17M14 5l7 7-7 7')],
+    inspire: ['Inspire', n => `Attacks ${n}% faster, from an ally`, P('M12 3v18M3 12h18M6 6l12 12M18 6L6 18')],
     rise: ['Rebirth', () => 'Gets up again soon. Nothing can hurt them', P('M12 21V6M5 12l7-7 7 7M5 21h14')],
     siege: ['Siege', () => 'The next basic attack on a tower, the dragon or baron hurts much more', P('M6 21l2-11H5V3h3v3h2V3h4v3h2V3h3v7h-3l2 11z', fill)],
     spellshield: ['Spell shield', () => 'The next enemy ability does nothing to them', P('M12 2l8 5v10l-8 5-8-5V7z')],

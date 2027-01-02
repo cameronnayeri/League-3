@@ -1304,12 +1304,13 @@ function World(mapSettings, opt = {}) {
     u.regen = s('regen');
     u.hreg = s('hreg');
     u.mreg = s('mreg');
+    u.breg = s('breg');
     u.ten = Math.min(rules.tenMax, s('ten'));
     u.fpen = c.fpen + s('fpen');
     u.fmpen = c.fmpen + s('fmpen');
     u.pen = Math.min(100, s('pen'));
     u.mpen = Math.min(100, c.mpen + s('mpen'));
-    u.hsp = c.hsp + s('hsp');
+    u.hsp = (c.hsp + s('hsp')) * (u.eff.bloom ? 1 + u.eff.bloom.up / 100 : 1);
     u.crit = Math.min(100, s('crit'));
     u.msp = s('msp');
     const fast = ['brisk', 'chase', 'glide'].reduce((a, k) => a + (u.buffs[k] > 0 && u.eff[k] ? u.eff[k].ms : 0), 0);
@@ -1321,9 +1322,10 @@ function World(mapSettings, opt = {}) {
   const rate = u =>
     Math.min(
       2.5,
-      (hook(u).rate ? hook(u).rate(u) : u.as) * (u.dull > 0 ? 1 - u.dullBy : 1) * (u.pep > 0 ? 1 + u.pepBy : 1)
+      (hook(u).rate ? hook(u).rate(u) : u.as) * (u.dull > 0 ? 1 - u.dullBy : 1) * (1 + (u.pep > 0 ? u.pepBy : 0) + (u.insT > 0 ? u.insBy : 0))
     );
-  /* dull: attacks slowed by dullBy for that many seconds. pep: faster by pepBy, from an ally's ability */
+  /* dull: attacks slowed by dullBy for that many seconds. pep: faster by pepBy, from an ally's ability. insT: the same
+     from an ally's item (Inspire) */
   w.rate = rate;
   /* health a second, away from the fountain */
   w.heals = u =>
@@ -1334,7 +1336,7 @@ function World(mapSettings, opt = {}) {
   /* whether the item with this extra is going right now: u.tally, see wear() */
   const isOn = (u, x) => !!(u.eff[x] && u.tally && u.tally[u.eff[x].item] && u.tally[u.eff[x].item].on);
   /* mana a second, away from the fountain */
-  w.manaBack = u => ((u.def.mreg + u.def.mregG * (u.level - 1) + (u.mreg || 0)) * rules.mregen) / 100;
+  w.manaBack = u => (((u.def.mreg + u.def.mregG * (u.level - 1)) * (1 + (u.breg || 0) / 100) + (u.mreg || 0)) * rules.mregen) / 100;
   // the little boxes over the ability bar: { a: ability or 'passive', n: stacks, t: time left, of: out of }
   w.tags = u => (hook(u).tags ? hook(u).tags(u) : []).filter(Boolean);
   w.again = (u, k) => (hook(u).again ? hook(u).again(u, k) || 0 : 0);
@@ -1345,9 +1347,10 @@ function World(mapSettings, opt = {}) {
   w.note = u => (hook(u).note ? hook(u).note(u) : '');
 
   /* how much slower they are, 0 to 1: only the strongest counts. A charm and a fear are slows like any other here */
+  w.slowed = u => u.slowBy * (u.eff && u.eff.surefoot ? 1 - u.eff.surefoot.by / 100 : 1); // what the slow on them really does
   const drag = u =>
     Math.max(
-      u.slow > 0 ? u.slowBy : 0,
+      u.slow > 0 ? w.slowed(u) : 0,
       u.charm ? (u.charm.fear ? 1 - u.charm.fear : 1 - (u.charm.pace ?? 100 - rules.charmSlow) / 100) : 0
     );
   const speed = u => {
@@ -1452,9 +1455,18 @@ function World(mapSettings, opt = {}) {
     q.left = X.dur;
     sumShield(t);
   };
+  /* by did something good to t: a heal, a shield or a buff. For items that wait for that. The kits call it through shield(), heal(), zip()
+     and so on */
+  const aid = (w.aid = (by, t) => {
+    const X = !CL && by && by !== t && by.team === t.team && t.kind === 'champ' && !t.dead && by.eff && by.eff.inspire;
+    if (!X) return;
+    t.insBy = t.insT > 0 ? Math.max(t.insBy, X.by / 100) : X.by / 100;
+    t.insT = X.dur;
+  });
   /* heals t by v. by: who casts it, for their heal and shield power */
   const mend = (t, v, by = t) => {
     if (CL || t.dead) return;
+    aid(by, t);
     v = boon(by, v) * takes(t);
     const was = t.hp;
     gain(t, v);
@@ -1926,6 +1938,13 @@ function World(mapSettings, opt = {}) {
     }
   }
   /* an active, from the bag slot it sits in */
+  /* ends everything that holds somebody back, but not a knock up: in the air the stun goes on until they land */
+  const unbind = u => {
+    const free = !(u.up > 0);
+    const held = u.stun > 0 || u.charm;
+    Object.assign(u, { stun: free ? 0 : Math.min(u.stun, u.up), root: 0, slow: 0, slows: null, dull: 0, dulls: null, charm: null });
+    if (free && held && !busy(u)) next(u);
+  };
   function useItem(u, c) {
     const i = u.items[c.slot];
     const x = i && Object.keys(EXTRAS).find(q => EXTRAS[q].use && ITEMS[i][q]);
@@ -1947,7 +1966,10 @@ function World(mapSettings, opt = {}) {
     }
     if (x === 'rally') {
       for (const q of w.champs) {
-        if (q.team === u.team && !q.dead && dist(q, u) <= X.reach + q.r) guard(q, boon(u, X.n + X.lv * (u.level - 1)), X.dur);
+        if (q.team === u.team && !q.dead && dist(q, u) <= X.reach + q.r) {
+          guard(q, boon(u, X.n + X.lv * (u.level - 1)), X.dur);
+          aid(u, q);
+        }
       }
     }
     if (x === 'whirl' && !CL) {
@@ -1968,12 +1990,38 @@ function World(mapSettings, opt = {}) {
       /* the stun of one step stops everything a kit stops for a stun: charging, pouring, holding a card */
       Object.assign(u, { statue: X.dur, halt: X.dur, inv: Math.max(u.inv, X.dur), stun: TICK, fool: 0, cast: null, dash: null, knock: null, order: null, path: null, buf: null, sbuf: null, recall: 0 });
     }
-    if (x === 'unshackle') {
-      const free = !(u.up > 0);
-      const held = u.stun > 0 || u.charm;
-      /* in the air the stun goes on until they land */
-      Object.assign(u, { stun: free ? 0 : Math.min(u.stun, u.up), root: 0, slow: 0, slows: null, dull: 0, dulls: null, charm: null });
-      if (free && held && !busy(u)) next(u);
+    if (x === 'unshackle') unbind(u);
+    if (x === 'font') {
+      const at = Number.isFinite(c.x) && Number.isFinite(c.y) ? c : u;
+      const far = Math.min(1, X.reach / Math.max(1, dist(u, at)));
+      if (!CL)
+        w.zones.push({ k: 'font', x: u.x + (at.x - u.x) * far, y: u.y + (at.y - u.y) * far, r: X.r, t: 0, d: X.delay, team: u.team, own: u, fx: u.x, fy: u.y, half: 0, tk: 0, end: z => {
+          const v = X.n + X.lv * (u.level - 1) + (X.ap / 100) * u.ap;
+          for (const q of w.champs) if (q.team === u.team && !q.dead && !(q.rise > 0) && dist(q, z) <= z.r + q.r) mend(q, v, u);
+        } });
+    }
+    if (x === 'mercy') {
+      const at = Number.isFinite(c.x) && Number.isFinite(c.y) ? c : u;
+      const t = w.champs.filter(q => q.team === u.team && !q.dead && dist(q, at) < 200 + q.r).sort((a, b) => dist(a, at) - dist(b, at))[0];
+      if (!t) return emit('no', { u, s: 'Point at an ally or at yourself' });
+      if (dist(t, u) > X.reach + t.r) return emit('no', { u, s: 'Too far away' });
+      if (!CL) {
+        /* the spark is only to look at, the zone is the clock */
+        if (t !== u) w.shots.push({ k: 'mercy', by: u, team: u.team, x: u.x, y: u.y, f: t, v: Math.max(1, dist(t, u) - t.r * .5) / Math.max(TICK, X.fly), land() {} });
+        w.zones.push({ k: 'mercy', x: t.x, y: t.y, r: 1, t: 0, d: X.fly, team: u.team, own: u, fx: u.x, fy: u.y, half: 0, tk: 0, end() {
+          if (t.dead) return;
+          unbind(t);
+          aid(u, t);
+          emit('perk', { u: t, s: 'Cleansed' });
+        } });
+      }
+    }
+    if (x === 'gust') {
+      for (const q of w.champs) {
+        if (q.team !== u.team || q.dead || dist(q, u) > X.reach + q.r || (CL && q !== u)) continue;
+        boost(q, X.by, X.dur, 'gust');
+        aid(u, q);
+      }
     }
     if (x === 'longshot') u.longT = X.dur;
     if (x === 'sprint') boost(u, X.by, X.dur, 'sprint');
@@ -1988,16 +2036,21 @@ function World(mapSettings, opt = {}) {
     const low = below(ITEMS, k);
     const slot = u.items.findIndex(i => low.includes(i));
     const over = u.items.find(i => below(ITEMS, i).includes(k));
+    /* one pair of boots each */
+    const pair = it.boots && u.items.find((i, n) => n !== slot && i !== k && ITEMS[i].boots);
     const cost = Math.max(0, it.cost - (slot < 0 ? 0 : ITEMS[u.items[slot]].cost));
     return {
       cost,
       slot,
       over,
+      pair: !!pair,
       own: u.items.includes(k),
       why: u.items.includes(k)
         ? `You already have ${it.name}`
         : over
           ? `${ITEMS[over].name} is already built from that`
+          : pair
+            ? `One pair of boots each. Sell ${ITEMS[pair].name} first`
           : slot < 0 && u.items.length >= 6
             ? 'Your six slots are full. Sell something first'
             : ''
@@ -2147,7 +2200,7 @@ function World(mapSettings, opt = {}) {
     } else {
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
-      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fool: 0, marks: null, hardN: 0, hardT: 0, barbT: 0, aftT: 0, recT: 0, longT: 0, rise: 0, venT: 0, bliT: 0, surN: 0, surT: 0, ward: 0, wardT: 0, debt: null, poison: null, hidT: 0, rend: null, erode: null, statue: 0, walked: 0, bond: null, beats: null, tally: null, weakT: 0, boldT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
+      Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fool: 0, marks: null, hardN: 0, hardT: 0, barbT: 0, aftT: 0, recT: 0, longT: 0, insT: 0, rise: 0, venT: 0, bliT: 0, surN: 0, surT: 0, ward: 0, wardT: 0, debt: null, poison: null, hidT: 0, rend: null, erode: null, statue: 0, walked: 0, bond: null, beats: null, tally: null, weakT: 0, boldT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
       if (t.port) stopPort(t);
       /* the body lies where they fell until they are back. Somebody who dies in the air or over a wall comes down beside it */
       if (!CL) {
@@ -2717,6 +2770,7 @@ function World(mapSettings, opt = {}) {
       for (const q of pal ? [u, pal] : [u]) {
         if (!CL || q === u) boost(q, S.up, S.upDur, 'heal');
         if (CL || q.dead) continue;
+        aid(u, q);
         const was = q.hp;
         gain(q, v * takes(q));
         if (q.hp - was >= 1) emit('mend', { u: q, n: q.hp - was });
@@ -3024,6 +3078,7 @@ function World(mapSettings, opt = {}) {
     if (u.inv > 0) u.inv -= TICK;
     if (u.statue > 0) u.statue -= TICK;
     if (u.longT > 0) u.longT -= TICK;
+    if (u.insT > 0) u.insT -= TICK;
     if (!CL && u.rise > 0 && (u.rise -= TICK) <= 1e-6) {
       const X = u.eff.rebirth || { hp: 50, mana: 100 }; // sold meanwhile
       u.rise = 0;
@@ -3443,6 +3498,7 @@ function World(mapSettings, opt = {}) {
       dull: dullDown,
       /* attacks faster by this share for so many seconds, on anybody. over(t) runs when it wears off, not when they die */
       pep(t, by, s, over) {
+        if (cause) aid(cause.u, t);
         if (!CL) Object.assign(t, { pep: s, pepBy: by, pepOver: over });
       },
       closest,
@@ -3578,7 +3634,8 @@ function World(mapSettings, opt = {}) {
       pals: (u, x, y, r) =>
         w.champs.filter(q => q.team === u.team && !q.dead && Math.hypot(q.x - x, q.y - y) < r + q.r),
       /* v of shield for s seconds, beside any other. by: who casts it, for their heal and shield power. Without it, t themselves */
-      shield: (t, v, s, by = t) => guard(t, boon(by, v), s),
+      shield: (t, v, s, by = t) => (aid(by, t), guard(t, boon(by, v), s)),
+      aid, // aid(u, t): u did something good to t that is no heal, shield, zip(), pep() or bold()
       /* the same, and it tells the kit when damage breaks it: broke(u, src). Not when it runs out */
       ward: (u, v, s) => guard(u, boon(u, v), s, 1),
       /* by: who casts it, like shield */
@@ -3631,6 +3688,7 @@ function World(mapSettings, opt = {}) {
       },
       /* deals more damage of every kind for s seconds, by this share. Two never add up: the stronger one counts */
       bold(t, by, s) {
+        if (!CL && cause) aid(cause.u, t);
         if (CL || t.dead || (t.boldT > 0 && t.boldBy > by)) return;
         t.boldBy = by;
         t.boldT = s;
@@ -3639,6 +3697,7 @@ function World(mapSettings, opt = {}) {
          those seconds instead of ending all at once */
       zip(t, by, s, id = 'kit', fade = false) {
         if (CL && t.pid !== 'me') return;
+        if (cause) aid(cause.u, t);
         boost(t, by, s, id, fade);
       },
       ablaze: (t, id, o) => warded(t, causeOf(o.by)) || ablaze(t, id, { cause: causeOf(o.by), ...o }), // ablaze(t, id, { by, left, dps, hot, magic }): a burn, dps is each half second. magic: 1 is stopped by magic resist, without it nothing stops it

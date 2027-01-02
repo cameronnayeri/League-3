@@ -469,6 +469,8 @@ function Match(go, settings, send) {
     u.bondTo = a[c.bd] || 0;
     u.statue = a[c.sta] || 0;
     u.longT = a[c.lng] || 0;
+    u.insT = a[c.ins] || 0;
+    u.insBy = a[c.insBy] || 0;
     /* down with Rebirth: your own page drops what it was doing, like when you die */
     if (a[c.rse] > 0 && !(u.rise > 0) && u.pid === 'me') Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, z: 0 });
     u.rise = a[c.rse] || 0;

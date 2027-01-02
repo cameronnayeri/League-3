@@ -179,6 +179,7 @@ const rules = ({ w, CL, k, aim, at, cast, beam, zone, mine, hits, line, damage, 
         if (t.dead) return;
         show(u, 'tarotfool', { v: 'none', t, x: t.x, y: t.y, d: K.wTime });
         if (CL && t !== u) return;
+        w.aid(u, t);
         t.inv = Math.max(t.inv || 0, K.wTime);
         t.fool = w.t + K.wTime; // told apart from being untouchable for another reason: burns go on
         t.dodged = 0;

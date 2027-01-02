@@ -2,7 +2,7 @@
 const I = require('../public/items.js'), fs = require('fs'), sold = Object.keys(I.ITEMS).length, extras = Object.keys(I.EXTRAS).length;
 const real = { all: Object.entries(I.ITEMS), shelves: I.SHELVES.flatMap(s => s[1].flat()).filter(Boolean) };
 /* looked at before the made up ones are in */
-real.bad = real.all.filter(([k, i]) => !Object.keys(i).every(q => ['name', 'tier', 'cost', 'from'].includes(q) || I.STATS[q] || I.EXTRAS[q]) || /undefined|NaN/.test(I.noteOf(i) + I.extrasOf(i).map(q => q.text).join()) || !fs.existsSync(`${__dirname}/../public/assets/item/${k}.svg`) || !real.shelves.includes(k)).map(q => q[0]);
+real.bad = real.all.filter(([k, i]) => !Object.keys(i).every(q => ['name', 'tier', 'cost', 'from', 'boots'].includes(q) || I.STATS[q] || I.EXTRAS[q]) || /undefined|NaN/.test(I.noteOf(i) + I.extrasOf(i).map(q => q.text).join()) || !fs.existsSync(`${__dirname}/../public/assets/item/${k}.svg`) || !real.shelves.includes(k)).map(q => q[0]);
 require('./stock/items.js');
 const { M, MAPS, ok, wait, up, online } = require('./lib.js'), near = (a, b, e = .5) => Math.abs(a - b) <= e;
 const mk = (key = 'clobber') => { const w = M.World(MAPS.city); w.rules.firstWave = 1e9; w.nextWave = 1e9; for (const c of w.camps) c.next = 1e9; const u = w.join('me', 0, key); w.tick(); const buy = k => { w.send('me', { k: 'buy', item: k }); w.tick(); return w.events.find(e => e.k === 'no'); }; return { w, u, buy }; };
@@ -12,8 +12,8 @@ ok('every item has a place in the shop, a picture and words', !real.bad.length &
 ok('bots only want items that exist', Object.values(Cast.LIST).every(c => (c.plan || []).every(k => real.all.some(q => q[0] === k))), sold, 'items,', extras, 'passives and actives');
 
 /* stats */
-{ const { w, u } = mk(), F = { hp: 'max', mana: 'manaMax', ad: 'ad', ap: 'ap', crit: 'crit', pen: 'pen', mpen: 'mpen', fpen: 'fpen', fmpen: 'fmpen', steal: 'steal', regen: 'regen', hreg: 'hreg', msp: 'msp', mreg: 'mreg', armor: 'armor', mr: 'mr', hsp: 'hsp', ten: 'ten', haste: 'haste', ms: 'ms', as: 'asUp' }, bad = [], tried = new Set();
-  for (const k of Object.keys(I.ITEMS)) { u.items = []; w.refresh(u); const was = { ...u }; u.items = [k]; w.refresh(u); for (const s in I.STATS) if (I.ITEMS[k][s]) { tried.add(s); if (!(s === 'ad' && I.ITEMS[k].hone) && !(s === 'ap' && I.ITEMS[k].amplify) && !near(u[F[s]] - was[F[s]], I.ITEMS[k][s] / (s === 'as' ? 100 : 1), .01)) bad.push(k + '.' + s); } }
+{ const { w, u } = mk(), F = { hp: 'max', mana: 'manaMax', ad: 'ad', ap: 'ap', crit: 'crit', pen: 'pen', mpen: 'mpen', fpen: 'fpen', fmpen: 'fmpen', steal: 'steal', regen: 'regen', hreg: 'hreg', msp: 'msp', mreg: 'mreg', breg: 'breg', armor: 'armor', mr: 'mr', hsp: 'hsp', ten: 'ten', haste: 'haste', ms: 'ms', as: 'asUp' }, bad = [], tried = new Set();
+  for (const k of Object.keys(I.ITEMS)) { u.items = []; w.refresh(u); const was = { ...u }; u.items = [k]; w.refresh(u); for (const s in I.STATS) if (I.ITEMS[k][s]) { tried.add(s); if (!(s === 'ad' && I.ITEMS[k].hone) && !(s === 'ap' && I.ITEMS[k].amplify) && !(s === 'hsp' && I.ITEMS[k].bloom) && !near(u[F[s]] - was[F[s]], I.ITEMS[k][s] / (s === 'as' ? 100 : 1), .01)) bad.push(k + '.' + s); } }
   ok('every stat an item can give reaches the champion', !bad.length && Object.keys(I.STATS).every(s => tried.has(s)), bad.join(), Object.keys(I.STATS).filter(s => !tried.has(s)).join());
   u.items = ['tHorn', 'tCoat']; w.refresh(u); ok('tenacity stops at 60%', u.ten === 60); w.set('ITEMS.tSword.ad', 50); ok('stats and actives have sliders', w.num.ITEMS.tSword.ad === 50 && M.TUNE.has('ITEMS.tHorn.tStill.cd')); }
 

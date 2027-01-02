@@ -546,6 +546,23 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     if (z.k === 'servotar') return true; // drawn in frame(), with the surfaces on the street
     /* where Teleport lands, everyone sees it */
     switch (z.k) {
+      case 'mercy': // only a clock, the spark that flies is a shot
+        return true;
+      /* Downpour, an item: fills up until it heals */
+      case 'font': {
+        pen.circ(z.x, z.y, z.r, 60);
+        pen.fill('#3fbf6a', .1);
+        pen.st(col, 4, [10, 7]);
+        pen.circ(z.x, z.y, z.r * k, 60);
+        pen.fill('#3fbf6a', .16);
+        pen.st('#d9ffe4', 3);
+        const a = z.r * .16, b = z.r * .05;
+        for (const [x, y, w, h] of [[-b, -a, 2 * b, 2 * a], [-a, -b, a - b, 2 * b], [b, -b, a - b, 2 * b]]) {
+          pen.poly([[z.x + x, z.y + y], [z.x + x + w, z.y + y], [z.x + x + w, z.y + y + h], [z.x + x, z.y + y + h]]);
+          pen.fill('#d9ffe4', .55);
+        }
+        return true;
+      }
       case 'tp': {
         const T = NOW;
         if (env.FDT > 0 && Math.random() < .5) {
