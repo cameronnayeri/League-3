@@ -457,6 +457,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-02: Only a test: the check of how bots shop no longer fails about 1 time in 4. The bots were fine, it gave them a hair too little time for their first look at the shop. It also checks now that bots use every item with an active they buy
 - 2027-01-02: Pings have their sounds, a quiet sonar blip for each of the five
 - 2027-01-02: Pings for your team: G, V or Alt and left click, on the street and on the small map, with a wheel while you hold it. Silent for now
 - 2027-01-02: The shop looks and works more like League: Recommended, Basic, Epic and Legendary tabs, a box to find an item, buttons for each stat, and the tree of parts on the right. A click picks an item, a right click or double click buys it. Every item has a name now, League's own where it does much the same. The item slots are bigger, and pointing at one shows all it does
