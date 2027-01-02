@@ -160,6 +160,7 @@
     } else shotFrom.delete(z);
     if (z.how === 'rest') { pen.circ(z.x, z.y, size * 1.7, 36); pen.st(BM.cGlow, 3); }
     if (z.fuse > 0 && K.bomb) { const p = 1 - z.fuse / Math.max(.01, K.bFuse), beat = .5 + .5 * Math.sin(env.NOW * (8 + 22 * p)); pen.circ(z.x, z.y, K.kBlast, 64); pen.fill('#ff8a3a', .06 + .16 * p * beat); pen.circ(z.x, z.y, K.kBlast, 64); pen.st('#ffb25a', 2 + 3 * p); } /* the fuse: where it will blow up, beating faster */
+    if (K.bomb && Math.round(K.eWay) === 3 && z.live && z.own && z.own.x != null && z.how !== 'slam' && z.how !== 'pull') { const near = Math.hypot(z.own.x - z.x, z.own.y - z.y) < K.eFar, sx = z.how === 'shot' && !z.on && z.tx != null ? z.tx : z.x, sy = z.how === 'shot' && !z.on && z.tx != null ? z.ty : z.y; pen.alpha = near ? .8 : .25; pen.circ(sx, sy, K.eNear, 48); pen.st('#8fe3ff', near ? 2.5 : 1.5, [10, 8]); pen.alpha = 1; } /* aim E inside this ring and he dashes to the bomb. Pale: too far away */
     if (z.how === 'slam' || z.how === 'pull' || z.ult > 0) {
       /* the ult holds its breath: the ring is there at once, whole, and only gets denser. Nothing closes in before the snap */
       const p = z.ult > 0 ? 1 - z.ult / Math.max(.01, K.rDrop + K.rWait) : z.how === 'slam' ? 0 : 1 - Math.max(0, z.pt) / Math.max(.01, K.rWait); pen.circ(z.x, z.y, K.rRing, 72); pen.fill('#6a4fd6', .1 + .2 * p * p); pen.circ(z.x, z.y, K.rRing, 72); pen.st(col, 5 + 3 * p);

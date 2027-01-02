@@ -2393,7 +2393,7 @@ window.Show = c => {
     const box = el('div', 'layers');
     const way = () => Math.round(num('kit.eWay'));
     box.append(
-      el('p', 'mut', 'Hold W, press Q to toss the bomb up, let go of W to hit it. The cursor gives the way. How far is up to you: meet it right at the top of the toss and it goes much further, and the longer you wound up, the further and harder. It blows up on a champion it comes down on, or a moment after it lies. E is a dash, and aimed at the bomb it takes you to the bomb. R throws everybody around the bomb over it. Bomb and bat on the same champion: Two hits.'),
+      el('p', 'mut', 'Hold W, press Q to toss the bomb up, let go of W to hit it. The cursor gives the way. The longer you wound up, the further and harder. In the air it arcs, further the nearer the top of the toss, and right at the top is the perfect hit. Off the street it is a flat line that always goes most of the way. It blows up on a champion it comes down on, a moment after it lies, or when you press Q again. E is a dash, and aimed inside the ring around the bomb it takes you to the bomb. R throws everybody around the bomb over it. Bomb and bat on the same champion: Two hits.'),
       el('h3', '', 'The ball off the bat'),
       pickFrom([[1, 'The cursor aims'], [0, 'Real ball: by where and how high it is']], () => num('kit.wLine'), v => { tuneMe('kit.wLine', v); tuneMe('kit.qShort', v); tuneMe('kit.kEnd', v); }),
       el('h3', '', 'E, what it does'),
