@@ -271,7 +271,6 @@ window.Show = c => {
   }
   /* Gimbal's motion: the sliders that matter, and scripted moves that play the same way every time, to compare settings */
   const ANIM0 = { ...GimbalAnim.ANIM };
-  const LIDS0 = { ...GimbalLids.LIDS };
   const ANIMDIALS = [['stabHz', 'Held muzzle, spring (Hz)', .5, 8, .1], ['stabZeta', 'Held muzzle, damping', .3, 1, .01], ['stabMax', 'Held muzzle, most it lags', 10, 150, 1],
     ['aimHz0', 'Aim at 0 emitters (Hz)', 1, 15, .1], ['aimHz6', 'Aim at 6 emitters (Hz)', 1, 15, .1], ['kick', 'Recoil, units back', 0, 40, .5], ['kickPitch', 'Recoil, degrees up', 0, 20, .5],
     ['settle', 'Recoil settles in this share of a shot', .2, 1, .01], ['kickZeta', 'Recoil damping', .2, 1, .01], ['steerTime', 'Wheel steering, seconds for 90 degrees', .02, .4, .01], ['hdHz', 'Chassis heading, following travel (Hz)', .1, 2, .05], ['hdFight', 'Chassis heading in a fight (Hz)', .05, 2, .05], ['susp', 'Suspension strength', 0, 3, .05],
@@ -2171,28 +2170,6 @@ window.Show = c => {
           () => ANIM0[k]
         )
       ),
-      el('h3', '', 'Eyelids'),
-      seg(
-        [[1, 'Eyelids on'], [0, 'off']],
-        () => GimbalLids.LIDS.on,
-        v => {
-          GimbalLids.LIDS.on = v;
-        }
-      ),
-      ...[['much', 'How strong his expressions are', 0, 1.3, .05], ['every', 'Seconds between blinks', .5, 10, .1], ['blink', 'Seconds a blink takes', .08, .6, .01], ['hz', 'Lid speed (Hz)', 1, 14, .1], ['z', 'Lid damping', .2, 1, .01]].map(([k, n, a, b, st]) =>
-        kit.dial(
-          n,
-          a,
-          b,
-          st,
-          '',
-          () => GimbalLids.LIDS[k],
-          v => {
-            GimbalLids.LIDS[k] = v;
-          },
-          () => LIDS0[k]
-        )
-      ),
       el('h3', '', 'Scripted moves'),
       ...Object.keys(SCRIPTS)
         .filter(n => !/^([RE]|New): /.test(n))
@@ -2415,7 +2392,7 @@ window.Show = c => {
     const box = el('div', 'layers');
     const way = () => Math.round(num('kit.eWay'));
     box.append(
-      el('p', 'mut', 'Hold W, press Q to toss the ball up, let go of W: the crack. A ball in the air flies in an arc and comes down at the cursor, a ball on the street is a flat line through everybody. The longer he wound up, the further, harder and wider. The ball lies where it stops. Q again brings it back through everybody: hold W and let go as it comes in for the home run. That ends the round, and a new ball takes a few seconds. E is a free slide, R throws everybody around the ball over it. Ball and bat on the same champion: Two hits.'),
+      el('p', 'mut', 'Hold W, press Q to toss the ball up, let go of W: the crack. A ball in the air flies in an arc and comes down at the cursor, a ball on the street is a flat line through everybody. The longer he wound up, the further, harder and wider. The ball lies where it stops. Q again brings it back through everybody: hold W and let go as it comes in. If it went through a champion on the way it lights up, and the hit is the home run. That ends the round, and a new ball takes a few seconds. E is a free slide, R throws everybody around the ball over it. Ball and bat on the same champion: Two hits.'),
       el('h3', '', 'The ball off the bat'),
       pickFrom([[1, 'The cursor aims'], [0, 'Real ball: by where and how high it is']], () => num('kit.wLine'), v => { tuneMe('kit.wLine', v); tuneMe('kit.qShort', v); tuneMe('kit.kEnd', v); }),
       el('h3', '', 'E, what it does'),

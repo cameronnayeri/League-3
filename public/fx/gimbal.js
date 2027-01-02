@@ -66,23 +66,6 @@
     sa.tgt = null;
     return null;
   }
-  /* what his eyelids need to know (mind() in gimbal-lids.js): did he just lose a good piece of health, is he stunned or
-     nearly dead, how long ago somebody he was shooting at died, does Q wait for his next shot */
-  function svFeel(u, s, t) {
-    const F = s.feel || (s.feel = { hp: u.hp, foe: null, foeT: -9, won: -9, hurt: -9 });
-    const hurt = u.hp < F.hp - u.max * .05 && env.NOW - F.hurt > .7;
-    if (hurt) F.hurt = env.NOW;
-    F.hp = u.hp;
-    if (F.foe && F.foe.dead && env.NOW - F.foeT < 1.5) {
-      F.won = env.NOW;
-      F.foe = null;
-    }
-    if (t && !t.dead && t.kind === 'champ' && t.team !== u.team) {
-      F.foe = t;
-      F.foeT = env.NOW;
-    }
-    return { hurt, stun: u.stun > 0, low: u.hp < u.max * .25, won: env.NOW - F.won, loaded: !!u.ovArm };
-  }
   function stub(u, x, y, z, s, look, scale, items) {
     svTarOf();
     let act = null;
@@ -97,12 +80,6 @@
       const p = { ...SV.POSES[u.gimbalPose || (u.sen > 0 ? 'r' : 'idle')] };
       pose = SV.bones(p);
       r = SV.rig(p, x, y, z, s.face);
-      // dead: his eye closes slowly
-      if (u.dead) {
-        if (s.shutT == null) s.shutT = env.NOW;
-        const k = Math.min(1, (env.NOW - s.shutT) / .7);
-        Object.assign(pose, GimbalLids.bonesOf(46 - 52 * k * k, -58 + 52 * k * k));
-      }
       if (s.sa) s.sa.reset = 1;
     } else {
       const sa = s.sa || (s.sa = SA.make(u.id));
@@ -113,11 +90,9 @@
       if (u.fin) s.finAt = { a: u.fin.a, t: env.NOW };
       const late = s.finAt ? env.NOW - s.finAt.t : 1;
       const last = late >= 0 && late < .25 ? s.finAt.a : null;
-      s.shutT = null;
       const o = SA.step(
         sa,
         {
-          ...svFeel(u, s, t),
           act,
           x,
           y,

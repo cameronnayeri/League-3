@@ -410,8 +410,7 @@ function body() {
     ...[1, -1].flatMap(sx => [H.fork(sx, F), ...cap('foE', sx * 19, F, 0, 13, sx, 'g')]),
     /* wrist: a knuckle, then the head */
     round('wrist', 'x', [0, 0, 0], [[-13, 13], [13, 13]], 'g2', 10),
-    ...H.parts(),
-    ...(root.GimbalLids ? root.GimbalLids.parts() : []) // gimbal-lids.js
+    ...H.parts()
   );
   const rec = {
     name: 'Gimbal',
@@ -437,8 +436,7 @@ function body() {
       foA: ['elbow', 0, 0, 0],
       foB: ['elbow', 0, 0, 0],
       foE: ['elbow', 0, 0, 0],
-      ...Object.fromEntries(['bandB', 'bandF', 'flapL', 'flapR', 'flapT', 'muz'].map(b => [b, ['wrist', 0, 0, 0]])),
-      ...(root.GimbalLids ? root.GimbalLids.bones : {})
+      ...Object.fromEntries(['bandB', 'bandF', 'flapL', 'flapR', 'flapT', 'muz'].map(b => [b, ['wrist', 0, 0, 0]]))
     }
   };
   return rec;
@@ -457,9 +455,6 @@ const settle = x => {
 };
 
 const OPEN = { flap: [0, .55], band: [.16, .78], muz: [.34, 1] };
-
-/* how far the front band has slid, 0 to 1 and a little over: the eyelids ride on it */
-const bandOf = t => settle((t - OPEN.band[0]) / (OPEN.band[1] - OPEN.band[0]));
 
 function open(t) {
   const g = k => settle((t - OPEN[k][0]) / (OPEN[k][1] - OPEN[k][0]));
@@ -550,8 +545,7 @@ const bones = p => ({
   shoulder: [p.sh, 0, 0, 0, 0, 0],
   elbow: [p.el, 0, 0, 0, p.up - D.upper, 0],
   wrist: [p.wr, 0, 0, 0, p.fo - D.fore, 0],
-  ...slide(p.up, p.fo),
-  ...(root.GimbalLids ? root.GimbalLids.bonesOf(46, -58) : {})
+  ...slide(p.up, p.fo)
 });
 
 /* where the muzzle and each lens are in the world. x, y: where he stands. face: the model's turn as world.js gives it (faceOf) */
@@ -1187,7 +1181,6 @@ function fire(a, e, now) {
 
   a.lastFire = now;
   a.shots++;
-  a.lastBig = !!e.emp;
 
   const L = a.rig.ap[Math.max(0, Math.min(5, e.ap || 0))];
   a.fired = { i: e.ap || 0, x: L.x, y: L.y, z: L.z, dir: a.rig.dir.slice(), t: now, emp: !!e.emp, mode: e.mode };
@@ -1591,7 +1584,6 @@ function step(a, I, dt) {
   carry(a, q, act ? act.id : '', act ? act.hz : a.outHz || A.ioHz, dt);
   a.outHz = act ? act.out : a.outHz;
   if (act && act.k === 'w') aimWrist(a, q, act, I);
-  if (root.GimbalLids) root.GimbalLids.mind(a, I, { moving, c, k }, dt, spr, n => hash(a.seed + n));
 
   return out(a, q, rigOf(q, I.x, I.y, I.z), { want: Pw, held: a.P, aim: M }, dt);
 }
@@ -1916,7 +1908,6 @@ function out(a, q, r, dbg, dt) {
     ...slide(q.up, q.fo)
   };
   if (a.open > 0) Object.assign(bones, open(a.open));
-  if (a.lids) Object.assign(bones, root.GimbalLids.bonesOf(...a.lids.out, bandOf(a.open || 0)));
   const S = mm(Ry(q.roll), Rx(q.pitch));
   bones.root.splice(3, 3, ...sprungAt(S, q.drop));
 

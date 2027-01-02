@@ -16,16 +16,6 @@ A robot arm on a wheeled base with a laser emitter for a head. A fast right clic
    - Next (2C): detailed W, E, R and Q animation.
 3. **Effects.** Shaders in `public/vfx.js`, each one lighting the world. Comes after the capture tools (pause, step, true 120 frames a second).
 
-## Eyelids (2026-12-31)
-
-`public/gimbal-lids.js`, drawing only. An upper and a lower lid round an axle through the sides of his face, two plates each, so they fold away against the head.
-
-- **From the game's camera** mostly the upper lid shows, and it would hide the lenses. So in a fight it stays high and the lower lid does the frowning: the lenses say how many emitters are lit.
-- **E's reach:** open, no part of a lid is in front of the muzzle's rim. While E swings they stay fully open.
-- **R:** they ride on the front half of the barrel and the upper one stops at 55 degrees, or it would hit the armour that lifts off.
-- **Faces** are the list `FACE`. A new one is three numbers there and a line in `mind()`.
-- `test/gimbal-lids.js` checks that they never cut into him, that he blinks and nods off, and E's reach.
-
 ## The rules
 
 All numbers are in the kit in `champs.js`, so they are sliders under Numbers.
