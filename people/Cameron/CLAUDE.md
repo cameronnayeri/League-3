@@ -417,6 +417,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-02: Jerry's R has its real look: a dark oil twister is pulled up out of a puddle, fire catches at its foot and climbs it, and at the end the spiral breaks into loose arcs. Drawn by `drawn/jerryr.js` after the clips Cameron picked, played by `fx/jerry-r.js`
 - 2027-01-02: Train map: baron in the top pit, dragon in the middle, now in the map's data too. A boss camp's Who in the map editor counts in the game again
 - 2027-01-01: Jerry starts with his new kit: oil first, fire second. The old one is under testing tools, Practice, Jerry's kit, Old. His Q explosion and his geyser hurt more than in the first version (90 to 290), because Q and W alone were weaker than the old ones. Effects are still stand-ins
 - 2027-01-01: Light homeguard: everybody, bots too, runs up to 50% faster out of the fountain at the start of a match and after a respawn. It fades over 8 s and ends with any fight. Thin dashes of air show it
