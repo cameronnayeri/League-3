@@ -234,6 +234,7 @@ function Match(go, settings, send) {
       items = m.it;
       if (M.me) {
         M.me.items = items.slice();
+        M.me.packs = m.pk || {};
         w.refresh(M.me);
         M.bag = true;
       }
@@ -464,6 +465,19 @@ function Match(go, settings, send) {
     u.st = a[c.st];
     u.stT = a[c.stT];
     u.force = a[c.force];
+    u.blz = a[c.blz] || 0;
+    u.nmb = a[c.nmb] || 0;
+    u.bondTo = a[c.bd] || 0;
+    u.statue = a[c.sta] || 0;
+    u.longT = a[c.lng] || 0;
+    u.insT = a[c.ins] || 0;
+    u.insBy = a[c.insBy] || 0;
+    /* down with Rebirth: your own page drops what it was doing, like when you die */
+    if (a[c.rse] > 0 && !(u.rise > 0) && u.pid === 'me') Object.assign(u, { order: null, path: null, dash: null, cast: null, leap: null, wind: null, buf: null, sbuf: null, knock: null, z: 0 });
+    u.rise = a[c.rse] || 0;
+    u.ward = a[c.wrd] || 0;
+    u.hidT = a[c.hdn] || 0;
+    u.poison = a[c.psn] ? { by: 0, left: 1 } : null;
   }
 
   function other(u, a) {
@@ -551,10 +565,16 @@ function Match(go, settings, send) {
     if (quiet) {
       u.qbuf = mine[p.qbuf];
       if (mine[p.zipBy] > 0) u.zipBy = mine[p.zipBy];
+      for (const k of ['potH', 'potHn', 'potM', 'potMn']) u[k] = mine[p[k]] || 0;
       u.icd = {};
       for (let i = 0; i < 6; i++) {
         if (mine[p['ic' + i]] > 0 && u.items[i]) u.icd[u.items[i]] = mine[p['ic' + i]];
       }
+    }
+    u.tally = {};
+    for (let i = 0; i < 6; i++) {
+      const v = mine[p['is' + i]];
+      if (v > 0 && u.items[i]) u.tally[u.items[i]] = { n: v % 1000, on: v >= 1000 };
     }
     const age = at == null ? 0 : Math.max(0, n - at);
     const h = at != null && hist.get(at);

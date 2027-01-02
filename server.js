@@ -524,10 +524,11 @@ function feed(r, p, evs) {
   }
   for (const e of evs) if (tells(w, p, e)) add('e', pack(w, p, e));
 
-  const it = u.items.join();
+  const it = u.items.join() + JSON.stringify(u.packs);
   if (it !== p.items) {
     p.items = it;
     m.it = u.items;
+    m.pk = u.packs; // how many potions
   }
   if (slow) {
     const st = JSON.stringify({
@@ -814,6 +815,10 @@ function check(c) {
   if (c.k === 'sell' || c.k === 'use') {
     if (!Number.isInteger(c.slot) || c.slot < 0 || c.slot > 5) return null;
     o.slot = c.slot;
+    if (c.k === 'use' && Number.isFinite(c.x) && Number.isFinite(c.y)) {
+      o.x = num(c.x, -2e4, 2e4, 0);
+      o.y = num(c.y, -2e4, 2e4, 0);
+    }
   }
   return o;
 }

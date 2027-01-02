@@ -1037,8 +1037,8 @@ add('drunk', { name: 'Drunk', role: 'Support. Gets faster the more she helps', m
        u.sick: { t, n: beats left, at: the next one, each: its damage }. st is 2 while it runs, so ropes and poison are told apart.
        Only the first beat counts as her attacking them, or towers would turn on her for all of it */
     const spike = u => { const K = k(u); u.st = 2; u.stT = K.rLast; if (CL) return; const n = Math.max(1, Math.round(K.rLast / K.rBeat)), all = near(u);
-      u.sick = [...(u.sick || []).filter(q => !all.includes(q.t)), ...all.map(t => ({ t, n, at: w.t + K.rBeat, gap: K.rBeat, each: dm(u, 'r2') / n, first: 1 }))]; for (const t of all) { up(u); show(u, 'drunkpoison', { v: 'none', sly: 1, t, d: K.rLast }); } };
-    const ache = u => { if (CL || !u.sick) return; for (const q of u.sick) { if (q.t.dead || !w.champs.includes(q.t)) q.n = 0; else if (w.t >= q.at - 1e-6) { q.at += q.gap; q.n--; show(u, 'drunkache', { v: 'none', sly: 1, t: q.t }); damage(u, q.t, q.each, { spell: 1, burn: 1, spare: 1, back: !q.first }); q.first = 0; } }
+      u.sick = [...(u.sick || []).filter(q => !all.includes(q.t)), ...all.map(t => ({ t, n, at: w.t + K.rBeat, gap: K.rBeat, each: dm(u, 'r2') / n, first: 1, cause: u.cause }))]; for (const t of all) { up(u); show(u, 'drunkpoison', { v: 'none', sly: 1, t, d: K.rLast }); } };
+    const ache = u => { if (CL || !u.sick) return; for (const q of u.sick) { if (q.t.dead || !w.champs.includes(q.t)) q.n = 0; else if (w.t >= q.at - 1e-6) { q.at += q.gap; q.n--; show(u, 'drunkache', { v: 'none', sly: 1, t: q.t }); damage(u, q.t, q.each, { spell: 1, burn: 1, spare: 1, back: !q.first, cause: q.cause }); q.first = 0; } }
       if (!(u.sick = u.sick.filter(q => q.n > 0)).length) u.sick = null; };
     /* E twice: the kick, then the pull. eS is how long she can still press it again, from the first press on, and the page of whoever plays her is told.
        eNow is the same on her own page only, until the server's answer gets there. booted: who the kick hit, only the server knows */
