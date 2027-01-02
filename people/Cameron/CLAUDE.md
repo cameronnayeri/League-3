@@ -17,6 +17,11 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - The number goes up by itself. Never edit `public/patch/Cameron.json` by hand and never push with plain `git push`, or the number stays behind. If somebody else pushed first, the tool takes the next number, so there is nothing to merge.
 - Pushes with only notes, tests or tools get no number, because the game does not change.
 
+## The shop
+
+- `public/shop.js` is the whole shop window. Recommended comes from `plan` in `champs.js`, what bots buy. The tabs are the tiers of `SHELVES` in `items.js`. `gives()` and `perks()` in it also make the card over the item slots.
+- Item names are placeholders: League's own where an item does much the same, plain ones where nothing matches. Only `name` in `items.js` changed, the keys stay.
+
 ## Snorkel's mark and net
 
 - `snQ` (mark of the first Q) and `snE` (net) sit on the target: `{ by: her id, t: seconds left }`. The engine lets them run out, `net.js` sends them, `fx/soaked.js` draws them: the mark is water racing round the body (`marked()`), the second Q bursts it (`popped()`), the net is the yellow sight. The big attack is a lance of water (`lance()`, `broke()` when it hits), the third shot of R a torpedo with rings (`torpedo()`, `struck()` from `pr3hit`). The jets `ab` and `r` are only the light behind them. The water shapes come from `env.water` in `fx/nets.js`: any effect can draw with it at no extra cost. `spikes()` and `ring()` are on `env.water` too. Sliders: Snorkel: Q mark, Snorkel: big netted attack, Snorkel: R sniper shot. `test/snorkel.js` checks it and prints the combo damage by level.
@@ -96,10 +101,15 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - `R.chroma()` in `gfx.js` paints the new pictures once on the graphics card, `skinOf(key, n)` in `world.js` asks for one. An item in `gfx.js` wears it with `skin`. Clobber's R arms take the same one, and his hair and gloves still turn white at a full combo.
 - Which one somebody wears is `u.chroma` (`chr` in `net.js`), checked by `Chromas.clean()` on the server. Picked in the menu under the champion and in the testing tools under Play as, kept in `o.chromas`. Portraits keep the original colors. `test/chroma.js` checks it.
 
+## Which ability to level next
+
+- `LEARN` at the end of `public/champs.js` has the order for each champion, like `qew`: one point in each from left to right, then the left one is filled up first. R always goes first when it opens. `w.advise(u)` in the engine reads it. The bar shows it and bots level up the same way. A new champion needs a line there, or `npm test advise` fails.
+
 ## Bots
 
 - `public/bots.js` is how champion bots think, for the server only. They press keys through `obey` like a player and only know what their team sees. Its top says what comes from League's bots. `think()` is the list from most to least important, `SKILL` the three difficulties (easy, medium, hard, shown as Beginner, Intermediate, Advanced). A difficulty never changes a number of the champion.
 - `PLAY` has one block for each champion: `fight`, `poke`, `flee`, `farm`, `finish` (a last hit with an ability). Clobber, Snorkel, Goro, Servo, Ike, Drunk and Crow have one. Everybody else uses the `ai` line in `champs.js`. After changing a kit, look at its block.
+- Which champion a bot plays: `picks` of a room in `server.js`, a list of three seats for each side, '' is random. The host sets one with `{ k: 'room', pick: { t, i, v } }`, the rows are `botSeat()` in `game.js`. `npm test lane` checks it.
 - Picked in the lobby (`skill` of a room in `server.js`, medium to start) and under Dummies and bots in the testing tools, where it also changes the bots who are there already.
 - Lanes: two at the top, one at the bottom (`team()`). A person counts where they play, once they have been there for 6 seconds, and the bots fill up the rest. Until the first tower falls, after that they group and defend as they see fit. Whoever is good alone goes to the bottom, a supporter never does if somebody else can.
 - Jungle camps: the rule is `CAMPS` at the top of `bots.js`, `on: 0` switches them off. Kept small on purpose, because the camps may change. Dragon and baron are separate.
@@ -124,11 +134,19 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 ## Now
 
+Shop: Cameron tries the new shop (P) and says what should be different. The item names are placeholders.
+Recap after a match: Cameron looks at it after the next finished match and says what is missing.
+Changing keys: Cameron tries it (Controls in the menu) and says if swapping a key that is taken feels right.
+Suggested ability to level: Cameron looks at the gold plus in the bar and says if an order is wrong. The orders are Claude's picks.
+Bot champions: Cameron tries picking them in the lobby.
+
 Trinket: Cameron tries it (key 4) and says if the circle, its size, reach and cooldown are right. Its sound is a stand in.
 
 Rook with only a revolver: Cameron compares her with the Rook who has the repeater (Weapon, under the champion). The gun is the third revolver model, not picked yet, and her reload still sounds like the repeater's.
 
 Crow: Cameron looks at her new shot (flash, bullet, hit, smoke, shells). Cameron places the repeater in her hands in `/hold`. The crow on her hat and her abilities are still to come.
+
+Shared lane coins: Cameron tries them with a carry and a support and says if a support last hitting by accident is a problem, and what a support should earn instead.
 
 Coins: Cameron looks at the new flying coins (kills, last hits, dragon, the catch coin, a win) and says which numbers to change.
 
@@ -353,6 +371,13 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Who a pointed ability would take comes from `target(u, k, c)` in the kit, the same function the ability itself uses, so the white circle never lies.
 - The keys and clicks are `castStart()`, `castGo()` and `aimed` in `game.js`. The server gets the same command as without Shift. A point to spend goes first: then Shift still levels up. Servo's E keeps its own aim, with a click instead of letting go.
 
+## Keys a player can change
+
+- `public/keys.js` has the list (`LIST`), explained at its top. Every job is named by its start key: `Keys.of(e)` gives that, so `k === 'q'` in `game.js` means the first ability, whatever key it is on.
+- A new key: one row in `LIST` and one line in the keydown listener. `test/keys.js` fails when the row is missing.
+- Never write a key in a text by hand: `Keys.name('p')` in a sentence, `<kbd data-k="p">` on a button. In an ability's words "press Q again" is changed by itself (`Keys.words()`).
+- Kept in `o.keys`, only what was changed. Esc, Enter, Shift, Ctrl and Alt stay as they are.
+
 ## The trinket on key 4
 
 - Everyone has it: a circle that shows a place to the team at once for 10 s, over walls and into smoke. `TRINKET` and `trinket()` in `engine.js`, sliders under Trinket in Numbers. The command, the cooldown (`u.cd.t`, `cdt` in `net.js`) and the button are all called `t`.
@@ -361,6 +386,13 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - `public/fx/scout.js` draws it (references are at its top), the same in every style. `shown()` in `vents.js` opens smoke that lies in it, only for your own team.
 - Bag slots are used with 1, 2, 3, 5, 6 and 7 now, like in League (`BAGKEYS` in `game.js`).
 - Bots use it when somebody they just saw went into smoke close by (`scout()` in `bots.js`). `test/trinket.js` and `test/trinket-online.js` check it.
+
+## Pings
+
+- G pings (key names as in `keys.js`) where you point (street, somebody, or the small map). Held or pulled to a side it opens a wheel: Danger up, On my way right, Help me down, Enemy missing left. V is Danger at once, Alt and left click does the same as G. Right click or Esc calls it off.
+- The rules are `ping()` in `engine.js` (5 in 8 seconds, `PINGS`, also while dead), who is told is `tells()` in `server.js` (your own team only), the drawing and the wheel are `public/pings.js`, the keys `pingStart()` and so on in `game.js`. A new kind goes in `KINDS` in `pings.js` and `PINGS.kinds`.
+- A ping on an enemy goes with them only while you see them. The server refuses a ping on somebody your team cannot see and puts it on the spot instead.
+- Shapes and colors follow League's pings, drawn by us. The sounds are Cameron's pick Sonar, in `public/assets/ping.sfx` (`PING` in `sound.js`), equally loud wherever the ping is and never muffled by smoke. `test/ping.js` checks it all.
 
 ## Hit areas on the ground
 
@@ -399,11 +431,17 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - Every effect has to read when it is cast in any direction. Cast toward, in the style test, shows all eight.
 - **Every ability in style 2 and 5:** the rules, the reference pictures and how to add one are in `people/Cameron/PARTICLES.md`. The switch (Current, Style 2, Style 5) is in the testing tools under Practice and in the Workshop. `public/fx/paints.js` has the drawing tools, `public/fx/restyle.js` the switch and all hooks, `public/fx/<champion>-cel.js` and `-laser.js` the drawings. `node tools/look.js` makes pictures of any effect in any look and direction.
 
+## Coins in a shared lane
+
+- `shareOut()` in `engine.js`: shared means a second living teammate within the experience range of the minion. `t.claim` on a minion is who aimed a basic attack at it last, set in `swing()` when the attack leaves. `rules.gold.claim` (Gold catch in Numbers) at 0 brings back a coin for each. Checked by `npm test coins`.
+
 ## Minions
 
 - They follow League's rules, written above `spawnWave()` in `engine.js`: `hunt()` picks who they go for, `column()` keeps them in their lane, `around1()` leads them around towers, `stride()` gets them loose when they are stuck. `test/minions.js` plays matches on every map and counts who stands still and who walks past a tower.
 - A nexus tower (`guard`) has to stand nearer the nexus than the inhibitor tower. On a map without nexus towers the nexus opens when an inhibitor tower is down. Train has two since 2027-01-01.
 - They need no drawing of their own on a new map: lanes and towers from the editor are enough.
+
+- The first wave comes at `rules.firstWave` (20 s, First wave after under Minions in Numbers). League has 30 s since 26.1, and the way to lane is shorter here (14 s to the outer tower, 19 s to the middle). The small camps come 5 s (buffs 15 s) after it and the gold over time 10 s after it (`CAMP`, `rules.trickleFrom`): move those along by hand. Bots leave the fountain 11 to 17 s before the first wave (`A.out` in `bots.js`). The count is `#first`, in `hud()`. `npm test start` checks it.
 
 ## Homeguard
 
@@ -417,8 +455,27 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 - `mid` on a lane shape makes it that much wider in the middle of the map (`wideAt()` in `mapgen.js`, `wide` on a path has the width at each point). The bottom lane has 220.
 - The fountain is found by `loadMap()` in `engine.js`: up to 1260 units behind the nexus, as far as there is room. Only the fountain heals, within `padR` (720 in a round fountain of its own, else 620).
 
+## The recap after a match
+
+- `public/recap.js` shows it 3.5 s after the nexus falls, on top of the menu: kills, deaths and assists, damage to champions, damage taken, healing, minions, gold and items. See the recap under Victory or Defeat opens it again until the next match.
+- Counted in `u.score` in the engine (`dmg`, `taken`, `healed`, `assists`), listed by `w.recap()`, sent once by the server as `rc` when the match is over, because it has the enemy's items. A heal has to go through `gain()` or `mend()` with who gave it, a shield through `guard()`, or it does not count.
+- Assists count for anybody who hurt them in the last 10 s, or healed or shielded the killer. They are on the scoreboard (O) too. Check with `npm test recap`.
+
 ## Log
 
+- 2027-01-02: Only a test: the check of how bots shop no longer fails about 1 time in 4. The bots were fine, it gave them a hair too little time for their first look at the shop. It also checks now that bots use every item with an active they buy
+- 2027-01-02: Pings have their sounds, a quiet sonar blip for each of the five
+- 2027-01-02: Pings for your team: G, V or Alt and left click, on the street and on the small map, with a wheel while you hold it. Silent for now
+- 2027-01-02: The shop looks and works more like League: Recommended, Basic, Epic and Legendary tabs, a box to find an item, buttons for each stat, and the tree of parts on the right. A click picks an item, a right click or double click buys it. Every item has a name now, League's own where it does much the same. The item slots are bigger, and pointing at one shows all it does
+- 2027-01-02: Coins in a shared lane: attack a minion and its coin is yours. With a teammate around, a minion nobody last hits pays only whoever aimed a basic attack at it last, in full, and nobody when nobody did. Abilities claim nothing. Last hits still pay the hitter at once, and then there is no coin for the other one. Alone in a lane nothing changed
+- 2027-01-02: A recap comes up after every match, with everybody's kills, assists, damage, damage taken, healing, minions, gold and items. The scoreboard (O) counts assists now
+- 2027-01-02: Drinking a health potion has its own sound, Cameron's pick from the board: one small quiet glug and a warm note (`sip` in `sound.js`, pack `assets/potion.sfx`). Mana potions and other items keep the old one
+- 2027-01-02: Everything from main is in this branch: Clug's items built from parts, mana, magic damage, the target frame, Tarot's new kit and bots that shop. The HP bars show mana, Rook and Jerry's new kit cost mana. Music, chromas, style 5 and style 2 for Tarot and Teleport stay. Tarot's Chariot, Tower and Hanged Man have no style 2 drawing yet
+- 2027-01-02: A basic attack on a monster no longer shows you to the other team. Attacking the dragon, baron or a camp did, for a second each time, on the street and on the small map, from any distance. Attacking a champion, a tower or from smoke still does (`shows()` in `engine.js`, `test/hidden.js`)
+- 2027-01-02: Every key can be changed under Controls, side mouse buttons too, and the browser remembers it. A key that is taken swaps
+- 2027-01-02: With a point to spend, the bar shows which ability to level next: a gold frame and a wide gold plus. The others keep a small gray plus
+- 2027-01-02: The first minions come after 20 s instead of 5, with a count under the clock. Camps and gold over time start 15 s later too, and bots wait a few seconds in the fountain before they walk out
+- 2027-01-02: Pick which champion each bot plays: every bot has its own list on its row in the lobby, for both teams. Random to start, and random bots never double. The bot arena has its opponent there too
 - 2027-01-02: The white view box on the small map is a plain rectangle, as in League. Top and bottom are what the screen really shows, the width is the one at the middle of the screen
 - 2027-01-02: Jerry's E has its real look: torn sheets of oil when he pushes off, a wake that is highest at the back, a trail of torn oil, fire that runs along it as a wedge and burns dragged out flat, then low grey smoke with a few sparks. Drawn by `drawn/jerrye.js` after the clips Cameron picked, played by `fx/jerry-e.js`
 - 2027-01-02: Jerry loads about 400 MB less: the drawings of his old kit wait until somebody has it. His new abilities are in the effects library, also all four in one go

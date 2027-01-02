@@ -353,7 +353,9 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
         'faces'
       );
     const tele = btn('Teleport', () => place('port'));
-    tele.append(el('kbd', '', 'T'));
+    const tk = el('kbd', '', Keys.short('t'));
+    tk.dataset.k = 't'; // keyNames() in game.js writes the key you picked
+    tele.append(tk);
     const list = [
       head('You'),
       grid(

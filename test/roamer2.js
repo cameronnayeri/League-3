@@ -409,7 +409,7 @@ for (const second of [0, 1]) {
   b.max = b.hp = 9e5;
   pal.max = 9e5;
   const all = ['roamcats', 'roamquake', 'roamchain', 'roamlamp'];
-  t.go(150, () => { pal.hp = pal.max * .3; return all.every(t.n); });
+  t.go(150, () => { pal.hp = pal.max * .3; if (gap(b, t.u) > 900) { b.x = b.px = 330; b.y = b.py = Y; } /* with a hurt friend it likes to keep away, which is not what this is about */ return all.every(t.n); });
   ok('a bot uses Q, W, R, and E for a hurt friend', all.every(t.n), all.map(s => s + ' ' + t.n(s)).join(', '));
 }
 {

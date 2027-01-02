@@ -9,7 +9,7 @@ const p = idx(P);
 const MS = 1000 / 60;
 const now = () => performance.now();
 /* things the local copy of your champion already showed, so the server's echo of them stays quiet */
-const LOCAL = new Set(['wind', 'loose', 'swing', 'blink', 'rush', 'summon', 'portstop', 'recall', 'cancel', 'no', 'wall', 'show', 'move', 'struck', 'use', 'scout']);
+const LOCAL = new Set(['wind', 'loose', 'swing', 'blink', 'rush', 'summon', 'portstop', 'recall', 'cancel', 'no', 'wall', 'show', 'move', 'struck', 'use', 'scout', 'ping']);
 
 function Match(go, settings, send) {
   const flip = go.team === 1;
@@ -138,7 +138,7 @@ function Match(go, settings, send) {
     w.shots = w.shots.filter(q => !q.gone0);
     const ev = w.events.filter(e => LOCAL.has(e.k));
     for (const e of ev) {
-      if (e.k !== 'no' && e.k !== 'cancel' && e.k !== 'struck') { touch = n; touchS = ran; }
+      if (e.k !== 'no' && e.k !== 'cancel' && e.k !== 'struck' && e.k !== 'ping') { touch = n; touchS = ran; }
       echo.push({ k: e.k + (e.s || ''), n });
     }
     echo = echo.filter(e => n - e.n < 90);
@@ -312,6 +312,8 @@ function Match(go, settings, send) {
       }
 
       if (o.u === M.me && LOCAL.has(o.k)) {
+        // a very close server answers before this page took its next step: that step still shows your own
+        if (o.k === 'ping' && queue.some(q => q.c.k === 'ping' && q.c.s === o.s)) continue;
         const i = echo.findIndex(q => q.k === o.k + (o.s || ''));
         if (i >= 0) {
           echo.splice(i, 1);
@@ -333,6 +335,9 @@ function Match(go, settings, send) {
     if (m.tg) M.tg = m.tg; // whoever you clicked, for the target frame
 
     if ('ul' in m) M.ults = m.ul;
+
+    /* the match is over: everything for the recap, with you on team 0 */
+    if (m.rc) M.recap = { ...m.rc, you: go.you, win: side(m.rc.win), team: flip ? [m.rc.team[1], m.rc.team[0]] : m.rc.team, all: m.rc.all.map(q => ({ ...q, team: side(q.team) })) };
 
     if (m.st) {
       Object.assign(w.opt, m.st.opt);
@@ -358,12 +363,13 @@ function Match(go, settings, send) {
         caught: q[8],
         missed: q[9],
         earned: q[10],
-        ping: q[11]
+        ping: q[11],
+        assists: q[12]
       }));
       if (M.me) {
         const q = M.score.find(v => v.id === go.you);
         if (q) {
-          Object.assign(M.me.score, { kills: q.kills, deaths: q.deaths, caught: q.caught, missed: q.missed, earned: q.earned, minions: q.minions });
+          Object.assign(M.me.score, { kills: q.kills, deaths: q.deaths, assists: q.assists, caught: q.caught, missed: q.missed, earned: q.earned, minions: q.minions });
         }
       }
     }
