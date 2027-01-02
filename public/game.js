@@ -333,6 +333,7 @@ function ready() {
   tilt();
   panel.close();
   target.clear();
+  death.clear();
   fogA = null;
   ground();
   if (W3) W3.reset();
@@ -884,15 +885,17 @@ function react(e) {
       if (W3 && seen(e)) W3.slain(e.t, e.by && e.by.kind === 'champ' ? e.by : null);
       if (e.by === me && e.t !== me && me.key !== 'beebo') shake = Math.max(shake, (.35 * Juice.J.shake) / 100);
       S(e.t === me ? 'dead' : 'crash', e.t);
-      tell(
-        (e.t === me
-          ? 'You died'
-          : e.by && e.by.kind === 'champ'
-            ? `${e.by === me ? 'You' : e.by.name} killed ${e.t.name}`
-            : `${e.t.name} died`) + shutdown(e),
-        e.t.team ? 'good' : 'bad'
-      );
+      /* your own death has the whole screen, see death.js */
+      if (e.t !== me)
+        tell(
+          (e.by && e.by.kind === 'champ' ? `${e.by === me ? 'You' : e.by.name} killed ${e.t.name}` : `${e.t.name} died`) + shutdown(e),
+          e.t.team ? 'good' : 'bad'
+        );
+      else if (e.prize) tell(shutdown(e).slice(2), 'bad');
       if (e.t === me) shop(shopOpen);
+      return;
+    case 'grave':
+      if (mine) death.take(e.rc);
       return;
     case 'wanted':
       tell(`${mine ? 'You have' : e.u.name + ' has'} a bounty of ${e.g} gold`);
@@ -2549,6 +2552,16 @@ const target = Target({
   get view() { return view; }
 });
 
+/* the gray screen and the recap while you are dead, see death.js */
+const death = Death({
+  el, face, itemPic, icon,
+  STATES: target.STATES,
+  txt: (e, t) => txt(e, t),
+  css: (e, k, v) => css(e, k, v),
+  get w() { return w; },
+  get me() { return me; }
+});
+
 panel = Panel({
   houses: setHouses,
   el,
@@ -2656,6 +2669,7 @@ function scores(on) {
 }
 
 const gone = () => {
+  death.clear();
   room = null;
   net = null;
   w = null;
@@ -4770,6 +4784,7 @@ function hud(dt) {
 
   bagLive();
   target.draw(dt);
+  death.draw(dt);
   tags();
   if ($('row').dataset.k !== barKey()) bar();
 

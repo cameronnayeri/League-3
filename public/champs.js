@@ -156,7 +156,7 @@ add('smokey', (root.Jerry || require('./jerry.js')).kit({ name: 'Jerry', role: '
        hot, a much bigger burn that lasts until the fire goes out. t.fires holds when each of his fires last touched them */
     const burn = (u, t, form) => { if (k(u).vKind === 2 /* his second kit has another passive */ || t.dead || t.kind === 'building' || t.inv > 0) return; const K = k(u), f = t.fires && t.fires.by === u ? t.fires : (t.fires = { by: u }); if (form) f[form] = w.t;
       const was = (t.burns || []).some(b => b.id === 'smokey' && b.by === u && b.hot), hot = was || (t.kind === 'champ' && 'qwer'.split('').filter(q => f[q] != null && w.t - f[q] <= K.pBoth).length >= 2);
-      ablaze(t, 'smokey', { by: u, left: K.pTime, dps: dm(u, hot ? 'p2' : 'p'), hot: hot ? 1 : 0, magic: 1 }); }, hurts = (u, t, d, form, o) => { damage(u, t, d, { spell: 1, ...o }); burn(u, t, form); };
+      ablaze(t, 'smokey', { from: 'passive', by: u, left: K.pTime, dps: dm(u, hot ? 'p2' : 'p'), hot: hot ? 1 : 0, magic: 1 }); }, hurts = (u, t, d, form, o) => { damage(u, t, d, { spell: 1, ...o }); burn(u, t, form); };
     /* oil: 'oil' is a W puddle (the can lies in it), 'slick' a spot of the E trail */
     const oils = u => w.zones.filter(z => (z.k === 'oil' || z.k === 'slick') && z.own === u && !z.done);
     /* fire is anything burning on the ground: oil on fire, the cigarette's circle, the dragon's breath and the burning part of an R */
