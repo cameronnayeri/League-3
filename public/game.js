@@ -54,7 +54,7 @@ let o = {
   chromas: {}, // the picked chroma of each champion, by number
   map: 'city',
   custom: null,
-  vol: 50,
+  vols: { ...Snd.vols }, // how loud each kind of sound is (sound.js)
   sens: 100,
   range: false,
   circles: false,
@@ -80,6 +80,14 @@ const load = d => {
   if (d && typeof d === 'object') {
     o = { ...o, ...d };
     delete o.gold;
+    // one slider for every sound until there was one for each kind: they all start where that one was
+    const was = d.vols && typeof d.vols === 'object' ? d.vols : {};
+    o.vols = {};
+    for (const k in Snd.vols) {
+      const v = was[k] ?? (k === 'all' ? undefined : d.vol) ?? Snd.vols[k];
+      o.vols[k] = Number.isFinite(+v) ? clamp(+v, 0, 100) : Snd.vols[k];
+    }
+    delete o.vol;
     if (!Moba.ROSTER.includes(o.champ)) o.champ = Moba.ROSTER[0];
     o.spells = Moba.pickSpells(o.spells);
     if (d.only && !d.keys) o.keys = { c: d.only }; // the one key that could be changed before keys.js
@@ -195,7 +203,7 @@ addEventListener('storage', e => {
   } catch {}
 });
 
-Snd.vol = o.vol;
+Object.assign(Snd.vols, o.vols);
 
 /* ---------- camera, same lens as the trainers ---------- */
 const D0 = 2250,
@@ -3296,6 +3304,17 @@ function pickChamp(k) {
   build();
 }
 
+/* the sliders under Sound in Settings: which kind (vols in sound.js), its name, and what plays when you let go of it */
+const SOUNDS = [
+  ['all', 'Everything', 'lock'],
+  ['music', 'Music'],
+  ['champs', 'Champions', 'chit'],
+  ['world', 'Minions and towers', 'tower'],
+  ['coins', 'Coins', 'coin'],
+  ['pings', 'Pings', 'pinghere'],
+  ['menus', 'Menus and alerts', 'buy']
+];
+
 function build() {
   // nobody changes champion in the middle of a match
   together();
@@ -3354,7 +3373,7 @@ function build() {
   }
   delete $('mapnote').dataset.hold;
 
-  const sl = (box, label, min, max, step, get, set, f) => {
+  const sl = (box, label, min, max, step, get, set, f, done) => {
     const l = el('label', 'sl');
     const i = el('input');
     const out = el('output');
@@ -3370,6 +3389,7 @@ function build() {
       sh();
       save();
     };
+    if (done) i.onchange = done;
     sh();
     l.append(el('span', '', label), i, out);
     box.append(l);
@@ -3449,29 +3469,6 @@ function build() {
   );
   sl(
     op,
-    'Sound',
-    0,
-    100,
-    5,
-    () => o.vol,
-    v => {
-      o.vol = v;
-      Snd.vol = v;
-    },
-    v => (v ? v + '%' : 'Off')
-  );
-  sl(
-    op,
-    'Music',
-    0,
-    100,
-    5,
-    () => (o.songOn ? o.songVol : 0),
-    v => tunes.volume(v),
-    v => (v ? v + '%' : 'Off')
-  );
-  sl(
-    op,
     'Mouse speed',
     30,
     250,
@@ -3482,6 +3479,31 @@ function build() {
     },
     v => v + '%'
   );
+
+  /* letting go of a slider plays one sound of that kind, so you hear how loud it is now */
+  const box = $('sounds');
+  const pct = v => (v ? v + '%' : 'Off');
+  box.replaceChildren();
+  for (const [k, name, sample] of SOUNDS) {
+    if (k === 'music') {
+      sl(box, name, 0, 100, 5, () => (o.songOn ? o.songVol : 0), v => tunes.volume(v), pct);
+      continue;
+    }
+    sl(
+      box,
+      name,
+      0,
+      100,
+      5,
+      () => o.vols[k],
+      v => {
+        o.vols[k] = Snd.vols[k] = v;
+        if (k === 'all') tunes.tick();
+      },
+      pct,
+      () => Snd.play(sample)
+    );
+  }
 }
 
 $('paste').addEventListener('input', e => {

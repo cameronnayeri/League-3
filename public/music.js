@@ -28,7 +28,7 @@ const ICON = {
   next: 'M11 2h2v12h-2zM2 2v12l8-6z'
 };
 
-/* o: the saved choices, { song, songOn, songVol, songStay }. save() keeps them. quiet(): no music here (the Workshop) */
+/* o: the saved choices, { song, songOn, songVol, songStay }, and vols.all, the slider for everything. save() keeps them. quiet(): no music here (the Workshop) */
 function start({ o, save, quiet, box }) {
   if (!SONGS.some(s => s.key === o.song)) o.song = SONGS[0].key;
   let ac = null;
@@ -47,7 +47,7 @@ function start({ o, save, quiet, box }) {
     return n;
   };
   const at = () => SONGS.findIndex(s => s.key === o.song);
-  const loud = () => (Math.max(0, Math.min(100, +o.songVol || 0)) / 100) ** 1.5;
+  const loud = () => ((Math.max(0, Math.min(100, +o.songVol || 0)) * o.vols.all) / 1e4) ** 1.5;
   const wanted = () => o.songOn && loud() > 0 && !document.hidden && !quiet();
 
   const drop = (t = FADE) => {
@@ -135,7 +135,7 @@ function start({ o, save, quiet, box }) {
     pick(SONGS[(at() + by + SONGS.length) % SONGS.length].key);
   }
   const toggle = () => {
-    const silent = !(loud() > 0); // Play with the volume at zero would do nothing you can hear
+    const silent = !(o.songVol > 0); // Play with the volume at zero would do nothing you can hear
     if (silent) o.songVol = 35;
     o.songOn = silent || !o.songOn;
     change();
@@ -251,6 +251,7 @@ function start({ o, save, quiet, box }) {
 
   return {
     volume,
+    tick,
     muffle,
     step,
     pick,
