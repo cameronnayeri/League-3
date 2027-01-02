@@ -19,6 +19,8 @@
        aim: (K, u, w, c) => ...,                            what Shift and the key show, see the top of aims.js
        make: (A, oil) => ({ q(u, c) { ... }, tick(u) { ... }, speed(u, v) { ... }, spark(u, t) { ... } })
      };
+   make can also give again(u), the seconds left to press the key a second time, and wait(u, t): true means a bot does not do that yet.
+   ways: K => ({ text, hide, far })   for an ability that can be switched between several ways (Q): other words for the card, numbers that are not on it then, its range. Each is optional
    spark: a basic attack of his just hit t. For oil that is not a zone on the ground, like the twister: light it when t is in it. On the server only.
    make gets the tools A of the engine (see champs.js) and the oil below. tick runs only while he plays this kit. W and E start their cooldown themselves: A.cd(u, 'e').
 
@@ -48,13 +50,17 @@ const join = (make, A) => {
     for (const z of old.oil.oils(u)) if (Math.hypot(z.x - t.x, z.y - t.y) < z.r + t.r * .5) old.oil.light(u, z);
     for (const p of all) if (p.spark) p.spark(u, t);
   };
+  /* a key that can be pressed again, and when a bot does that */
+  H.again = (u, k) => (neu(u) && by[k] ? by[k].again ? by[k].again(u) : 0 : old.again(u, k));
+  H.leads = KEYS.split('').filter(k => has(k) && parts[k].leads).join('');
+  H.wait = (u, k, t) => !!(neu(u) && by[k] && by[k].wait && H.again(u, k) > 0 && by[k].wait(u, t));
   H.speed = (u, v) => { v = old.speed(u, v); if (neu(u)) for (const p of all) if (p.speed) v = p.speed(u, v); return v; };
   return H;
 };
 
 /* o: his block in champs.js, with the first kit */
 const kit = o => {
-  const c = { ...o, kit: { vKind: ['Kit (the new one is 2)', 2, ' of 2'], ...o.kit }, dmg: { ...o.dmg }, quiet: ['vKind', ...o.quiet], only: { p: 1, p2: 1, pTime: 1, pBoth: 1 }, cd2: {}, ai2: {}, make: A => join(o.make, A),
+  const c = { ...o, kit: { vKind: ['Kit (the new one is 2)', 2, ' of 2'], ...o.kit }, dmg: { ...o.dmg }, quiet: ['vKind', ...o.quiet], only: { p: 1, p2: 1, pTime: 1, pBoth: 1 }, ways: {}, cd2: {}, ai2: {}, make: A => join(o.make, A),
     passive2: ['Chain smoker', 'Hitting an enemy who stands in his oil with a basic attack lights the oil. Works on champions, minions and camps. Any fire that touches oil lights it too.'] };
   for (const k of KEYS) {
     if (!has(k)) continue;
@@ -65,6 +71,7 @@ const kit = o => {
     }
     c[k + '2'] = p.card; c.cd2[k] = p.cd; c.quiet.push(...(p.quiet || []));
     if (p.ai) c.ai2[k] = p.ai;
+    if (p.ways) c.ways[k] = p.ways;
   }
   return c;
 };

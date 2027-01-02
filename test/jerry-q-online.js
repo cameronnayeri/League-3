@@ -63,6 +63,24 @@ const ID = 'CHAMPS.smokey.kit.vKind', Y = -2130, X = -400;
   ok('fire on the way lights it early: still one oil and one fire on each page', r.most.A.join() === '1,1' && r.most.B.join() === '1,1' && r.both.A === 0, JSON.stringify(r.most), 'pictures with both', r.both.A, r.both.B);
   ok('it lit before its usual spot', r.lit < X + 350, Math.round(r.lit - X), 'events', r.n('jerryqlit'), r.n('jerryqboom'));
   ok('and each event comes once', r.n('jerryqlit') === '1,1' && r.n('jerryqboom') === '1,1');
+  /* the way that waits: thrown, left there, and lit by a second press that goes over the slow line */
+  A.L.send({ k: 'tune', set: { 'CHAMPS.smokey.kit.qMode': 3, 'CHAMPS.smokey.kit.wStay': 1 } }); for (const M of [a, b]) M.tune({ set: { 'CHAMPS.smokey.kit.qMode': 3 } });
+  for (const [when, name] of [[450, 'while it still moves'], [1600, 'once it lies there']]) {
+    B.L.send({ k: 'pt', a: 'refill' }); A.L.send({ k: 'hack', x: X, y: Y }); B.L.send({ k: 'hack', x: X + 500, y: Y + 500 });
+    await wait(900); await until(() => !(a.me.cd.q > 0), 15000); A.ev.length = B.ev.length = 0;
+    const look = (M, k) => [...M.w.shots, ...M.w.rshots].filter(s => s.k === k), hp = b.me.hp, most = { A: [0, 0], B: [0, 0] }, way = {}; let pressed = 0, spot = null, quick = 0;
+    a.cmd({ k: 'q', x: X + 500, y: Y }); const t0 = performance.now();
+    while (performance.now() - t0 < when + 1000) { const t = performance.now() - t0;
+      if (t > when && !pressed) { pressed = t; spot = [look(a, 'jerryqoil')[0], look(b, 'jerryqoil')[0]].map(s => s && Math.round(s.x - X)); a.cmd({ k: 'q', x: X + 500, y: when > 1000 ? Y + 500 : Y - 500 }); } // the first time away from B, or there is nobody left to hit
+      for (const [n, M] of [['A', a], ['B', b]]) ['jerryqoil', 'jerryqfire'].forEach((k, i) => { const l = look(M, k); most[n][i] = Math.max(most[n][i], l.length); if (i && l[0]) { way[n] = Math.atan2(l[0].dy, l[0].dx) * 57.3; if (n === 'A' && !quick) quick = t - pressed; } });
+      await wait(8); }
+    const n = s => [A, B].map(P => P.ev.filter(e => e[1] === 'show:' + s).length).join();
+    ok('waits, lit ' + name + ': one oil and one fire on each page', most.A.join() === '1,1' && most.B.join() === '1,1', JSON.stringify(most), 'oil at', spot.join());
+    ok('his own page lights it at once', quick < 70, quick | 0);
+    ok('each event once, the same way on both pages', ['jerryqthrow', 'jerryqlit', 'jerryqboom'].every(s => n(s) === '1,1') && Math.abs(way.A - way.B) < 12, n('jerryqlit'), n('jerryqboom'), (way.A - way.B).toFixed(1) + ' degrees apart');
+    if (when > 1000) ok('and it hurts', hp - b.me.hp > 50, hp - b.me.hp | 0);
+    ok('Q is not open any more', !(a.w.again(a.me, 'q') > 0) && a.me.cd.q > 0, a.me.cd.q.toFixed(1));
+  }
   ok('no broken numbers', !A.nan && !B.nan);
   srv.kill();
   process.exit(process.exitCode || 0);

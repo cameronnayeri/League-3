@@ -178,7 +178,7 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 ## Smokey's files
 
 - Second kit (`vKind` 2, the start since v420, the old one is a switch away under Practice): `public/jerry.js` with `jerry/q.js`, `w.js`, `e.js`, `r.js` and `fx/jerry-*.js`, explained at their top. Everything starts as oil and lights itself. Passive: a basic attack on somebody in his oil lights it. Approved: Q slow oil that turns fast when it lights, W geyser, E slide that leaves oil, R slow twister that turns to fire halfway. An ability without a card in its file uses the one of the first kit.
-- His new Q: two shots, `jerryqoil` starts `jerryqfire`. `u.swing` is set while the blob flies, so the page sends the cursor. Both are `sure`, so the server can take them off his own page. Checked by `test/jerry-q.js` and `test/jerry-q-online.js`. The look is a stand in.
+- His new Q: two shots, `jerryqoil` starts `jerryqfire`. `u.swing` is set while the blob flies, so the page sends the cursor. Both are `sure`, so the server can take them off his own page. Checked by `test/jerry-q.js` and `test/jerry-q-online.js`. `qMode` picks one of three ways: 1 straight, 2 turns, 3 waits for a second press. `ways` in `jerry/q.js` gives each its own card, `again` and `wait` say when it can be pressed again and when a bot does. The look is a stand in.
 
 - Players see the name Jerry, files and code say `smokey`.
 
@@ -417,6 +417,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-02: Jerry's new Q comes in three ways, a switch under testing tools, Practice: Straight, Turns (the start) and Waits, where the oil stops where you aimed until you press Q again, like Zoe's Q
 - 2027-01-02: Train map: baron in the top pit, dragon in the middle, now in the map's data too. A boss camp's Who in the map editor counts in the game again
 - 2027-01-01: Jerry starts with his new kit: oil first, fire second. The old one is under testing tools, Practice, Jerry's kit, Old. His Q explosion and his geyser hurt more than in the first version (90 to 290), because Q and W alone were weaker than the old ones. Effects are still stand-ins
 - 2027-01-01: Light homeguard: everybody, bots too, runs up to 50% faster out of the fountain at the start of a match and after a respawn. It fades over 8 s and ends with any fight. Thin dashes of air show it
