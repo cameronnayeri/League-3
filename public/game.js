@@ -2254,7 +2254,7 @@ function bagLive() {
 }
 
 /* every stat you have right now: [name, value, what it means]. Eight of them are always on show left of your face in the bottom bar
-   (#mine, which ones is in Target.STAT), and pointing there or at your face opens a card with all of them and what they mean. A new stat is a new line here and in
+   (#mine, which ones is in Target.STAT), the other eight stand beside them while the shop is open (#more), and pointing there or at your face opens a card with all of them and what they mean. A new stat is a new line here and in
    stats() in net.js. The target frame shows the same for whoever you clicked */
 function sheet(s = Net.stats(w, me), def = me.def) {
   const f = v => String(+v.toFixed(1));
@@ -2282,7 +2282,17 @@ function sheet(s = Net.stats(w, me), def = me.def) {
 /* what comes back a second, at the right end of the health and mana bars, here and in the target frame */
 const aSec = v => v > 0 ? `+${+v.toFixed(1)}/s` : '';
 const sheetTip = () => ({ key: `Level ${me.level}`, name: me.def.name, text: me.def.role, rank: 1, rows: sheet().map(([n, v, more]) => ({ n, say: more ? `${v}. ${more}` : v })) });
-const mine = () => Target.stats($('mine'), sheet(), txt);
+function mine() {
+  const all = sheet();
+  Target.stats($('mine'), all, txt);
+  // the other eight, with their names, while the shop is open
+  const box = $('more');
+  box.hidden = !shopOpen;
+  if (!shopOpen) return;
+  const rest = all.filter(q => !Target.STAT[q[0]]);
+  if (box.children.length !== rest.length) box.replaceChildren(...rest.map(([n]) => { const d = el('div'); d.append(el('span', '', n), el('b')); return d; }));
+  rest.forEach(([, v], i) => txt(box.children[i].lastChild, v));
+}
 /* an ability card is headed by the key it is on now. t.key is the start key, or a word like Passive */
 const keyOf = t => (/^[QWERDF]$/.test(t.key) ? Keys.name(t.key.toLowerCase()) : t.key === 'Trinket, key 4' ? `Trinket, ${Keys.name('4')}` : t.key);
 
@@ -2294,7 +2304,7 @@ function tip() {
   const hit = mode === 'play' && !rmb && !dragMini ? document.elementFromPoint(mouse.x, mouse.y) : null;
   /* clicks go through your face and your stats to the street, so the page never says the cursor is on them */
   const over = q => { const r = q.getBoundingClientRect(); return mouse.x >= r.left && mouse.x < r.right && mouse.y >= r.top && mouse.y < r.bottom; };
-  const own = hit && hit.id === 'view' && (over($('mug')) || over($('mine')));
+  const own = hit && hit.id === 'view' && (over($('mug')) || over($('mine')) || over($('more')));
   const far = !own && hit && hit.id === 'view' ? target.tip(mouse.x, mouse.y) : null; // on the target frame
   const b = own ? $('mug') : far ? far.e : hit && hit.closest('[data-a],[data-item]');
   tipOn = null;
