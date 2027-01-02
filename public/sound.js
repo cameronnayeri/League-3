@@ -306,6 +306,9 @@ const Snd = (() => {
     REC[n] = [Array.from({ length: many }, (_, i) => `eon/${n}_${i + 1}`), lv, rv, 1];
   }
 
+  /* drinking a health potion: Cameron's pick 8 from the sound board, one small glug and a warm note under it */
+  REC.sip = [['potion/sip1', 'potion/sip2', 'potion/sip3', 'potion/sip4'], .178, .03, 1];
+
   const packs = {};
   const pack = (c, p) =>
     (packs[p] ??= fetch((window.at || String)(`assets/${p}.sfx`))

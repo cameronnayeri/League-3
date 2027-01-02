@@ -1312,7 +1312,7 @@ function World(mapSettings, opt = {}) {
       marks: null,
       sz: 1,
       dummy: !!o.dummy,
-      score: { kills: 0, deaths: 0, caught: 0, missed: 0, minions: 0, monsters: 0, earned: 0 },
+      score: { kills: 0, deaths: 0, assists: 0, dmg: 0, taken: 0, healed: 0, caught: 0, missed: 0, minions: 0, monsters: 0, earned: 0 },
       lastLand: 0,
       respawn: 0
     });
@@ -1543,10 +1543,18 @@ function World(mapSettings, opt = {}) {
   const stealOf = (src, o) => (o.basic || o.leech ? 1 : o.steal && src.def.steals ? (src.def.steals[o.steal] || 0) / 100 : 0);
   /* a heal or shield of this size, cast by that champion: their heal and shield power makes it bigger */
   const boon = (by, v) => v * (1 + ((by && by.hsp) || 0) / 100);
+  /* for the recap: v is health given back, or damage a shield stopped. Helping somebody else also counts for an assist */
+  const helped = (by, t, v) => {
+    if (CL || !(v > 0) || !by || !by.score || t.kind !== 'champ') return;
+    by.score.healed += v;
+    if (by !== t) (t.helpedBy = t.helpedBy || new Map()).set(by, w.t);
+  };
   /* health from a heal, not from regen: what is too much becomes a shield with Overflow */
-  const gain = (t, v) => {
+  const gain = (t, v, by = t) => {
     const over = t.hp + v - t.max;
+    const was = t.hp;
     t.hp = Math.min(t.max, t.hp + v);
+    helped(by, t, t.hp - was);
     const X = t.eff && t.eff.brim;
     if (CL || !X || !(over > 0)) return;
     let q = t.shields.find(q => q.brim);
@@ -1569,7 +1577,7 @@ function World(mapSettings, opt = {}) {
     aid(by, t);
     v = boon(by, v) * takes(t);
     const was = t.hp;
-    gain(t, v);
+    gain(t, v, by);
     if (t.hp - was >= 3) emit('mend', { u: t, n: t.hp - was });
   };
   /* how much of a heal reaches them, 1 is all of it. Every heal goes through this */
@@ -1635,6 +1643,7 @@ function World(mapSettings, opt = {}) {
       return 0;
     }
 
+    let stopped = 0; // by shields
     let met = 0; // what reached them, before any shield: that is damage dealt for the items of whoever did it
     let crit = 0;
     if (src && src.crit > 0 && t.kind !== 'building' && o.basic && Math.random() * 100 < src.crit) {
@@ -1698,7 +1707,9 @@ function World(mapSettings, opt = {}) {
         emit('perk', { u: t, s: mag ? 'Magic shield' : 'Shield' });
       }
       if (d > 0 && src && src.kind === 'champ') met = d;
+      const all = d;
       if (d > 0 && t.shields.length) d = absorb(t, d, src, magic);
+      stopped = all - d;
       if (t.eff.trade && d > 0) t.mana = Math.min(t.manaMax, t.mana + (Math.min(d, t.hp) * t.eff.trade.mana) / 100);
     } else met = d = !o.pure && isMagic(src, o) ? finish(src, t, d, 0) : d;
 
@@ -1709,6 +1720,12 @@ function World(mapSettings, opt = {}) {
     }
     /* Collect: what would leave them nearly dead kills them */
     if (d > 0 && t.kind === 'champ' && src && src.eff && src.eff.collect && !o.shared && !o.spare && t.hp > d && t.hp - d < (t.max * src.eff.collect.below) / 100) d = t.hp;
+    /* for the recap: what it really took, with what shields stopped, and nothing past the last bit of health */
+    if (t.kind === 'champ' && !t.dummy) {
+      const real = stopped + Math.max(0, Math.min(d, t.hp));
+      t.score.taken += real;
+      if (src && src.kind === 'champ' && src.team !== t.team) src.score.dmg += real;
+    }
     t.hp -= d;
     t.hit = 0;
     if (src && src.kind === 'champ') {
@@ -1798,11 +1815,12 @@ function World(mapSettings, opt = {}) {
   const sumShield = u => {
     u.shield = u.shields.reduce((a, q) => a + q.n, 0);
   };
-  const guard = (u, v, s, own = 0, magic = 0) => {
+  const guard = (u, v, s, own = 0, magic = 0, by = u) => {
     if (CL || u.dead || !(v > 0) || !(s > 0)) return;
     if (u.eff && u.eff.lush) v *= 1 + u.eff.lush.up / 100;
     if (u.poison) v *= 1 - u.poison.by;
-    u.shields.push({ n: v, left: s, own, magic });
+    u.shields.push({ n: v, left: s, own, magic, ...(by !== u ? { by } : {}) });
+    if (by !== u) (u.helpedBy = u.helpedBy || new Map()).set(by, w.t);
     sumShield(u);
   };
   /* damage goes into the shield that ends soonest, then the next. Gives back what is left for the health */
@@ -1812,6 +1830,7 @@ function World(mapSettings, opt = {}) {
       if (q.magic && !magic) continue;
       const s = Math.min(d, q.n);
       q.n -= s;
+      helped(q.by || t, t, s);
       d -= s;
       if (q.n <= 1e-6) {
         q.n = 0;
@@ -2085,7 +2104,7 @@ function World(mapSettings, opt = {}) {
     if (x === 'rally') {
       for (const q of w.champs) {
         if (q.team === u.team && !q.dead && dist(q, u) <= X.reach + q.r) {
-          guard(q, boon(u, X.n + X.lv * (u.level - 1)), X.dur);
+          guard(q, boon(u, X.n + X.lv * (u.level - 1)), X.dur, 0, 0, u);
           aid(u, q);
         }
       }
@@ -2378,7 +2397,12 @@ function World(mapSettings, opt = {}) {
         if (q.eff.siege) q.siege = 1;
         insight(q);
       }
-      t.hurtBy = null;
+      /* an assist on the scoreboard, also for whoever died meanwhile and for whoever healed or shielded the killer */
+      if (!CL && !t.dummy) {
+        const lately = (m, q) => !!m && w.t - m.get(q) <= 10;
+        for (const q of w.champs) if (q !== killer && q.team !== t.team && (lately(t.hurtBy, q) || (killer && lately(killer.helpedBy, q)))) q.score.assists++;
+      }
+      t.hurtBy = t.helpedBy = null;
       if (killer) {
         killer.score.kills++;
         w.team[killer.team].kills++;
@@ -2928,7 +2952,7 @@ function World(mapSettings, opt = {}) {
         if (CL || q.dead) continue;
         aid(u, q);
         const was = q.hp;
-        gain(q, v * takes(q));
+        gain(q, v * takes(q), u);
         if (q.hp - was >= 1) emit('mend', { u: q, n: q.hp - was });
       }
       return;
@@ -3860,7 +3884,7 @@ function World(mapSettings, opt = {}) {
       pals: (u, x, y, r) =>
         w.champs.filter(q => q.team === u.team && !q.dead && Math.hypot(q.x - x, q.y - y) < r + q.r),
       /* v of shield for s seconds, beside any other. by: who casts it, for their heal and shield power. Without it, t themselves */
-      shield: (t, v, s, by = t) => (aid(by, t), guard(t, boon(by, v), s)),
+      shield: (t, v, s, by = t) => (aid(by, t), guard(t, boon(by, v), s, 0, 0, by)),
       aid, // aid(u, t): u did something good to t that is no heal, shield, zip(), pep() or bold()
       /* the same, and it tells the kit when damage breaks it: broke(u, src). Not when it runs out */
       ward: (u, v, s) => guard(u, boon(u, v), s, 1),
@@ -5012,6 +5036,19 @@ function World(mapSettings, opt = {}) {
     return u;
   };
   /* someone leaves the match for good */
+  /* what the recap after a match shows, a line for everybody. Only sent once it is over: it has the items of both teams */
+  w.recap = () => ({
+    t: w.t,
+    win: w.over ? w.over.win : -1,
+    team: w.team.map(q => ({ towers: q.towers, dragons: q.dragons, kills: q.kills })),
+    all: w.champs
+      .filter(c => !c.dummy)
+      .map(c => {
+        const s = {};
+        for (const k in c.score) s[k] = Math.round(c.score[k]);
+        return { id: c.id, name: c.name, key: c.key, team: c.team, level: c.level, items: c.items.slice(), packs: { ...c.packs }, ...s };
+      })
+  });
   w.leave = u => {
     w.units = w.units.filter(q => q !== u);
     w.champs = w.champs.filter(q => q !== u);
@@ -5311,6 +5348,8 @@ function World(mapSettings, opt = {}) {
     /* for the tests: a shield, and damage with nobody behind it that armor does not change */
     shield: (u, v, s) => guard(u, v, s),
     hurt: (u, v) => damage(null, u, v, { pure: 1 }),
+    hit: (by, u, v) => damage(by, u, v, { pure: 1 }),
+    mend: (u, v, by) => mend(u, v, by),
     gold(u, g) {
       give(u, g);
     },
