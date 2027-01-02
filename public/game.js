@@ -3122,7 +3122,7 @@ function skills() {
   /* what she is played with from the start: some abilities come in two kinds, like in Tips.get */
   const two = a => (c.kit[a + 'Kind'] || c.kit.vKind) === 2;
   const said = ((c.worn && c.worn[worn(o.champ)]) || {}).text || {};
-  const words = a => (two(a) && (said[a + '2'] || c[a + '2'])) || said[a] || c[a];
+  const words = a => (c.ways && !(c.kit[a + 'Kind'] || c.kit.vKind) && c.ways[a] && c.ways[a](c.kit).text) || (two(a) && (said[a + '2'] || c[a + '2'])) || said[a] || c[a];
   const waits = a => ((two(a) && c.cd2 && c.cd2[a]) || c.cd[a])[0];
   const h = el('h3');
   const say = el('p');

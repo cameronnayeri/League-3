@@ -3651,6 +3651,20 @@ function World(mapSettings, opt = {}) {
     if (H.power) d = H.power(u, t, d);
 
     emit('loose', { u, t });
+    const shot = bullet(u, t, d);
+    if (H.loosed) H.loosed(u, t, shot);
+    w.shots.push(shot);
+  }
+  /* one more shot right after a basic attack, for d damage. It is a basic attack too: it can crit and does everything items do on a hit.
+     loosed() of a kit does not hear of it, landed() does. two: 1 on the shot and its events tells them apart */
+  function second(u, t, d) {
+    shows(u, t);
+    if (t.kind === 'minion') t.claim = u;
+    emit('loose', { u, t, two: 1 });
+    w.shots.push(bullet(u, t, d, 1));
+  }
+  function bullet(u, t, d, two) {
+    const H = hook(u);
     const shot = {
       k: 'auto',
       by: u,
@@ -3663,15 +3677,15 @@ function World(mapSettings, opt = {}) {
       land(q) {
         damage(u, q, d, { basic: 1 });
         if (H.landed) H.landed(u, q, d, shot);
-        emit('struck', { u, t: q });
+        emit('struck', { u, t: q, ...(two ? { two } : {}) });
         if (u.buffs.ember && q.kind !== 'building') {
           ablaze(q, 'ember', { by: u, left: 3, dps: 8 + 2 * u.level });
           slowDown(q, .15, 1.5);
         }
       }
     };
-    if (H.loosed) H.loosed(u, t, shot);
-    w.shots.push(shot);
+    if (two) shot.two = two;
+    return shot;
   }
   const beam = (u, k, a, q) =>
     w.shots.push(
@@ -3978,6 +3992,7 @@ function World(mapSettings, opt = {}) {
         const c = cell(n, x, y);
         return c < 0 || n.clr[c] < 1 || !!n.block[c];
       },
+      second, // second(u, t, d): one more basic attack shot at t, see there
       after(s, fn) {
         soon.push({ t: s, fn, cause });
       }
@@ -4748,7 +4763,7 @@ function World(mapSettings, opt = {}) {
             }
             emit('land', { s });
           } else if (s.k === 'auto') {
-            emit('struck', { u: s.by, t: s.f });
+            emit('struck', { u: s.by, t: s.f, ...(s.two ? { two: 1 } : {}) });
           } /* only a picture: your own page shows the hit at once, the server decides what it did */
         } else {
           s.x += ((s.f.x - s.x) / d) * k;

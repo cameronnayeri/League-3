@@ -57,18 +57,18 @@
   const F = window.FX.get, D = env.paints, FUME = .1 /* seconds from puff to puff */;
   let guns = new Map();
   env.wipe.push(() => guns.clear());
-  const burning = (u, items, dt) => {
-    const s = env.ST.get(u.id), her = s && !u.dead && s.drawn && items.includes(s.drawn) ? s.drawn : null, tip = her && s.tips && s.tips[Crow.six(u) ? 'six' : 'barrel'];
-    let g = guns.get(u.id);
-    if (!tip || !(u.crPT > 0)) { if (g) guns.delete(u.id), g.over = 1; return; }
-    if (!g) guns.set(u.id, g = { at: tip.slice(), lean: [0, 0], due: 0, n: 0, lit: 0 });
+  const burning = (u, items, dt, left = '' /* '2': the revolver in her left hand */) => {
+    const s = env.ST.get(u.id), her = s && !u.dead && s.drawn && items.includes(s.drawn) ? s.drawn : null, tip = her && s.tips && s.tips[left ? 'six2' : Crow.six(u) ? 'six' : 'barrel'], id = u.id + left;
+    let g = guns.get(id);
+    if (!tip || !(u.crPT > 0)) { if (g) guns.delete(id), g.over = 1; return; }
+    if (!g) guns.set(id, g = { at: tip.slice(), lean: [0, 0], due: 0, n: 0, lit: 0 });
     /* how fast the gun moves, smoothed: the flames lean the other way */
     for (const i of [0, 1]) { const v = clamp((tip[i] - g.at[i]) / Math.max(dt, .004), -420, 420); g.lean[i] += (-v / 420 * .8 - g.lean[i]) * Math.min(1, dt * 9); }
     g.at = tip.slice();
     g.seen = env.NOW;
     const hot = u.crP > 0, size = F('cg.size');
     /* from the muzzle back along the barrel */
-    const load = Crow.six(u) && s.tips.sixload, back = load ? [0, 1, 2].map(i => (load[i] - tip[i]) * .62) : [-u.fx * 15, -u.fy * 15, 0];
+    const load = Crow.six(u) && s.tips['sixload' + left], back = load ? [0, 1, 2].map(i => (load[i] - tip[i]) * .62) : [-u.fx * 15, -u.fy * 15, 0];
     if (hot) g.fire = tip.slice(), g.back = back; // going out they stay where they were, or they swing over her when she spins the gun
     if (hot && !g.lit && size > 0) {
       g.lit = 1;
@@ -99,7 +99,7 @@
       }
     },
     tick(items, dt, o) {
-      for (const u of o.units) if (u.kind === 'champ' && u.key === 'crow') burning(u, items, dt);
+      for (const u of o.units) if (u.kind === 'champ' && u.key === 'crow') { burning(u, items, dt); burning(u, items, dt, '2'); }
       if (!shots.length && !stars.length && !sparks.length) return;
       const K = made();
       for (const q of shots) {

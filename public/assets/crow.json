@@ -31,6 +31,19 @@
   "pistolidle",
   "pistolwalk",
   "roll",
+  "twoaway",
+  "twodraw",
+  "twohip",
+  "twohip2",
+  "twohipdraw",
+  "twohipidle",
+  "twohipup",
+  "twohipwalk",
+  "twoidle",
+  "twoload",
+  "twoshot",
+  "twoshot2",
+  "twowalk",
   "walk"
  ],
  "events": {
@@ -50,7 +63,16 @@
   "hip2": 0.07,
   "hip3": 0.07,
   "hipend": 0.07,
-  "hipup": 0.36
+  "hipup": 0.36,
+  "twoshot": 0.17,
+  "twoshot2": 0.17,
+  "twohip": 0.07,
+  "twohip2": 0.07,
+  "twodraw": 0.22,
+  "twoaway": 0.34,
+  "twohipdraw": 0.2,
+  "twohipup": 0.36,
+  "twoload": 1.2
  },
  "tumble": {
   "roll": {

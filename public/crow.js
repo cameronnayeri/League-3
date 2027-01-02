@@ -36,6 +36,7 @@
                       'crowcock', so the others get a warning. False and nothing happens while the special bullet is not in
      gun.pistol(u)    true while her second Q has the pistol out: her shots come from that and use none of these, and gun.away(u) puts it away
      gun.six(u)       true when she fights with the revolver, which is then her only gun (see below)
+     gun.two(u)       true while the second kind of R has a revolver in each hand. She then fights with revolvers whatever her weapon is
      gun.special(u)   true when the next shot is the special one. In power(u, t, d) this is about the shot that leaves now
    A shot knows which one it was: in loosed(u, t, s) and landed(u, t, d, s), s.nth counts from 1 and s.special is 1 for the special bullet.
    Abilities do not use up shots. The normal shots are all equal.
@@ -44,6 +45,7 @@
    These are on u on every page, also for the effects. Her own page works them out at once and the server corrects it. Nothing to add in net.js:
      u.crN shots left   u.crT seconds left of a reload   u.crL 1 while the special bullet is in   u.crC seconds until the crow is back, 0: on her hat
      u.crE free for E   u.crR free for R                 any number that is not negative, like the seconds left to roll again
+     u.crD seconds left with two revolvers (the second kind of R)
      u.crP pistol shots left   u.crPT seconds the pistol stays in her hand, also a moment after its last shot
    Show events (A.show(u, 'crow...')) and zones (A.zone) are sent by themselves too. Their names start with crow and the letter: crowqhit.
    Show events from here: crowload { d } a reload starts, crowloaded it is done, crowcock { d } skip, crowoff and crowback the crow leaves and returns. */
@@ -55,7 +57,7 @@ const parts = root.CrowParts;
 /* ---------- her revolver, what she starts with, and no repeater ---------- */
 /* Picked like other colors (chromas.js), so it is each player's own and both can be in one match. All her numbers are the same except pSix, the shots in the revolver.
    It is her only gun: Q fills it, and its quick shots are the ones in it. With the special bullet in, Q stops before that one. Her moves: look in champs.js */
-const six = u => !(u.chroma & 1);
+const two = u => u.crD > 0, six = u => !(u.chroma & 1) || two(u);
 /* only the shawl over her shoulders, without the long part of her cape: picked next to the weapon, only a look. 'long cape' in look.hide is what gfx.js leaves out */
 const bare = u => !(u.chroma & 2);
 /* her quick shots at her waist go straight on into the special bullet. So that the warning is not a wait, it comes that many quick shots before the end of Q */
@@ -65,7 +67,7 @@ const size = u => { const K = u.def.kit; return Math.max(1, Math.round(six(u) ? 
 /* ---------- the gun ---------- */
 const gunOf = ({ k, show, move }) => {
   const gun = {
-    size, six,
+    size, six, two,
     pistol: u => u.crP > 0,
     left: u => Math.min(size(u), u.crN ?? size(u)),
     loading: u => u.crT || 0,
@@ -95,11 +97,12 @@ const gunOf = ({ k, show, move }) => {
       if (!u.crN) gun.start(u);
     },
     tick(u) {
-      if (u.crV !== six(u)) { // she took the other weapon
+      const own = !(u.chroma & 1);
+      if (u.crV !== own) { // she took the other weapon
         if (u.crV != null) { if (gun.pistol(u)) gun.away(u, true); u.crN = size(u); u.crT = 0; }
-        u.crV = six(u);
+        u.crV = own;
       }
-      if (u.crG > 0 && (u.crG -= T) <= 0 && u.crT > .3 && !u.dash) move(u, 'gunload', u.crT); // the kick of her last shot first, then her hands reload the revolver
+      if (u.crG > 0 && (u.crG -= T) <= 0 && u.crT > .3 && !u.dash) move(u, two(u) ? 'twoload' : 'gunload', u.crT); // the kick of her last shot first, then her hands reload the revolver
       const out = gun.pistol(u); // her repeater is on her back then: it goes on reloading, and nothing of it holds up the pistol
       u.crN = gun.left(u);
       if (u.crK > 0) { u.crK = Math.max(0, u.crK - T); if (!out) u.atk = Math.max(u.atk, u.crK); }
@@ -178,7 +181,7 @@ const make = A => {
   const gun = gunOf(A), by = Object.fromEntries([...KEYS].map(k => [k, parts[k].make(A, gun)]));
   /* the shot is counted before the abilities see it in loosed(), but after power() */
   const base = {
-    loosed(u, t, s) { gun.busy(u); if (!gun.pistol(u) || six(u)) gun.spend(u, s); else u.crH = u.crP - 1; /* q.js counts it right after */ }, tick(u) { gun.tick(u); gun.idle(u); }, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = 0; },
+    loosed(u, t, s) { gun.busy(u); if (!gun.pistol(u) || six(u)) gun.spend(u, s); else u.crH = u.crP - 1; /* q.js counts it right after */ }, tick(u) { gun.tick(u); gun.idle(u); }, down(u) { gun.fresh(u); u.crC = u.crE = u.crR = u.crD = 0; },
     tags: u => [{ a: 'passive', n: gun.left(u), t: u.crT > 0 ? u.crT : 0, of: A.k(u).pLoad }], note: u => u.crT > 0 ? 'reloading' : `${gun.left(u)} shots`
   };
   const H = join([base, crowOf(A), ...Object.values(by)], by);
@@ -203,6 +206,7 @@ const kit = o => {
   for (const k of KEYS) {
     const p = parts[k];
     c[k] = p.card; c.cd[k] = p.cd;
+    if (p.ways) (c.ways ||= {})[k] = p.ways; if (p.per) c.per = { ...c.per, ...p.per };
     Object.assign(c.dmg, p.dmg); Object.assign(c.kit, p.kit); c.quiet.push(...(p.quiet || []));
     if (p.ai) c.ai[k] = p.ai;
     /* an ability that comes in two kinds (qKind): the card, the cooldowns and the picture of the second, and which numbers go with which */
@@ -210,6 +214,6 @@ const kit = o => {
   }
   return c;
 };
-root.Crow = { kit, join, six, size, bare, soon };
+root.Crow = { kit, join, six, two, size, bare, soon };
 if (typeof module !== 'undefined') module.exports = root.Crow;
 })(typeof window !== 'undefined' ? window : globalThis);

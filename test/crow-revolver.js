@@ -3,6 +3,7 @@ const { M, MAPS, ok } = require('./lib.js'), Y = 2130, Crow = globalThis.Crow, T
 Tips.num = M;
 const mk = (x, chroma = 0) => {
   const w = M.World(MAPS.city), u = w.join('me', 0, 'crow', { chroma }), ev = [];
+  w.set('CHAMPS.crow.kit.rKind', 1); // the last bullet, she starts with two revolvers (crow-two.js)
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
   w.tool(u, { k: 'pt', a: 'level', n: 18 });
@@ -71,5 +72,5 @@ const look = M.CHAMPS && require('../public/champs.js').LIST.crow.look;
   ok('every move is in her model', [...need, ...look.upper].every(n => has.has(n)), need.filter(n => !has.has(n)).join());
   ok('the shawl is only a look, with either gun', [0, 1].every(n => { const q = look.hide({ chroma: n }), far = look.hide({ chroma: n + 2 }); return Crow.six({ chroma: n }) === !n && Crow.six({ chroma: n + 2 }) === !n && q.includes('long cape') && !far.includes('long cape') && q.filter(k => k !== 'long cape').join() === far.join(); }));
   ok('she starts with the revolver and the shawl, bots too', Crow.six({}) && Crow.bare({}) && (w => { const b = w.addBot(1, 'crow', {}); return b.chroma === 0 && Crow.size(b) === 5; })(M.World(MAPS.city)));
-  ok('only one gun is ever in her hand', look.hide({ chroma: 2 }).join() === 'repeater,pistol' && look.hide({ chroma: 1 }).includes('revolver'));
+  ok('only one gun is ever in her hand', look.hide({ chroma: 2 }).join() === 'repeater,pistol,revolver2' && look.hide({ chroma: 1 }).includes('revolver'));
 }

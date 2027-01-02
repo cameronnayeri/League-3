@@ -1,7 +1,7 @@
 /* Crow's base (public/crow.js): the shots, the reload, the special last shot, the crow on her hat, and how her abilities are put together */
 const { M, MAPS, ok } = require('./lib.js'), Crow = require('../public/crow.js'), Y = 2130;
 const mk = () => {
-  const w = M.World(MAPS.city); w.set('CHAMPS.crow.kit.qKind', 1); w.set('CHAMPS.crow.kit.passiveKind', 1); // the first kinds: bounce shot and Lookout
+  const w = M.World(MAPS.city); w.set('CHAMPS.crow.kit.qKind', 1); w.set('CHAMPS.crow.kit.rKind', 1); w.set('CHAMPS.crow.kit.passiveKind', 1); // the first kinds: bounce shot and Lookout
   const u = w.join('me', 0, 'crow', { chroma: 1 /* with her repeater */ }), ev = [], gun = w.hook(u).gun;
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;

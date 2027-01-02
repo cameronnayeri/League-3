@@ -483,6 +483,7 @@ function shotOf(s) {
   if (s.key) o.key = s.key;
   if (s.used) o.used = s.used;
   if (s.red) o.red = 1;
+  if (s.two) o.two = 1;
   if (s.sure) o.sure = 1;
   return o;
 }

@@ -79,7 +79,7 @@ const T = 1 / 60;
     const reach = u => (out(u) ? k(u).qFar : u.def.range);
     const gone = (u, linger) => { u.crP = u.crQ = 0; u.crPT = linger; u.range = reach(u); cd(u, 'q'); };
     /* the pistol goes back to her hip. Her next shot cuts it short */
-    const back = (u, d = .3) => { if (gun.six(u) && u.crT > 0) return; /* empty: she reloads instead */ move(u, gun.six(u) ? 'hipup' : 'holster', d); show(u, 'crowpaway', { v: 'none' }); };
+    const back = (u, d = .3) => { if (gun.six(u) && u.crT > 0) return; /* empty: she reloads instead */ move(u, gun.two(u) ? 'twohipup' : gun.six(u) ? 'hipup' : 'holster', d); show(u, 'crowpaway', { v: 'none' }); };
     gun.away = (u, quiet) => {
       gone(u, 0);
       u.wind = null; u.atk = Math.max(u.atk, k(u).qPBack);
@@ -95,7 +95,7 @@ const T = 1 / 60;
       if (one) gun.reload(u);
       u.crP = one ? Math.max(1, gun.left(u) - (gun.armed(u) ? 1 : 0)) : Math.round(K.qPMag); u.crPT = K.qPStay; u.crPG = .5; u.crK = u.crQ = 0;
       u.range = reach(u); u.atk = K.qPOut; // ready as soon as it is out
-      move(u, one ? 'hipdraw' : 'draw', Math.max(.05, K.qPOut)); show(u, 'crowpdraw', { v: 'none', d: K.qPOut }); heads(u);
+      move(u, gun.two(u) ? 'twohipdraw' : one ? 'hipdraw' : 'draw', Math.max(.05, K.qPOut)); show(u, 'crowpdraw', { v: 'none', d: K.qPOut }); heads(u);
     };
     return {
       own: true,
@@ -141,7 +141,7 @@ const T = 1 / 60;
         if (typeof t === 'string') { show(u, 'no', { say: t }); return false; }
         const way = () => { const d = dist(u, t) || 1; return [(t.x - u.x) / d, (t.y - u.y) / d, d]; };
         cd(u, 'q');
-        move(u, gun.six(u) ? 'gunshot' : 'attack', K.qWait);
+        move(u, gun.two(u) ? 'twoshot' : gun.six(u) ? 'gunshot' : 'attack', K.qWait);
         cast(u, way(), K.qWait, () => {
           if (!open(u, t)) { u.cd.q = 0; return; }
           const a = way(), d = time(u, u, t);

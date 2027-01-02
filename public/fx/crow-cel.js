@@ -9,7 +9,7 @@ const hot = name => name.replace('crow', 'crowp'), fired = new Map() /* champion
 env.drawnFor('crow', [...[...FLASHES, ...HITS, 'crowbolt', 'crowtrail'].flatMap(n => [n, hot(n)]), 'crowsmoke', 'crowwisp', 'crowqbolt', 'crowqhit', 'crowqarc', 'crowqring', 'crowpush', 'crowskid', 'crowwhirl'], { style: 'cel' }); env.stone.ask();
 const show = (name, o) => env.drawn({ name, quick: 1, dx: 1, dy: 0, ...o }), rnd = (a, b) => a + Math.random() * (b - a), pos = t => (env.POS && env.POS(t)) || [t.x, t.y];
 /* a spot on her gun, as it was in the last picture. Without one (she is not on the screen yet) about where it would be */
-const gun = (u, k, dx, dy) => { const [x, y] = pos(u), s = env.ST.get(u.id), p = s && s.tips && s.tips[Crow.six(u) ? { muzzle: 'six', barrel: 'six', breech: 'sixload' }[k] : k]; return p && Math.hypot(p[0] - x, p[1] - y) < 220 ? p.slice() : k === 'muzzle' ? [x + dx * 105, y + dy * 105, 105] : [x + dx * 30 - dy * 8, y + dy * 30 + dx * 8, 105]; };
+const gun = (u, k, dx, dy, two) => { const [x, y] = pos(u), s = env.ST.get(u.id), p = s && s.tips && s.tips[Crow.six(u) ? { muzzle: 'six', barrel: 'six', breech: 'sixload' }[k] + (two ? '2' : '') : k]; return p && Math.hypot(p[0] - x, p[1] - y) < 220 ? p.slice() : k === 'muzzle' ? [x + dx * 105, y + dy * 105, 105] : [x + dx * 30 - dy * 8, y + dy * 30 + dx * 8, 105]; };
 
 /* ---------- shells ---------- */
 /* a tube along z: flat sides, a wider rim at its foot, a dark mouth */
@@ -60,8 +60,8 @@ return {
       const u = s.by;
       if (!q.gun) {
         const small = u && u.crPT > 0; // the pistol of her second Q: the same drawings, smaller and reddish orange
-        q.gun = u && typeof u === 'object' ? gun(u, small ? 'barrel' : 'muzzle', q.dx, q.dy) : [q.x, q.y, 100]; q.long = far(q, s); q.pistol = small;
-        bang(u, q.gun, q.dx, q.dy, small ? .6 : .82, small); flies(q, small ? hot('crowbolt') : 'crowbolt', small ? 150 : 230, small ? .8 : 1); }
+        q.gun = u && typeof u === 'object' ? gun(u, small ? 'barrel' : 'muzzle', q.dx, q.dy, s.two /* out of her left hand, the new R */) : [q.x, q.y, 100]; q.long = far(q, s); q.pistol = small;
+        bang(u, q.gun, q.dx, q.dy, (small ? .6 : .82) * (s.two ? .85 : 1), small); flies(q, small ? hot('crowbolt') : 'crowbolt', small ? 150 : 230, small ? .8 : 1); }
       goOn(q, s); if (u) fired.set(u.id, { pistol: q.pistol, t: env.NOW }); }
   },
   gone: { auto(q) { if (q.last6) env.crowLast.gone(q); else hangs(q, q.pistol ? hot('crowtrail') : 'crowtrail'); } },

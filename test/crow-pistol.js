@@ -4,7 +4,7 @@ const mk = (x, set = {}) => {
   const w = M.World(MAPS.city), u = w.join('me', 0, 'crow', { chroma: 1 /* with her repeater */ }), ev = [];
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
-  w.set('CHAMPS.crow.kit.qKind', 2);
+  w.set('CHAMPS.crow.kit.qKind', 2); w.set('CHAMPS.crow.kit.rKind', 1); // the last bullet
   for (const k in set) w.set(k, set[k]);
   w.tool(u, { k: 'pt', a: 'level', n: 18 });
   Object.assign(u.rank, { q: 3, e: 1, r: 1 });
