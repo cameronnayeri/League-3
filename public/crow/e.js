@@ -16,6 +16,8 @@ const T = 1 / 60;
   ai: ['away', 330, 0, 0, .4, 'hurt'],
   aim: (K, u, w) => [{ lane: w.again(u, 'e') > 0 ? K.eLen2 : K.eLen, wide: u.r, from: 0 }],
   /* R calls this after a kill: the next E is a first roll again, and ready */
+  /* with the second kind of R there is no special bullet to roll to */
+  ways: K => K.rKind === 2 ? { text: ['Roll', 'A short roll that fills her gun and makes her next basic attack ready at once.'], hide: ['eLen2'] } : {},
   reset(u) { u.cd.e = 0; u.crE = 0; u.crGo = null; },
   make: ({ w, k, aim, march, move, show, rest }, gun) => {
     const more = u => u.crE > 0 && gun.armed(u) && !gun.special(u);

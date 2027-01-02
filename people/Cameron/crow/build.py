@@ -16,7 +16,7 @@ from mathutils import Matrix, Quaternion, Vector
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.join(HERE, '..', '..', '..'); ASSETS = os.path.join(ROOT, 'public', 'assets'); ART = os.path.join(HERE, '..', 'art', 'crow')
 sys.path[:0] = [os.path.join(ROOT, 'tools', 'blender'), os.path.join(HERE, '..', 'smokey')]
 import moves, trim, cape
-T = json.load(open(os.path.join(HERE, 'tune.json'))); FPS = 30
+T = json.load(open(os.path.join(HERE, 'tune.json'))); FPS = 30; moves.GUNS = T.get('guns', {})
 NAMES = {'Hips': 'hips', 'Spine': 'spine', 'Spine1': 'spine1', 'Spine2': 'chest', 'Neck': 'neck', 'Head': 'head', 'Shoulder': 'shoulder', 'Arm': 'arm', 'ForeArm': 'fore', 'Hand': 'hand', 'UpLeg': 'leg', 'Leg': 'shin', 'Foot': 'foot', 'ToeBase': 'toe'}
 def ours(n):
   k = n.split(':')[-1]
@@ -121,7 +121,7 @@ def point(rig, act, deg, ease=1):
 
 def arms(rig, src, name, how):
   """Another move with arms of its own, for her walk with the pistol: "over" is the move. handL, handR: where the hands are, seen from the middle of her shoulders [left, forward, up].
-  swingL, swingR: how far each swings, forward when the leg on the other side is. jog: how much each hand bounces on top of her body, a moment after it, 0 to 1, [left, right]. calm: how much of the bounce of her body the left hand leaves out, 0 to 1. lean: how the chest is turned, like in fix(). elbows and grips as in moves.py"""
+  swingL, swingR: how far each swings, forward when the leg on the other side is. jog: how much each hand bounces on top of her body, a moment after it, 0 to 1, [left, right]. calm: how much of the bounce of her body the left hand leaves out, 0 to 1. lean: how the chest is turned, like in fix(). elbows, grips and guns as in moves.py"""
   a = src.copy(); sc = bpy.context.scene; f0, f1 = [round(x) for x in a.frame_range]; ps = moves.Poser(rig); ps.grow = 1; I = Matrix.Identity(3); up3 = ('spine', 'spine1', 'chest')
   ad = moves.use(rig, a); pb = rig.pose.bones; want = {}; rot = lambda n: pb[n].matrix.to_3x3().normalized() @ ps.R[n].transposed(); V = moves.V
   legs, high = [], []                                               # which leg is ahead and how high her chest is, all the way round
@@ -139,7 +139,7 @@ def arms(rig, src, name, how):
         P[n] = P[p] + D[p] @ (ps.H[n] - ps.H[p]); mid = P['chest'] + Vector((0, 0, 6)); t = V(how['hand' + side]) + V(how.get('swing' + side, [0, 0, 0])) * (w if side == 'L' else -w) + Vector((0, 0, (late - level) * how.get('jog', [0, 0])[side == 'R'] - (P['chest'].z - level) * how.get('calm', 0) * (side == 'L')))
         D[n], D['fore' + side], e = ps.limb(P[n], mid + t, n, 'fore' + side, 'hand' + side, Vector((0, -1, 0)), V(how['elbow' + side]))
       elif n.startswith('fore') and n in D: pass
-      elif n.startswith('hand'): D[n] = D[p]
+      elif n.startswith('hand'): g = how.get('gun' + side, [0, 0, 0]); D[n] = moves.wrist(side, D[p], g)
       elif 'Hand' in n and 'Thumb' not in n:
         sd = 'L' if n.startswith('Left') else 'R'; d = (ps.H['hand' + sd] - ps.H['fore' + sd]).normalized(); palm = Vector((-1 if sd == 'L' else 1, 0, -.6)); D[n] = D[p] @ Matrix.Rotation(math.radians(62 * how['grip' + sd]), 3, d.cross(palm).normalized())
       elif 'Hand' in n: D[n] = D[p]

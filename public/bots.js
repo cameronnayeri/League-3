@@ -448,11 +448,12 @@ const Brain = X => {
     },
     crow: {
       finish(B, m) { const { u, K } = B; return K.qKind !== 2 && m.hp < B.num('q') && gapOf(u, m) < (K.qLen || 550) - 10 && !hook(u).gun.special(u) && B.ready('q') && B.press('q', m); },
-      hurts: { q: (u, d) => u.def.kit.qKind === 2 ? (d('q2') - u.ad * .4) * 3 : d('q') * 1.2, r: (u, d) => d('r') * 1.9 },
+      hurts: { q: (u, d) => u.def.kit.qKind === 2 ? (d('q2') - u.ad * .4) * 3 : d('q') * 1.2, r: (u, d) => u.def.kit.rKind === 2 ? u.ad * u.def.kit.rPart / 100 * 4 : d('r') * 1.9 },
       fight(B) {
         const { u, t, K } = B, gun = hook(u).gun, left = gun.left(u), armed = gun.armed(u), last = gun.special(u), soon = armed && !last;
         /* the last bullet goes in when it will be what ends it */
-        if (!armed && B.ready('r') && B.d < rangeTo(u, t) + 120 && (tough(t) < u.ad * 4 + B.num('r') * 2.4 || t.hp < t.max * .7 || B.near(t, 500).length > 1) && tough(t) > u.ad * 1.2) { if (B.press('r', t)) return true; }
+        if (K.rKind === 2) { /* two revolvers: at the start of a real fight, not for somebody one shot away */ if (!gun.two(u) && B.ready('r') && B.d < rangeTo(u, t) + 40 && tough(t) > u.ad * 2 && B.press('r', t)) return true; }
+        else if (!armed && B.ready('r') && B.d < rangeTo(u, t) + 120 && (tough(t) < u.ad * 4 + B.num('r') * 2.4 || t.hp < t.max * .7 || B.near(t, 500).length > 1) && tough(t) > u.ad * 1.2) { if (B.press('r', t)) return true; }
         /* loaded: shoot, roll, shoot, roll, and it is next. Without it the roll is for an empty gun, or when they are on her */
         if (B.ready('e')) {
           const d = dist(u, t) || 1, s = B.A.side < 0 ? -1 : 1, keep = rangeTo(u, t) * .8, k = clamp((keep - B.d) / 260, -1, 1), x = (u.x - t.x) / d, y = (u.y - t.y) / d; let p = { x: u.x + (x * k - y * s * (1 - Math.abs(k) * .5)) * 300, y: u.y + (y * k + x * s * (1 - Math.abs(k) * .5)) * 300 };

@@ -6,7 +6,7 @@
    yellow question mark. An enemy that is pinged gets a red crosshair, and the ping goes with them while you can see them.
      KINDS    each kind: name, color, way (where it is on the wheel, none: not on it), icon (an svg path, 24 by 24)
      Every ping stands as an icon over the spot with the name of who sent it, and a ring opens on the street and on the small map.
-     Silent for now: Cameron picks the sounds first */
+     The sounds are PING in sound.js. Who is muted never gets here (muted in game.js) */
 (root => {
 const KINDS = {
   here: { name: 'Look here', color: '#4fb4ff', icon: 'M12 1 22 12 12 23 2 12ZM12 7.5 8 12l4 4.5 4-4.5Z' },
@@ -29,7 +29,7 @@ function add(e, me) {
   const k = e.s === 'here' && t && t.team !== me.team ? 'foe' : KINDS[e.s] ? e.s : 'here';
   list = list.filter(p => !(p.by === e.u.id && p.k === k && Math.hypot(p.x - e.x, p.y - e.y) < 160)); // the same again in one place starts over
   list.push({ k, x: e.x, y: e.y, unit: t, by: e.u.id, name: e.u.name || '', t: 0 });
-  if (list.length > 12) list.shift();
+  if (list.length > 60) list.shift(); // only so it can never slow the picture down
 }
 // goes with whoever was pinged, but only while they are in the picture: it must not follow somebody into the dark
 function step(dt, units) {
@@ -154,5 +154,5 @@ function wheel(x, y, on) {
 }
 const shut = () => { if (box) box.hidden = true; };
 
-root.Pings = { KINDS, DEAD, add, step, ground, over, mini, pick, wheel, shut, clear: () => { list = []; shut(); }, get list() { return list; } };
+root.Pings = { KINDS, DEAD, add, step, ground, over, mini, pick, wheel, shut, drop: ids => { list = list.filter(p => !ids.includes(p.by)); }, clear: () => { list = []; shut(); }, get list() { return list; } };
 })(typeof window !== 'undefined' ? window : globalThis);

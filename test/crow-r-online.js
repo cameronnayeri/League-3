@@ -16,6 +16,8 @@ const { srv, player, server, started } = online();
   await started(A, B);
   await wait(300);
   const a = A.M, b = B.M, Y = 2130, cnt = (P, s) => P.ev.filter(e => e[1] === 'show:' + s).length, crow = () => b.w.champs.find(u => u.key === 'crow'), foe = () => a.w.champs.find(u => u.key === 'eon');
+  A.L.send({ k: 'tune', set: { 'CHAMPS.crow.kit.rKind': 1 } });
+  for (const M of [a, b]) M.tune({ set: { 'CHAMPS.crow.kit.rKind': 1 } }); // the last bullet. game.js does this when the server says so
   A.L.send({ k: 'pt', a: 'level', n: 6 });
   await wait(300);
   if (!a.me.rank.r) A.L.send({ k: 'rank', a: 'r' });

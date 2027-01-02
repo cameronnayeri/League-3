@@ -70,7 +70,6 @@ const Target = o => {
     nexus: P('M12 2l8 10-8 10-8-10z', fill)
   };
   const svg = s => { const i = el('i', 'sign'); i.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">${s}</svg>`; return i; };
-  const SHORT = { Damage: 'Damage', 'Ability power': 'Power', 'Attack speed': 'Attacks', 'Heal and shield': 'Heals', 'Magic resist': 'Resist', 'Attack range': 'Range', 'Move speed': 'Speed' };
   const MINIONS = { melee: 'Melee minion', caster: 'Caster minion', cannon: 'Cannon minion', super: 'Super minion' };
   const nameOf = u => u.kind === 'minion' ? MINIONS[u.type] || 'Minion' : u.name || u.type;
 
@@ -154,9 +153,7 @@ const Target = o => {
     txt(D.hp.lastChild, u.dead ? '' : o.aSec(card.st.regen));
     txt(D.mana.lastChild, u.dead ? '' : o.aSec(card.st.mreg));
 
-    const rows = o.sheet(card.st, u.def);
-    if (D.st.children.length !== rows.length) D.st.replaceChildren(...rows.map(([n, , more]) => { const d = el('div'); d.dataset.n = n; d.append(el('span', '', SHORT[n] || n), el('b')); return d; }));
-    rows.forEach(([, v], i) => txt(D.st.children[i].lastChild, v));
+    Target.stats(D.st, o.sheet(card.st, u.def), txt);
 
     if (champ) {
       const k = card.it.join();
@@ -192,8 +189,10 @@ const Target = o => {
   const hits = (x, y) => !!parts && !box.hidden && on(box, x, y);
   function tip(x, y) {
     if (!card || !hits(x, y)) return null;
-    for (const e of box.querySelectorAll('[data-it],[data-on],[data-n]')) {
+    for (const e of box.querySelectorAll('[data-it],[data-on],[data-n],.mug')) {
       if (!on(e, x, y)) continue;
+      // their face has every stat, like yours
+      if (e.className === 'mug') return { e, t: { key: u.level ? `Level ${u.level}` : 'Stats', name: nameOf(u), text: (u.def && u.def.role) || '', rank: 1, rows: o.sheet(card.st, u.def).map(([n, v, more]) => ({ n, say: more ? `${v}. ${more}` : v })) } };
       if (e.dataset.it) return { e, item: e.dataset.it };
       if (e.dataset.n) { const r = o.sheet(card.st, u.def).find(q => q[0] === e.dataset.n); return r && { e, t: { key: nameOf(u), name: `${r[0]} ${r[1]}`, text: r[2], rank: 1, rows: [] } }; }
       const q = card.fx.find(q => keyOf(q) === e.dataset.on);
@@ -202,5 +201,32 @@ const Target = o => {
     return null;
   }
   return { pick, clear, draw, tip, hits, STATES, get u() { return u; }, get card() { return card; } };
+};
+/* the eight stats that are always on show, for you and in the target frame: the class that gives the color, and the picture. In this order, two a line */
+Target.STAT = {
+  Damage: ['ad', 'M20 3l-1 6-9 9-4-4 9-9zM4 13l7 7M8 16l-5 5'],
+  'Ability power': ['ap', 'M12 2l3 7 7 3-7 3-3 7-3-7-7-3 7-3z'],
+  Armor: ['armor', 'M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5z'],
+  'Magic resist': ['mr', 'M12 2l8 3v7c0 5-4 8-8 10-4-2-8-5-8-10V5zM12 7v9M8 11.500h8'],
+  'Attack speed': ['as', 'M4 20L15 9M9 4h11v11M3 12l5-5M12 21l5-5'],
+  Haste: ['haste', 'M5 2h14M5 22h14M7 2c0 6 4 7 5 10-1 3-5 4-5 10M17 2c0 6-4 7-5 10 1 3 5 4 5 10'],
+  Crit: ['crit', 'M12 1v6M12 17v6M1 12h6M17 12h6M12 5a7 7 0 1 0 .1 0'],
+  'Move speed': ['ms', 'M7 2h8v10l6 4v5H5V12z']
+};
+Target.stats = (box, all, txt) => {
+  const rows = Object.keys(Target.STAT).map(n => all.find(q => q[0] === n)).filter(Boolean), key = rows.map(q => q[0]).join();
+  if (box.dataset.k !== key) {
+    box.dataset.k = key;
+    box.replaceChildren(...rows.map(([n]) => {
+      const d = document.createElement('div'), [c, path] = Target.STAT[n];
+      d.className = 'num1 ' + c;
+      d.dataset.n = n;
+      d.innerHTML = `<svg viewBox="0 0 24 24" fill="${/^(ap|armor|ms)$/.test(c) ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2.800" aria-hidden="true"><path d="${path}"/></svg><b></b>`;
+      d.setAttribute('aria-label', n);
+      return d;
+    }));
+  }
+  // whole numbers here, the card has the rest. Attack speed needs its two
+  rows.forEach(([n, v], i) => txt(box.children[i].lastChild, n === 'Attack speed' ? v : Math.round(parseFloat(v)) + (v.endsWith('%') ? '%' : '')));
 };
 if (typeof module !== 'undefined') module.exports = Target;

@@ -32,6 +32,8 @@ const { srv, player, server, started } = online();
 
   /* with the last bullet of R in, as soon as R is there: both rolls, and straight to the last shot */
   if (a.w.need(a.me, 'r') !== 'Not made yet') {
+    A.L.send({ k: 'tune', set: { 'CHAMPS.crow.kit.rKind': 1 } });
+    for (const M of [a, b]) M.tune({ set: { 'CHAMPS.crow.kit.rKind': 1 } }); // the last bullet. game.js does this when the server says so
     A.L.send({ k: 'pt', a: 'level', n: 18 });
     A.L.send({ k: 'pt', a: 'refill' });
     await wait(400);

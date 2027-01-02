@@ -364,7 +364,8 @@ function Match(go, settings, send) {
         missed: q[9],
         earned: q[10],
         ping: q[11],
-        assists: q[12]
+        assists: q[12],
+        pid: q[13]
       }));
       if (M.me) {
         const q = M.score.find(v => v.id === go.you);
@@ -460,7 +461,7 @@ function Match(go, settings, send) {
       u.taN = a[c.taN] || 0;
     }
     u.chroma = a[c.chr] || 0;
-    if (u.key === 'crow') for (const k of ['crN', 'crT', 'crL', 'crE', 'crR', 'crP', 'crPT']) u[k] = a[c[k]] || 0; // her gun: her own page keeps it, this puts it right
+    if (u.key === 'crow') for (const k of ['crN', 'crT', 'crL', 'crE', 'crR', 'crP', 'crPT', 'crD', 'crDS']) u[k] = a[c[k]] || 0; // her gun: her own page keeps it, this puts it right
     for (const k of ['rush', 'zip', 'aura']) {
       if (a[c[k]] > 0) {
         u.buffs[k] = a[c[k]];

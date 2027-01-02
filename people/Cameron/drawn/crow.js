@@ -98,5 +98,8 @@ return { C, INK, GRAY, L1, at, DEG, none, both, less, mouths, eat, tones, star, 
 const Crow = crowIn('#0b1138', ['#1746ff', '#58c3ff', '#f5fcff']);
 /* the pistol of her second Q: the same drawings in reddish orange. The colors are from her picked clips too: the flash of 2, the red lines of 29, the claws of 37 and 38 */
 const CrowHot = crowIn('#2b0a10', ['#ff2f0a', '#ff8a2e', '#fff3dc']);
+/* her own gun, when it is not her Q: yellow, the colors of her flashbang (crowflash.js). The blue ones are for the gun made of light in her left hand and for her R */
+const CrowGold = crowIn('#2b1503', ['#ff9e00', '#ffd41f', '#fffbd8']);
 const crowfla = Crow.a, crowflb = Crow.b, crowflc = Crow.c, { crowbolt, crowtrail, crowhita, crowhitb, crowsmoke, crowwisp } = Crow;
 const crowpfla = CrowHot.a, crowpflb = CrowHot.b, crowpflc = CrowHot.c, crowpbolt = CrowHot.crowbolt, crowptrail = CrowHot.crowtrail, crowphita = CrowHot.crowhita, crowphitb = CrowHot.crowhitb;
+const crowyfla = CrowGold.a, crowyflb = CrowGold.b, crowyflc = CrowGold.c, crowybolt = CrowGold.crowbolt, crowytrail = CrowGold.crowtrail, crowyhita = CrowGold.crowhita, crowyhitb = CrowGold.crowhitb;

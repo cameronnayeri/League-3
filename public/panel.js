@@ -297,7 +297,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
   }
 
   /* an ability of whoever you play that comes in two kinds: a kit number like rKind, 1 or 2. For everybody in this match */
-  const KINDS = { smokey: [["Jerry's kit", 'CHAMPS.smokey.kit.vKind', ['Old', 'New']], ["Jerry's new Q", 'CHAMPS.smokey.kit.qMode', ['Straight', 'Turns', 'Waits']]], ike: [["Slick's kit", 'CHAMPS.ike.kit.vKind', ['Old', 'New']]], snorkel: [["Snorkel's kit", 'CHAMPS.snorkel.kit.vKind', ['Old', 'New']]], roamer: [["Porter's kit", 'CHAMPS.roamer.kit.vKind', ['Old', 'New']]], drunk: [["Lush's R", 'CHAMPS.drunk.kit.rKind', ['Ropes', 'Poison']]], crow: [["Rook's Q", 'CHAMPS.crow.kit.qKind', ['Bounce shot', 'Quick draw']], ["Rook's passive", 'CHAMPS.crow.kit.passiveKind', ['Lookout', 'Parting shot']]] };
+  const KINDS = { smokey: [["Jerry's kit", 'CHAMPS.smokey.kit.vKind', ['Old', 'New']], ["Jerry's new Q", 'CHAMPS.smokey.kit.qMode', ['Straight', 'Turns', 'Waits']]], ike: [["Slick's kit", 'CHAMPS.ike.kit.vKind', ['Old', 'New']]], snorkel: [["Snorkel's kit", 'CHAMPS.snorkel.kit.vKind', ['Old', 'New']]], roamer: [["Porter's kit", 'CHAMPS.roamer.kit.vKind', ['Old', 'New']]], drunk: [["Lush's R", 'CHAMPS.drunk.kit.rKind', ['Ropes', 'Poison']]], crow: [["Rook's Q", 'CHAMPS.crow.kit.qKind', ['Bounce shot', 'Quick draw']], ["Rook's R", 'CHAMPS.crow.kit.rKind', ['Last bullet', 'Two guns']], ["Rook's passive", 'CHAMPS.crow.kit.passiveKind', ['Lookout', 'Parting shot']]] };
   /* a pick of the Effects tab that belongs beside them: only a look, and only on this computer */
   const LOOKS = { drunk: ['dr.liquor'] };
   function kinds() {
