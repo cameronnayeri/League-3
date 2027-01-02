@@ -257,7 +257,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     clobber: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
     boulder: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
     ike: () => [R.prepGhost(), { name: 'Blood and blades', start: () => env.bladesReady(true), finish() {} }], // he hides
-    crow: () => [R.prepGhost()] // her crow fades as it flies off
+    crow: () => [R.prepGhost(), ...R.prepSpirit()] // her crow fades as it flies off, her second revolver is made of light
   };
   const jobs = [];
   const asked = new Set();
@@ -1180,7 +1180,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
               : m.kind === 'asset' && u.key === 'ike'
                 ? { handR: null } // his free hand, for the heart in fx/ike-cel.js
               : m.kind === 'asset' && u.key === 'crow'
-                ? { muzzle: null, breech: null, barrel: null, six: null, sixload: null, perch: null } // where her repeater fires, and her pistol, where the shells fly out (fx/crow-cel.js) and where her bird sits (fx/crow-bird.js)
+                ? { muzzle: null, breech: null, barrel: null, six: null, sixload: null, six2: null, sixload2: null, perch: null } // where her repeater fires, and her pistol, where the shells fly out (fx/crow-cel.js) and where her bird sits (fx/crow-bird.js)
               : m.kind === 'asset' && L.shot === 'booze'
                 ? { handR: null } // Drunk's throwing hand, for fx/drunk.js
                 : m.kind === 'asset' && L.tail
@@ -1352,7 +1352,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           const p = a.e / a.d;
           s.t = a.t0 + (a.hit - a.t0) * (1 - (1 - p) ** 2.2);
         } else {
-          const left = u.atk > .02 ? (L.follow ? Math.min(u.atk, L.follow) : u.atk) : 0;
+          const fol = typeof L.follow === 'function' ? L.follow(u) : L.follow, left = u.atk > .02 ? (fol ? Math.min(u.atk, fol) : u.atk) : 0;
           /* follow: a champion whose follow through is short, then back to standing */
           s.t = Math.max(s.t, a.hit) + dt * (left ? Math.max(0, len - Math.max(s.t, a.hit)) / left : 1.25);
         }

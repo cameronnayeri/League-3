@@ -12,6 +12,7 @@ import { Dangle } from './dangle.js'; // a loose snorkel
 import { Tails, CAPE, CLOSE, FIT } from './tails.js'; // the long skirt of a coat, and a short cape over the shoulders
 import { grip, letGo } from './grip.js'; // an arm that reaches for a spot
 import { held, loosen, addTo } from './held.js'; // what a champion holds, placed with the tool at /hold
+import { haunt, light as spirit, LOOK as SPIRIT } from './spirit.js'; // things in a hand that are made of light
 import { Hair, BRAID, BARE, CORD, WHEAT } from './hair.js'; // a ponytail and loose locks, or the ends of a rope
 import { Lid } from './lid.js'; // a suitcase that opens in the hand
 import Looks from './looks.js'; // a look for the whole picture, off unless picked
@@ -532,7 +533,7 @@ function mooded(m, mood = 1, cut = 0, add = 0) {
 const TIPS = new WeakMap();
 const ARM = ['Upperarm', 'Forearm', 'Hand', 'Mid1', 'Mid2', 'Mid3'];
 /* places on a thing somebody holds (holds.js), which has only one bone: [the thing, where on it in the model's units]. An item asks for them in tips, like for the end of a bone */
-const SPOTS = { muzzle: ['repeater', [0, 1.78, 42.1]], breech: ['repeater', [1.5, 2.6, 7]], barrel: ['pistol', [0, 5.3, 25]] /* the pistol of her second Q */, six: ['revolver', [0, 7.3, 28.6]], sixload: ['revolver', [0, 6.2, 5.5]] /* the muzzle and the cylinder of her revolver */, perch: ['head', [-3, 9.6, -10.4]] /* on the brim of Crow's hat, left of the crown, for her bird (fx/crow-bird.js) */ };
+const SPOTS = { muzzle: ['repeater', [0, 1.78, 42.1]], breech: ['repeater', [1.5, 2.6, 7]], barrel: ['pistol', [0, 5.3, 25]] /* the pistol of her second Q */, six: ['revolver', [0, 7.3, 28.6]], sixload: ['revolver', [0, 6.2, 5.5]], six2: ['revolver2', [0, 7.3, 28.6]], sixload2: ['revolver2', [0, 6.2, 5.5]] /* the muzzle and the cylinder of her revolver */, perch: ['head', [-3, 9.6, -10.4]] /* on the brim of Crow's hat, left of the crown, for her bird (fx/crow-bird.js) */ };
 const tipped = (mesh, m) => {
   const g = mesh.geometry;
   if (!g.attributes.aLit) {
@@ -1132,7 +1133,8 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
     const key = keyOf(url);
     for (const [name, h] of window.Holds ? Holds.added(key) : []) { // things he holds that are not in his model
       try {
-        addTo(THREE, file.scene, name, h, (await loader.loadAsync((window.at || String)('assets/' + h.file))).scene);
+        const thing = (await loader.loadAsync((window.at || String)('assets/' + h.file))).scene;
+        addTo(THREE, file.scene, name, h, h.spirit ? haunt(THREE, thing) : thing);
       } catch (e) {
         console.error('Could not open ' + h.file, e);
       }
@@ -2063,6 +2065,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
   }
 
   const flatOf = s => {
+    if (s.userData.spirit) return s.userData.spirit === 'shape' ? shapeOnly : spirit(THREE, s.userData.spirit, s.map); // a weapon made of light, spirit.js
     const f = new THREE.MeshBasicMaterial({
       map: s.map || null,
       color: s.color ? s.color.clone() : 0xffffff,
@@ -2300,6 +2303,10 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
   function ghost(inst, see) {
     const on = see < 1;
     for (const me of inst.meshes) {
+      if (me.userData.spirit) { // see-through already, it has its own number for this
+        if (me.material.uniforms) me.material.uniforms.uSee.value = see;
+        continue;
+      }
       for (const q of [].concat(me.material)) {
         if (!q.ghost0) q.ghost0 = [q.blending, me.renderOrder];
         q.blending = on ? THREE.CustomBlending : q.ghost0[0];
@@ -2409,6 +2416,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
   function frame(o) {
     PF.in('Placing everyone');
     clock = o.time || 0;
+    SPIRIT.uT.value = clock;
     lighting(o.cam.target);
     const W = cv.clientWidth;
     const H = cv.clientHeight;
@@ -2700,7 +2708,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
         for (let k = 0; k < inst.tops.length; k++) {
           const me = inst.tops[k];
           if (!dry && !whole /* the sun of a look also needs what stands outside the picture */ && inst.balls && me.frustumCulled && !FR.intersectsSphere(inst.balls[k])) continue;
-          if (!me.visible) continue;
+          if (!me.visible || (me.userData.spirit && S3.setFromMatrixScale(me.matrixWorld).x < .01) /* put away */) continue;
           me.seen = solid.pic;
           deepOf(me, inst.balls && me.frustumCulled ? inst.balls[k] : null);
           me.like = me.look && !dry && inst.see >= 1 && !dressed(me.material) ? me.look : '';
@@ -2774,7 +2782,7 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
           /* the line only looks into the boxes, so what does not reach into one is left out: most of the city */
           for (let k = 0; k < inst.tops.length; k++) {
             const me = inst.tops[k];
-            if (me.seen !== solid.pic || me.gone === solid.pic) continue;
+            if (me.seen !== solid.pic || me.gone === solid.pic || me.userData.spirit /* no dark line around light */) continue;
             if (!dry && !whole && inst.balls && me.frustumCulled && !inBoxes(inst.balls[k], all, px, py)) continue;
             drawn.push(me);
             if (me.material === shapeOnly) continue;
@@ -3034,10 +3042,15 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
     return prep('See-through', shapeOnly, { geo: g, rig: true, layer: true });
   };
 
+  /* a weapon made of light, spirit.js. LOOK: its numbers, for sliders */
+  const prepSpirit = () => ['body', 'glow'].map(k => prep('Spirit ' + k, spirit(THREE, k, texture(paint(4, 4, () => '#ffffff')))));
+
   return {
     prep,
     prepMetal,
     prepGhost,
+    prepSpirit,
+    spirit: SPIRIT,
     ahead,
     ask,
     askOne,

@@ -1,4 +1,4 @@
-/* pings: who is told, what can be pinged, and how many at once */
+/* pings: who is told, what can be pinged, and that there is no limit */
 const { M, MAPS, ok, wait, up, ports } = require('./lib.js');
 {
   const w = M.World(MAPS.train);
@@ -6,7 +6,6 @@ const { M, MAPS, ok, wait, up, ports } = require('./lib.js');
   const u = w.join('me', 0, 'clobber'), foe = w.join('foe', 1, 'eon', { dummy: 1 });
   const put = (q, x, y) => Object.assign(q, { x, y, px: x, py: y, path: null, order: null });
   const say = c => { w.send('me', { k: 'ping', s: 'here', x: 10, y: 20, ...c }); w.tick(); return w.events.find(e => e.k === 'ping'); };
-  const rest = () => { for (let i = 0; i < M.PINGS.per / M.TICK + 2; i++) w.tick(); };
   let e = say();
   ok('a ping is where it was put', e && e.x === 10 && e.y === 20 && e.s === 'here' && !e.t);
   put(foe, u.x + 250, u.y);
@@ -17,13 +16,11 @@ const { M, MAPS, ok, wait, up, ports } = require('./lib.js');
   for (let i = 0; i < 60; i++) w.tick();
   e = say({ id: foe.id });
   ok('not on one you cannot see', !w.sees(0, foe) && e && !e.t && e.x === 10);
-  rest();
   let n = 0;
-  for (let i = 0; i < 12; i++) if (say()) n++;
-  ok('only so many at once', n === M.PINGS.most, n);
-  rest();
+  for (let i = 0; i < 40; i++) if (say()) n++;
+  ok('as many as you like', n === 40, n);
   u.dead = true;
-  ok('also while dead, after a while', !!say());
+  ok('also while dead', !!say());
 }
 globalThis.Net = require('../public/net.js');
 const Online = require('../public/online.js');
@@ -54,6 +51,8 @@ function player(name) {
   ok('and only once', A.got.length === 1, A.got.length);
   ok('a friend gets it, with who sent it', pal.got.length === 1 && pal.got[0].s === 'miss' && pal.got[0].x === 300 && pal.got[0].u.name === 'A', JSON.stringify(pal.got.map(e => [e.s, e.x, e.u && e.u.name])));
   ok('the enemy does not', foe.got.length === 0);
+  const row = pal.M.score.find(q => q.id === pal.got[0].u.id);
+  ok('the scores say who sent it, for the mute button', !!row && row.name === 'A' && !!row.pid && new Set(pal.M.score.filter(q => q.pid).map(q => q.pid)).size === 3, JSON.stringify(pal.M.score.map(q => [q.name, q.pid])));
   A.M.cmd({ k: 'ping', s: 'nonsense', x: 0, y: 0 });
   await wait(400);
   ok('made up kinds are refused', pal.got.length === 1);

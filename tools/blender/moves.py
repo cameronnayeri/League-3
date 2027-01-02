@@ -19,6 +19,8 @@ Places in a key are in game units: [to his left, forward, up] from the spot betw
   handL, handR   where the wrist goes              elbowL, elbowR   which way the elbow points
   footL, footR   [left, forward, up, turn out, heel lift]
   gripL, gripR   0 is an open hand, 1 is a fist
+  gunL, gunR     [to his left, up, how much]: where the gun in that hand points, in degrees, whatever the arm does. The wrist bends for it. how much: 0 leaves the
+                 hand straight on its arm, 1 is exactly there. Needs GUNS, which way the gun lies in the hand (Rook's are in her tune.json)
   size    1 is normal. bow, draw, bolt: 0 to 1. A bow of 0.6 is a small one. aim points it up, roll 90 lays it flat like a crossbow
 A move with "loop": its length in seconds goes round without stopping at the keys, for running. With "mirror" as well, only the first half
 is written (the left foot lands at 0) and the second half is the same thing with left and right swapped.
@@ -274,7 +276,7 @@ def bow(rig, colors):
 EASE = {'line': lambda t: t, 'in': lambda t: t ** 3, 'out': lambda t: 1 - (1 - t) ** 3, 'snap': lambda t: 1 - (1 - t) ** 5, 'soft': lambda t: t * t * (3 - 2 * t),
         'over': lambda t: 1 + 2.4 * (t - 1) ** 3 + 1.4 * (t - 1) ** 2}
 LAG = {'head': .022, 'handR': .0, 'chest': .0}       # the head follows a little late
-BASE = {'hips': [0, 0, 0], 'turn': [0, 0, 0], 'chest': [0, 0, 0], 'head': [0, 0, 0], 'size': 1, 'bow': 0, 'draw': 0, 'bolt': 0, 'aim': 0, 'roll': 0, 'gripL': .2, 'gripR': .2,
+BASE = {'hips': [0, 0, 0], 'turn': [0, 0, 0], 'chest': [0, 0, 0], 'head': [0, 0, 0], 'size': 1, 'bow': 0, 'draw': 0, 'bolt': 0, 'aim': 0, 'roll': 0, 'gripL': .2, 'gripR': .2, 'gunL': [0, 0, 0], 'gunR': [0, 0, 0],
         'handL': [24, 4, 92], 'handR': [-24, 4, 92], 'elbowL': [1, -1, -.3], 'elbowR': [-1, -1, -.3], 'footL': [11, 0, 0, 8, 0], 'footR': [-11, 0, 0, 8, 0]}
 def poses(keys):
   full, cur = [], dict(BASE)
@@ -292,7 +294,7 @@ def poses(keys):
 def flip(k):                                         # the same pose with left and right swapped
   n = lambda v: [-v[0], *v[1:]]
   return {**k, 'hips': n(k['hips']), 'turn': [k['turn'][0], -k['turn'][1], -k['turn'][2]], 'chest': [k['chest'][0], -k['chest'][1], -k['chest'][2]], 'head': [k['head'][0], -k['head'][1], -k['head'][2]],
-          **{a + x: n(k[a + y]) for a in ('hand', 'elbow', 'foot') for x, y in ('LR', 'RL')}, 'gripL': k['gripR'], 'gripR': k['gripL']}
+          **{a + x: n(k[a + y]) for a in ('hand', 'elbow', 'foot') for x, y in ('LR', 'RL')}, 'gripL': k['gripR'], 'gripR': k['gripL'], 'gunL': n(k['gunR']), 'gunR': n(k['gunL'])}
 def round_and_round(move):                           # a smooth curve through the keys that closes on itself
   long, keys, cur = move['loop'], [], dict(BASE)
   for k in move['keys']: cur = {**cur, **k}; keys.append(dict(cur))
@@ -303,6 +305,13 @@ def round_and_round(move):                           # a smooth curve through th
     f = lambda a, b, c, d: b + .5 * u * (c - a + u * (2 * a - 5 * b + 4 * c - d + u * (3 * (b - c) + d - a)))
     return {m: [f(*q) for q in zip(*[k[m] for k in K])] if isinstance(BASE[m], (list, tuple)) else f(*[k[m] for k in K]) for m in BASE}
   return at
+
+GUNS = {}                                            # L, R: { ahead, top }, which way the barrel and the top of the gun point while the model stands as it was made
+def wrist(side, arm, way):
+  if not way[2] or side not in GUNS: return arm
+  g = GUNS[side]; a = Vector(g['ahead']).normalized(); up = Vector(g['top']); M = lambda a, u: (lambda z: Matrix((a, z.cross(a), z)).transposed())((u - a * u.dot(a)).normalized())
+  there = turned([-way[1], 0, way[0]]) @ M(Vector((0, -1, 0)), Vector((0, 0, 1))) @ M(a, up).transposed()
+  return arm.to_quaternion().slerp(there.to_quaternion(), max(0, min(1, way[2]))).to_matrix()
 
 class Poser:
   def __init__(s, rig):
@@ -337,6 +346,7 @@ class Poser:
         D[n], lo, e = s.limb(P[n], t, n, 'shin' + side, 'foot' + side, back, yaw @ Vector((0, -1, 0))); s.low = {**getattr(s, 'low', {}), 'shin' + side: lo, 'foot' + side: yaw @ Matrix.Rotation(lift, 3, 'X')}
       elif n in getattr(s, 'low', {}) and n[:-1] in ('fore', 'shin', 'foot'): put(n, s.low[n])
       elif n[:-1] == 'toe': f = q['foot' + side]; put(n, D[p] @ Matrix.Rotation(math.radians(-max(0, f[4]) * .8), 3, 'X'))
+      elif n in ('handL', 'handR'): put(n, wrist(side, D[p], q['gun' + side]))
       elif n == 'bow': put(n, turned([-q['aim'], q['roll'], 0]))
       elif n in ('bowstring', 'bolt'):
         put(n, D[p]); P[n] = P[n].lerp(P['handR'] + D['bow'] @ Vector((0, -3, 0)), q['draw']) if 'handR' in P else P[n]

@@ -18,6 +18,8 @@ window.CrowSound = env => {
     /* k: loose or struck. The last bullet has its own shot and hit: they take the place of these, whichever comes first */
     basic(k, e, mine, play) {
       const u = e.u, v = mine ? 1 : .55;
+      /* the left revolver of her new R answers the right one: the same shot and hit, a little higher and quieter */
+      if (e.two) return void play(k === 'loose' ? 'crowpshot' : 'crowphit', k === 'loose' ? u : e.t, 1.1, v * .7);
       if (k === 'loose') {
         if (u.crPT > 0) { pistol.set(u.id, 1); u.crP > 0 ? play('crowpshot', u, 1, v) : play('crowplast', u, 1, v); if (mine) left(u, true, play); return; } // her pistol, the sixth shot is bigger
         pistol.delete(u.id);
@@ -34,6 +36,8 @@ window.CrowSound = env => {
       switch (e.s) {
         case 'crowq': return void play('crowqshot', at, 1, v);
         case 'crowpdraw': noLever(u); return void play('crowpout', u, 1, v);
+        case 'crowtwo': noLever(u); unload(u); return void play('crowpout', u, 1, mine ? 1 : .85);
+        case 'crowtwoaway': return void play('crowpaway', u, 1, v);
         case 'crowpaway': return void play('crowpaway', u, 1, v);
         case 'crowqhit': return void play('crowqhit', at, 2 ** (UP[Math.min(3, e.n || 0)] / 12), v);
         case 'crowwtoss': return void play('crowthrow', u, 1, v);

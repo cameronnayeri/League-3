@@ -309,7 +309,7 @@ Put what is new on top in `public/patch/main.json` (this pull request's number a
 ## New from Cameron, January 2
 
 - **New names:** Smokey is Jerry, Ike is Slick, Roamer is Porter, Drunk is Lush. Only what players read changed, the keys stay.
-- **Rook** (key `crow`) is the twelfth champion, a marksman with a gun she has to reload. She follows the same rules as everyone: 330 move speed, magic resist, medium mana costs, physical damage. Weapon and coat are picked in the menu (`u.chroma`, `chr` in `net.js`).
+- **Rook** (key `crow`) is the twelfth champion, a marksman with a gun she has to reload. She follows the same rules as everyone: 330 move speed, magic resist, medium mana costs, physical damage. Weapon and coat are picked in the menu (`u.chroma`, `chr` in `net.js`). She starts with Quick draw (Q), Parting shot (passive) and two revolvers (R): a second gun made of light, whose shot follows each attack, 10 for each R and no limit at R's highest rank. The older kinds are switches under Practice. `second(u, t, d)` in a kit fires one more basic attack shot, for any champion, and `spirit: 1` in `holds.js` makes a held item see-through blue light (`public/spirit.js`).
 - **Jerry has a second kit** and starts with it (`vKind` 2 in his numbers): oil first, fire second. It deals magic damage and scales with ability power, like his first. Tests of the first kit set `vKind` to 1.
 - **Bots** are new: Beginner, Intermediate and Advanced (`skill` in `addBot`). They only know what a player would see. They keep mana for R and go home without mana. `node tools/botmatch.js` plays them against each other without a picture.
 - **Bot Arena:** a tiny room, 1 against 1 with a bot (`test/duel.js`).
@@ -322,6 +322,7 @@ Put what is new on top in `public/patch/main.json` (this pull request's number a
 
 ## New from Cameron, January 2, second round
 
+- **Match screen:** slimmer. Eight stats are always on show, the other eight (`#more`) while the shop is open or you point at a face. Item pictures have a plate for each tier (`itemPic()` in `game.js`). Pings have no limit, and a button on the scores mutes a teammate's.
 - **Shop:** the window is `public/shop.js` now. Recommended comes from `plan`, a click picks an item, a right click or double click buys it. Every item has a `name`, League's own where it does much the same. These are placeholders, the keys and numbers are Clug's as before.
 - **Keys:** players can change every key under Controls. `public/keys.js` has the list. In `game.js` `k` is the start key of a job, whatever key it is on. Never write a key in a text by hand: `Keys.name('p')` in a sentence, `<kbd data-k="p">` on a button. A new key needs a row in `LIST`, or `npm test keys` fails.
 - **Coins in a shared lane:** with a living teammate near, the coin of a minion nobody last hits goes only to whoever aimed a basic attack at it last, in full (`shareOut()` in `engine.js`, `test/coins.js`). Alone in a lane nothing changed. Gold catch under Numbers (`rules.gold.claim`) at 0 brings back a coin for each.

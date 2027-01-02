@@ -2,6 +2,7 @@
 const { M, MAPS, ok } = require('./lib.js'), Y = 2130;
 const mk = (bot = 0) => {
   const w = M.World(MAPS.city), u = w.join('me', 0, 'crow', { chroma: 1 /* with her repeater */ }), ev = [], gun = w.hook(u).gun;
+  w.set('CHAMPS.crow.kit.rKind', 1); // the last bullet, she starts with two revolvers (crow-two.js)
   w.rules.firstWave = w.nextWave = 1e9;
   for (const c of w.camps) c.next = 1e9;
   w.tool(u, { k: 'pt', a: 'level', n: 6 });

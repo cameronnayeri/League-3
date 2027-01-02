@@ -21,6 +21,15 @@
     ['crr.shot', 'Size of the big shot', 1, .5, 2, .05, ' x'],
     ['crr.round', 'Size of the round she loads', 2.7, 1, 5, .1, ' x']
   ]);
+  fx("Rook's spirit gun", [
+    ['crs.solid', 'How solid it is', .38, 0, 1, .02, ' x'],
+    ['crs.glow', 'Glow around it', 1, 0, 3, .05, ' x'],
+    ['crs.wide', 'How far the glow reaches', 2.6, 0, 8, .1, ' x'],
+    ['crs.light', 'Light on the street', .5, 0, 3, .05, ' x'],
+    ['crs.deep', 'Color of the middle', '#1f74ff', 0, 0, 0, 'color'],
+    ['crs.rim', 'Color of the edges', '#9eedff', 0, 0, 0, 'color']
+  ]);
+  const G = set('crs');
   const S = set('crr'), BLUE = '#3f8cff', INK = { width: 3, color: '#1c1424' }, FLAT = 52 * RAD;
 
   /* a bullet, one unit high and standing up, light from the top left. cols: the case and the tip, each [lit, shade] */
@@ -114,6 +123,12 @@
       if (e.s === 'croweroll' && e.n === 2) sparks(e.u, e);
       const u = e.u;
       if (e.s === 'crowload6') load(u);
+      /* the new R: both revolvers snap up ready, with the light of her breech (crowsnap) at each */
+      if (e.s === 'crowtwo') for (const [n, t] of [['sixload', .2], ['sixload2', .27]]) wait(t, () => {
+        if (u.dead) return;
+        const s = env.ST.get(u.id), p = s && s.tips && s.tips[n], [x, y, z] = p || spot(u, 'breech');
+        show('crowsnap', { x, y, z: z + 4, dx: u.fx, dy: u.fy, turn: 1, near: 60, size: .8 }); env.light({ x, y, z: 100, r: 280, color: BLUE, power: 1.5 });
+      });
       if (e.s === 'crowcock' && !coming(u)) { since.set(u.id, env.NOW); warn(u); }
       if (e.s === 'crowlasthit') {
         const [x, y] = pos(u), l = Math.hypot(e.x - x, e.y - y) || 1;
@@ -129,10 +144,13 @@
       }
     },
     tick(items, dt, o) {
-      const now = env.NOW;
+      const now = env.NOW, L = R.spirit;
+      L.uSolid.value = G.solid; L.uGlow.value = G.glow; L.uWide.value = G.wide; L.uDeep.value = hex(G.deep); L.uRim.value = hex(G.rim);
       later = later.filter(q => now < q.t || (q.f(), false));
       rounds = rounds.filter(q => tumble(q, dt));
       for (const u of o.units) {
+        const s = u.key === 'crow' && Crow.two(u) && !u.dead && G.light > 0 && env.ST.get(u.id), tip = s && s.drawn && items.includes(s.drawn) && s.tips && s.tips.sixload2;
+        if (tip) env.light({ x: tip[0], y: tip[1], z: tip[2], r: 170, color: G.deep, power: G.light * (.9 + .1 * Math.sin(now * 5)) });
         if (!loaded(u)) { since.delete(u.id); holds.delete(u.id); continue; }
         const [x, y] = o.pos(u);
         if (!o.sees(x, y)) continue;

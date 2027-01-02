@@ -37,9 +37,9 @@ const face = k => {
   return i;
 };
 
-// assets/item/<item>.svg
+// assets/item/<item>.svg, on a plate that says its tier (t1 to t3 in ui.css)
 const itemPic = k => {
-  const i = el('i', 'ii');
+  const i = el('i', 'ii t' + (Items.ITEMS[k] ? Items.ITEMS[k].tier : 1));
   i.style.backgroundImage = `url(${at(`assets/item/${k}.svg`)})`;
   return i;
 };
@@ -524,7 +524,11 @@ const tab = t => {
 
 for (const b of $('tabs').children) b.onclick = () => tab(b.dataset.t);
 
+/* a line over the bar. It goes away by itself, so it does not stand in the way */
+let sayOff = 0;
 const say = (t, c) => {
+  clearTimeout(sayOff);
+  sayOff = setTimeout(() => ($('msg').textContent = ''), 6000);
   $('msg').textContent = t;
   $('msg').style.color = c ? `var(--${c})` : '';
 };
@@ -1139,6 +1143,7 @@ function react(e) {
       if (W3) W3.restyled('summon', e); // the current look has nothing for it
       return;
     case 'ping':
+      if (e.u !== me && net && muted.has((net.score.find(q => q.id === e.u.id) || {}).pid)) return;
       Pings.add(e, me);
       S('ping' + e.s); // from no place, so it is as loud wherever the ping is
       return;
@@ -1585,7 +1590,6 @@ function pingAt() {
 }
 function ping(s, at) {
   if (!w || !me || w.over) return;
-  if (!w.canPing(me)) return say('Too many pings. Wait a moment');
   send({ k: 'ping', s, ...at });
 }
 const pingStart = by => (pinging ||= { at: pingAt(), x: mouse.x, y: mouse.y, t: performance.now(), by, open: false });
@@ -2178,7 +2182,7 @@ function bar() {
     ...Array.from({ length: 6 }, (_, i) => {
       const k = me.items[i];
       const it = items()[k];
-      const b = el('button', it ? 'slot full ' + kindOf(it) : 'slot');
+      const b = el('button', it ? 'slot full' : 'slot');
       if (it) {
         b.append(itemPic(k), el('s'), el('em', it.stack ? 'many' : ''));
         if (Items.extrasOf(it).some(q => q.use)) b.append(el('kbd', '', Keys.short(BAGKEYS[i])));
@@ -2241,8 +2245,8 @@ function bagLive() {
   });
 }
 
-/* every stat you have right now: [name, value, what it means]. They are always on show left of your face in the bottom bar (#mine),
-   and pointing there or at your face opens a card with what they mean. A new stat is a new line here and in
+/* every stat you have right now: [name, value, what it means]. Eight of them are always on show left of your face in the bottom bar
+   (#mine, which ones is in Target.STAT), the other eight stand beside them while the shop is open (#more), and pointing there or at your face opens a card with all of them and what they mean. A new stat is a new line here and in
    stats() in net.js. The target frame shows the same for whoever you clicked */
 function sheet(s = Net.stats(w, me), def = me.def) {
   const f = v => String(+v.toFixed(1));
@@ -2271,10 +2275,15 @@ function sheet(s = Net.stats(w, me), def = me.def) {
 const aSec = v => v > 0 ? `+${+v.toFixed(1)}/s` : '';
 const sheetTip = () => ({ key: `Level ${me.level}`, name: me.def.name, text: me.def.role, rank: 1, rows: sheet().map(([n, v, more]) => ({ n, say: more ? `${v}. ${more}` : v })) });
 function mine() {
-  const box = $('mine');
-  const rows = sheet();
-  if (box.children.length !== rows.length) box.replaceChildren(...rows.map(([n]) => { const d = el('div'); d.append(el('span', '', n), el('b')); return d; }));
-  rows.forEach(([, v], i) => txt(box.children[i].lastChild, v));
+  const all = sheet();
+  Target.stats($('mine'), all, txt);
+  // the other eight, with their names, while the shop is open
+  const box = $('more');
+  box.hidden = !shopOpen;
+  if (!shopOpen) return;
+  const rest = all.filter(q => !Target.STAT[q[0]]);
+  if (box.children.length !== rest.length) box.replaceChildren(...rest.map(([n]) => { const d = el('div'); d.append(el('span', '', n), el('b')); return d; }));
+  rest.forEach(([, v], i) => txt(box.children[i].lastChild, v));
 }
 /* an ability card is headed by the key it is on now. t.key is the start key, or a word like Passive */
 const keyOf = t => (/^[QWERDF]$/.test(t.key) ? Keys.name(t.key.toLowerCase()) : t.key === 'Trinket, key 4' ? `Trinket, ${Keys.name('4')}` : t.key);
@@ -2287,7 +2296,7 @@ function tip() {
   const hit = mode === 'play' && !rmb && !dragMini ? document.elementFromPoint(mouse.x, mouse.y) : null;
   /* clicks go through your face and your stats to the street, so the page never says the cursor is on them */
   const over = q => { const r = q.getBoundingClientRect(); return mouse.x >= r.left && mouse.x < r.right && mouse.y >= r.top && mouse.y < r.bottom; };
-  const own = hit && hit.id === 'view' && (over($('mug')) || over($('mine')));
+  const own = hit && hit.id === 'view' && (over($('mug')) || over($('mine')) || over($('more')));
   const far = !own && hit && hit.id === 'view' ? target.tip(mouse.x, mouse.y) : null; // on the target frame
   const b = own ? $('mug') : far ? far.e : hit && hit.closest('[data-a],[data-item]');
   tipOn = null;
@@ -2301,7 +2310,7 @@ function tip() {
   const it = items()[ik];
   const t = far && far.t ? far.t : it
     ? {
-        key: `${sum(it.cost)} gold`,
+        key: `${Shop.TIERS[it.tier]}, ${sum(it.cost)} gold`,
         name: it.name,
         gives: it,
         rank: 1,
@@ -2496,6 +2505,23 @@ function ultOf(key, left) {
   return b;
 }
 
+/* whose pings you do not want to see or hear, by their number in the room. Only on this page, and nobody is told */
+const muted = new Set();
+function mute(pid) {
+  if (!muted.delete(pid)) {
+    muted.add(pid);
+    Pings.drop(net.score.filter(q => q.pid === pid).map(q => q.id));
+  }
+  scores(true);
+}
+/* the scores are made again twice a second, so a slow click would lose its button on the way: it counts when it goes down */
+$('score').addEventListener('pointerdown', e => {
+  const b = e.button === 0 && e.target.closest('[data-mute]');
+  if (!b) return;
+  e.preventDefault();
+  mute(b.pid);
+});
+
 function scores(on) {
   const s = $('score');
   on = on && !!w;
@@ -2505,6 +2531,8 @@ function scores(on) {
   const rows = net ? net.score : w.champs.filter(c => c === me || !c.dummy).map(c => ({ id: c.id, name: c.name, key: c.key, team: c.team, level: c.level, ...c.score }));
   const ults = net ? net.ults : w.ults(me.team); // only when somebody on your team is Tarot
   s.classList.toggle('ults', !!ults);
+  const loud = net && room ? rows.filter(q => q.pid && q.pid !== room.you && q.team === me.team) : []; // teammates who can ping: no bots
+  s.classList.toggle('mutes', !!loud.length);
   const mine = net && room ? room.all.find(p => p.id === room.you) : null;
 
   const out = [];
@@ -2515,6 +2543,7 @@ function scores(on) {
     for (const t of ['', team ? 'Red team' : 'Blue team', 'Level', 'Kills', 'Deaths', 'Assists', 'Minions', 'Caught', 'Ping']) {
       h.append(el('span', '', t));
     }
+    if (loud.length) h.append(el('span'));
     if (ults) h.children[1].after(el('span', 'ult', team === me.team ? '' : 'Ult'));
     out.push(h);
 
@@ -2533,6 +2562,14 @@ function scores(on) {
       for (const v of [p.assists, p.minions, `${p.caught} of ${p.caught + p.missed}`, p.ping != null ? p.ping + ' ms' : '']) {
         r.append(el('span', '', v));
       }
+      if (loud.includes(p)) {
+        const b = el('button', 'btn' + (muted.has(p.pid) ? ' on' : ''), muted.has(p.pid) ? 'Unmute pings' : 'Mute pings');
+        b.type = 'button';
+        b.dataset.mute = '';
+        b.pid = p.pid;
+        b.title = `${muted.has(p.pid) ? 'See and hear' : 'Do not see or hear'} pings from ${p.name}`;
+        r.append(b);
+      } else if (loud.length) r.append(el('span'));
       if (ults) r.children[1].after(ults[p.id] != null ? ultOf(p.key, ults[p.id]) : el('span', 'ult'));
       out.push(r);
     }
@@ -3105,7 +3142,7 @@ function skills() {
   /* what she is played with from the start: some abilities come in two kinds, like in Tips.get */
   const two = a => (c.kit[a + 'Kind'] || c.kit.vKind) === 2;
   const said = ((c.worn && c.worn[worn(o.champ)]) || {}).text || {};
-  const words = a => (two(a) && (said[a + '2'] || c[a + '2'])) || said[a] || c[a];
+  const words = a => (c.ways && !(c.kit[a + 'Kind'] || c.kit.vKind) && c.ways[a] && c.ways[a](c.kit).text) || (two(a) && (said[a + '2'] || c[a + '2'])) || said[a] || c[a];
   const waits = a => ((two(a) && c.cd2 && c.cd2[a]) || c.cd[a])[0];
   const h = el('h3');
   const say = el('p');
