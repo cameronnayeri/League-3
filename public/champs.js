@@ -151,8 +151,8 @@ add('smokey', (root.Jerry || require('./jerry.js')).kit({ name: 'Jerry', role: '
       if (f.k !== 'spill') return false; const m = Math.min(1, Math.max(0, d - o.r) / (d || 1)); return spill(f, f.x + (o.x - f.x) * m, f.y + (o.y - f.y) * m).lit >= 0; };
     /* one fire tick per half second on each enemy, however many burning spots they stand in */
     const scorch = (u, t, key) => { /* key: the damage in dmg, its first letter says which fire */ const m = u.scorch || (u.scorch = new Map()); if ((m.get(t) || 0) > w.t) return; m.set(t, w.t + .45); hurts(u, t, dm(u, key), key[0], { nocrit: 1 }); };
-    const light = (u, z) => { if (z.done) return; z.done = 1; const trail = z.k === 'slick', key = z.hurt || (trail ? 'e' : 'w'); show(u, trail ? 'spread' : 'ignite', { v: 'flare', x: z.x, y: z.y, r: trail ? z.r * .5 : z.r });
-      zone(u, 'flame', z.x, z.y, z.r, z.burns || (trail ? k(u).eFire : k(u).wFire), { half: trail ? 1 : 0 /* drawn without a ring */, every: .5, run: (f, all) => { for (const t of all()) scorch(u, t, key); } }); };
+    const light = (u, z) => { if (z.done) return; z.done = 1; const trail = z.k === 'slick', key = z.hurt || (trail ? 'e' : 'w'); show(u, trail ? (z.fx != null ? 'jerrycatch' /* the slide of his second kit, fx/jerry-e.js */ : 'spread') : 'ignite', { v: z.fx != null ? 'none' : 'flare', x: z.x, y: z.y, r: trail ? z.r * .5 : z.r });
+      zone(u, 'flame', z.x, z.y, z.r, z.burns || (trail ? k(u).eFire : k(u).wFire), { half: trail ? 1 : 0 /* drawn without a ring */, fx: z.fx, fy: z.fy /* where the slide of his second kit came from, for its drawing */, every: .5, run: (f, all) => { for (const t of all()) scorch(u, t, key); } }); };
     /* is anything burning here: fire on the ground, or a shot of his that is alight (lit: 1, size w) */
     const hot = (u, o) => w.zones.some(f => burning(f, o)) || w.shots.some(s => s.lit && s.by === u && !s.done && Math.hypot(s.x - o.x, s.y - o.y) < s.w + o.r);
     /* every oil looks for fire ten times a second, so it catches whenever fire touches it, before or after it was poured.

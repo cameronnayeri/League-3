@@ -378,6 +378,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const cityLook = () => Object.fromEntries(Object.keys(CL0).map(k => [k, F('city.' + k)]));
   let cityFx = 0;
   function zone(z, T, items) {
+    if (env.jerrySlide.draw(z)) return; // the trail of Jerry's slide looks the same in every style
     if (env.restyled('zone', z)) return;
     const left = z.d - z.t;
     if (z.k === 'toot') return whistle(z);
@@ -559,6 +560,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     }
   }
   function ground(z, col, T) {
+    if (env.jerrySlide.mine(z)) return true;
     if (env.restyled('ground', z)) return true;
     const left = z.d - z.t;
     const fade = clamp(left * 3, 0, 1);

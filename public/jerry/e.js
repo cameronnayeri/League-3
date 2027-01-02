@@ -17,9 +17,9 @@
       let far = march(u, a[0], a[1], K.eFar);
       while (far > 0 && w.inWall(x + a[0] * far, y + a[1] * far)) far = Math.max(0, far - 6); // march only knows squares of the map, this is the real line of the wall
       let next = 0; // how far along the next spot goes. Worked out from where he started, so they lie evenly however fast he slides
-      const drip = at => { if (!CL) oil.pour(u, 'slick', x + a[0] * at, y + a[1] * at, K.eSize, K.eFuse + 1 /* always long enough to light */, K.eDrag, { fuse: Math.max(.05, K.eFuse), hurt: 'e2', burns: K.eBurn }); };
+      const drip = at => { if (!CL) oil.pour(u, 'slick', x + a[0] * at, y + a[1] * at, K.eSize, K.eFuse + 1 /* always long enough to light */, K.eDrag, { fuse: Math.max(.05, K.eFuse), hurt: 'e2', burns: K.eBurn, fx: x - a[0] * 100, fy: y - a[1] * 100 /* only for the drawing: which way he slid */ }); };
       cd(u, 'e'); u.fx = a[0]; u.fy = a[1]; u.path = null;
-      move(u, 'dash', far / v + .03); show(u, 'pour', { v: 'none' }); drip(0); next = gap;
+      move(u, 'dash', far / v + .03); show(u, 'jerryslide', { v: 'none', x, y, r: far }); drip(0); next = gap;
       /* against a wall far is 0: he stays where he is and only pours */
       u.dash = { dx: a[0], dy: a[1], left: far, v, step() {
         const at = far - u.dash.left, end = u.dash.left <= .01;
