@@ -5,7 +5,7 @@ const mk = (gold = 1e5) => { const w = M.World(MAPS.arena); w.rules.firstWave = 
 
 /* the table */
 { const cost = { 1: 400, 2: 1200, 3: 3000 }, tiny = ([, i]) => !i.stack; ok('one price for a tier', all.filter(tiny).every(([, i]) => i.cost === cost[i.tier]));
-  ok('17 tier 1, 40 tier 2, 57 tier 3 and two potions', tier(1).filter(tiny).length === 17 && tier(2).length === 40 && tier(3).length === 57 && all.filter(([, i]) => i.stack).map(q => q[0]).join() === 'hppot,manapot');
+  ok('17 tier 1, 40 tier 2, 58 tier 3 and two potions', tier(1).filter(tiny).length === 17 && tier(2).length === 40 && tier(3).length === 58 && all.filter(([, i]) => i.stack).map(q => q[0]).join() === 'hppot,manapot');
   ok('tier 1 is built from nothing', tier(1).every(([, i]) => !i.from)); ok('tier 2 from tier 1, two parts but for two boots', tier(2).every(([k, i]) => I.partsOf(i).every(q => I.ITEMS[q].tier === 1) && I.partsOf(i).length === (['msmp', 'ms1'].includes(k) ? 1 : 2))); ok('tier 3 from two of tier 2', tier(3).every(([, i]) => I.partsOf(i).length === 2 && I.partsOf(i).every(q => I.ITEMS[q].tier === 2)));
   ok('every part is used, the three to start with are not', tier(1).filter(tiny).every(([k]) => I.above(I.ITEMS, k).length ? !['adhpls', 'aphpreg', 'hpreg'].includes(k) : ['adhpls', 'aphpreg', 'hpreg'].includes(k)) && tier(2).every(([k, i]) => i.boots || I.above(I.ITEMS, k).length));
   /* but for the pen on the way to Rend and Erode */

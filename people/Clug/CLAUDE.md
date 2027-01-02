@@ -15,7 +15,7 @@ Boulder, a new fighter (he was a mage). His kit is final (it was Boulder 2). His
 
 Also a new champion with tarot cards (people/Clug/designs/tarot.md), working name Tarot, key `tarot`. She can be played on this branch with all her abilities: rules and numbers in public/tarot.js, her cards in public/fx/tarot.js with Clug's own pictures (people/Clug/tarot/cards.js adds the border and the name). Her Q and R are new since 2026-12-28. Her passive is new since 2027-01-01. She only has an idle. Next: Clug tries the new Q and R and tunes the sliders, new art for four of the cards, later the rest of her moves from Mixamo, her real effects, sounds and a name. Raw pictures go in people/Clug/art/tarot/.
 
-The item shop is complete for a first try since 2027-01-02: 2 potions, 3 items to start with, 14 tier 1 parts, 34 tier 2 items and 6 boots, and 57 tier 3 items, all but the potions with stand in names (Tier 3 HP AR #1 and so on). 400, 1200 and 3000 gold. Bots do not buy any yet. Next: Clug plays with them and tunes the numbers, later real names and pictures.
+The item shop is complete for a first try since 2027-01-02: 2 potions, 3 items to start with, 14 tier 1 parts, 34 tier 2 items and 6 boots, and 58 tier 3 items, all but the potions with stand in names (Tier 3 HP AR #1 and so on). 400, 1200 and 3000 gold. Bots do not buy any yet. Next: Clug plays with them and tunes the numbers, later real names and pictures.
 
 ## Needs from others
 
@@ -25,6 +25,8 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2027-01-02: Insight (Tier 3 AP Mana #1 and AP Haste Mana #1) gives back 20% of max mana on a level up, a kill or an assist. It was 20% of missing mana and only on a level up
+- 2027-01-02: New item Tier 3 AD #1: 95 attack damage, built from two Tier 2 AD. Its passive Might makes all attack damage 10% higher, like Amplify does for ability power
 - 2027-01-02: Health and mana potions, 50 gold each: 140 health or 105 mana over 15 s, one of each kind at a time, used up when used. Up to 5 sit in one bag slot, and nothing else stacks. `stack: 5` on an item does it, `u.packs` has how many, `w.count(u, k)` says it. They also work in a fight in the testing arena
 - 2027-01-02: Items are built from parts now. Every tier 3 (3000) is built from two tier 2 items, every tier 2 (1200) from two tier 1 parts (400), boots from Boots and one part. `from: ['a', 'b']` in items.js. Parts somebody owns come off the price, also parts of parts, and the new item takes their slots. Parts can be bought more than once, everything else once. 48 new items, and all tier 3 items, boots and the mana and health regen starters have Clug's final stats. New passive on the armor boots: Padded, 5% less damage from basic attacks of anybody (`plain` on a hit of a minion, monster or tower). The shop shows one tier at a time, and at the bottom what an item is built from and goes into. A right click keeps an item there. Pictures of the parts come from people/Clug/icons/items.js. `test/build.js` checks it
 - 2027-01-02: Three items to start with, tier 1 for 400 gold with stats worth 600 and nothing else

@@ -16,7 +16,7 @@ const mk = (items = [], { key = 'clobber', foe = 'clobber', lv = 1 } = {}) => {
   return { w, u, a, e, run, put, hitBy, use };
 };
 { const all = Object.entries(I.ITEMS).filter(([, i]) => i.tier === 3);
-  ok('all 57 are for sale for 3000', all.length === 57 && all.every(([, i]) => i.cost === 3000));
+  ok('all 58 are for sale for 3000', all.length === 58 && all.every(([, i]) => i.cost === 3000));
   const off = all.filter(([, i]) => I.worthOf(i) < 3170 || I.worthOf(i) > 3510); ok('stats are worth 106 to 117% of the price', !off.length, off.map(([k, i]) => k + ' ' + I.worthOf(i)).join());
   ok('haste stops at 20 outside support and nothing gives too much of one stat', all.every(([, i]) => (i.haste || 0) <= (i.hsp ? 30 : 20) && (i.msp || 0) <= 8 && (i.fpen || 0) <= 20 && (i.fmpen || 0) <= 20 && (i.steal || 0) <= 20 && (i.mana || 0) <= 500 && (i.ten || 0) <= 30));
   ok('crit is always 25%', all.every(([, i]) => !i.crit || i.crit === 25)); ok('every one does something', all.every(([, i]) => I.extrasOf(i).length)); }

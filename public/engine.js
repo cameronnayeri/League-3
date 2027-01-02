@@ -1287,6 +1287,7 @@ function World(mapSettings, opt = {}) {
       (c.ad + c.adG * L + s('ad') + (u.buffs.baron ? 40 : 0)) * (1 + (rules.dragonPow / 100) * tm.dragons)
     );
     if (u.eff.hone) u.ad = Math.round(u.ad + (Math.max(0, u.ad - c.ad - c.adG * L) * u.eff.hone.up) / 100);
+    if (u.eff.might) u.ad = Math.round(u.ad * (1 + u.eff.might.up / 100)); // all of it, after Hone
     u.ap = Math.round((c.ap + s('ap') + (u.buffs.baron ? 40 : 0)) * (1 + (rules.dragonPow / 100) * tm.dragons));
     if (u.eff.amplify) u.ap = Math.round(u.ap * (1 + u.eff.amplify.up / 100));
     /* bonus armor and magic resist: what comes from items, more of it at full stacks of Harden */
@@ -1410,7 +1411,7 @@ function World(mapSettings, opt = {}) {
       u.level++;
       if (!u.def.bare) u.pts++;
       refresh(u);
-      if (u.eff.insight && !u.dead) u.mana += ((u.manaMax - u.mana) * u.eff.insight.by) / 100;
+      if (!u.dead) insight(u);
       emit('level', { u });
     }
   }
@@ -1875,6 +1876,10 @@ function World(mapSettings, opt = {}) {
     if (E.sprint) show(E.sprint, u.zips && u.zips.some(q => q.id === 'sprint'));
     for (const k of ['chase', 'glide']) if (E[k]) show(E[k], u.buffs[k] > 0);
   }
+  /* Insight: mana back for a level, a kill or an assist */
+  function insight(u) {
+    if (u.eff.insight) u.mana = Math.min(u.manaMax, u.mana + (u.manaMax * u.eff.insight.by) / 100);
+  }
   /* somebody with items dealt damage, also when shields took all of it. raw: before armor, with the crit */
   function dealt(u, t, raw, o) {
     const E = u.eff;
@@ -2275,6 +2280,7 @@ function World(mapSettings, opt = {}) {
         if (q.debt) q.debt.half = true;
         if (q.eff.vanish) q.hidT = q.eff.vanish.dur;
         if (q.eff.siege) q.siege = 1;
+        insight(q);
       }
       t.hurtBy = null;
       if (killer) {
