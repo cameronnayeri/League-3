@@ -1366,7 +1366,6 @@ function World(mapSettings, opt = {}) {
         1 +
         (u.buffs.rush ? RUSH.up : 0) +
         (u.buffs.zip ? (u.zipBy || 0) / 100 : 0);
-      if (u.home) v *= 1.4;
       if (hook(u).speed) v = hook(u).speed(u, v);
     }
     v *= 1 - drag(u);

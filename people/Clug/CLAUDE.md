@@ -25,6 +25,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2027-01-02: The fountain no longer makes anybody faster (it was 40%). In the testing arena that was always on, because the whole arena counts as home, so the stats said 464 and 453. Now it is 340 for melee and 330 for ranged champions everywhere. `test/movespeed.js` checks it
 - 2027-01-02: Bots buy items. Every champion has a `plan` of six in their block: boots and five tier 3 items that fit what they scale with. `['msar', 'msmrten']` in it means the first against a team with mostly physical damage, the second against mostly magic. They begin with a tier 1 item and potions, buy the biggest part they can pay for, go home when they have enough for a good one, and sell the first item when the bag is full. They also drink potions and use their actives: `PRESS` in engine.js says when, so a new active in a plan needs a line there. `test/botshop.js` checks it
 - 2027-01-02: The shared CLAUDE.md is up to date about items, parts and potions, for the pull request into main
 - 2027-01-02: main is in this branch up to pull request 36 (Cameron's splash arts and menu portraits for Servo, Boulder and Tarot), without conflicts
