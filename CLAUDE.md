@@ -51,6 +51,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 | `public/holds.js`, `/hold` | Where guns and items sit in hands, and the page to place them |
 | `public/hpbars.js` | The four looks of the health bars, each with a line for mana. Picked in Settings |
 | `public/chromas.js` | Rook's choice of weapon and coat. No colors on `main` |
+| `public/shop.js`, `public/keys.js`, `public/pings.js`, `public/recap.js` | The shop window, the keys players can change, pings, and the recap after a match |
 | `public/target.js` | The target frame: a left click on anybody shows their health, stats, items, buffs and debuffs |
 | `public/mapgen.js`, `public/maps.js` | The map generator, terrain edits, drawn maps, and the maps: `train`, the one new rooms start on, `city`, `lane`, one straight lane, and `arena`, the testing room |
 | `public/editor.html`, `public/maker.html` | The map editor (`/editor`): draw a map with curves, shapes and brushes. The older map maker is at `/maker` |
@@ -315,6 +316,19 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - **Minions and towers** pick targets like in League. The rules are written above `spawnWave()` in `engine.js`.
 - **Train map:** a base wall with a gate only your own team walks through (`gate` shapes), two nexus towers, baron in the top pit and the dragon in the middle.
 - **Health bars** have four looks: Framed, Slash, Cutout and Plain. A new look is one block in `LOOKS`.
+- The details are in `people/Cameron/CLAUDE.md`.
+
+## New from Cameron, January 2, second round
+
+- **Shop:** the window is `public/shop.js` now. Recommended comes from `plan`, a click picks an item, a right click or double click buys it. Every item has a `name`, League's own where it does much the same. These are placeholders, the keys and numbers are Clug's as before.
+- **Keys:** players can change every key under Controls. `public/keys.js` has the list. In `game.js` `k` is the start key of a job, whatever key it is on. Never write a key in a text by hand: `Keys.name('p')` in a sentence, `<kbd data-k="p">` on a button. A new key needs a row in `LIST`, or `npm test keys` fails.
+- **Coins in a shared lane:** with a living teammate near, the coin of a minion nobody last hits goes only to whoever aimed a basic attack at it last, in full (`shareOut()` in `engine.js`, `test/coins.js`). Alone in a lane nothing changed. Gold catch under Numbers (`rules.gold.claim`) at 0 brings back a coin for each.
+- **Pings:** `public/pings.js`, rules in `ping()` in `engine.js`, only your own team is told.
+- **Recap after a match:** `public/recap.js`, counted in `u.score`. In a kit a heal has to name who gave it, or it does not count. Assists are on the scoreboard too.
+- **Which ability to level next:** `LEARN` at the end of `champs.js`. A new champion needs a line there, or `npm test advise` fails.
+- **First minions** come after 20 s (`rules.firstWave`), camps and gold over time start later too. Tests that need minions early set it.
+- **Bot champions** can be picked in the lobby (`picks` in `server.js`).
+- **Hidden while hitting:** a basic attack on a monster no longer shows you to the other team (`shows()` in `engine.js`).
 - The details are in `people/Cameron/CLAUDE.md`.
 
 ## Decided so far

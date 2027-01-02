@@ -232,3 +232,45 @@ for (const type of ['wolf', 'dragon']) {
     got.map(v => v.toFixed(1)).join(' ')
   );
 }
+
+/* a shared lane: a minion pays one of the two. Real basic attacks, then a hit by nobody's champion finishes it */
+{
+  const play = (hits, { key = 'eon', killer = null, alone = 0, claim = 1 } = {}) => {
+    const w = M.World(MAPS.city), a = w.join('a', 0, key), b = w.join('b', 0, key);
+    w.nextWave = 1e9;
+    w.set('rules.trickle', 0);
+    w.set('rules.gold.claim', claim);
+    for (const c of w.camps) c.next = 1e9;
+    const put = (u, x, y) => Object.assign(u, { x, px: x, y, py: y, order: null, path: null });
+    put(a, -500, Y - 30);
+    put(b, alone ? -6000 : -500, Y + 30);
+    w.tick();
+    const m = w.unit({ kind: 'minion', type: 'melee', k: M.MINION.melee, team: 1, x: -380, y: Y, r: 40, max: 9999, ad: 0, range: 60, as: 1, ms: 0, lane: 0, pts: [{ x: 0, y: Y }, { x: 1, y: Y }], i: 1, side: 0, think: 9e9, aggro: 0, skip: 0, miss: 0 });
+    w.tick();
+    const us = { a, b }, g = [a.gold, b.gold], got = { a: 0, b: 0 };
+    for (const who of hits) {
+      const u = us[who], was = m.hp;
+      u.atk = 0;
+      w.send(who, { k: 'attack', id: m.id });
+      for (let i = 0; i < 90 && m.hp === was; i++) w.tick();
+      w.send(who, { k: 'stop' });
+      ok(`${key} ${who} hits it`, m.hp < was);
+    }
+    m.hp = 1;
+    w.shots.push({ k: 't', by: us[killer] || null, team: 0, x: m.x, y: m.y, f: m, v: 9999, n: 999, pure: true });
+    for (let i = 0; i < 90; i++) {
+      w.tick();
+      for (const e of w.events) if (e.k === 'toss') got[e.c.own === a ? 'a' : 'b']++;
+      for (const c of w.coins) if (!c.ride) put(c.own, c.x, c.y); // both would catch whatever is theirs
+    }
+    return { gold: [a.gold - g[0], b.gold - g[1]].map(v => Math.round(v * 10) / 10).join(' '), coins: got.a + ' ' + got.b };
+  };
+  const say = (name, r, gold, coins) => ok(name, r.gold === gold && r.coins === coins, r.gold, '|', r.coins);
+  say('shared lane: only the one who attacked it gets the coin, all of it', play('a'), '21 0', '1 0');
+  say('both attacked: the last one to attack', play('ab'), '0 21', '0 1');
+  say('nobody attacked: nobody gets it', play(''), '0 0', '0 0');
+  say('a last hit is all there is, the other one gets no coin for having attacked', play('a', { killer: 'b' }), '0 21', '0 0');
+  say('alone in a lane nothing changed: a coin without an attack', play('', { alone: 1 }), '21 0', '1 0');
+  say('switched off: a coin each, as before', play('', { claim: 0 }), '14.7 14.7', '1 1');
+  for (const key of ['servo', 'snorkel', 'clobber', 'nue', 'crow']) say(key + ' claims with a basic attack', play('a', { key }), '21 0', '1 0');
+}
