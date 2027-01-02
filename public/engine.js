@@ -1819,7 +1819,7 @@ function World(mapSettings, opt = {}) {
     if (CL || u.dead || !(v > 0) || !(s > 0)) return;
     if (u.eff && u.eff.lush) v *= 1 + u.eff.lush.up / 100;
     if (u.poison) v *= 1 - u.poison.by;
-    u.shields.push({ n: v, left: s, own, magic, by });
+    u.shields.push({ n: v, left: s, own, magic, ...(by !== u ? { by } : {}) });
     if (by !== u) (u.helpedBy = u.helpedBy || new Map()).set(by, w.t);
     sumShield(u);
   };
