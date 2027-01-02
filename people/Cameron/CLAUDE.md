@@ -100,6 +100,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 
 - `public/bots.js` is how champion bots think, for the server only. They press keys through `obey` like a player and only know what their team sees. Its top says what comes from League's bots. `think()` is the list from most to least important, `SKILL` the three difficulties (easy, medium, hard, shown as Beginner, Intermediate, Advanced). A difficulty never changes a number of the champion.
 - `PLAY` has one block for each champion: `fight`, `poke`, `flee`, `farm`, `finish` (a last hit with an ability). Clobber, Snorkel, Goro, Servo, Ike, Drunk and Crow have one. Everybody else uses the `ai` line in `champs.js`. After changing a kit, look at its block.
+- Which champion a bot plays: `picks` of a room in `server.js`, a list of three seats for each side, '' is random. The host sets one with `{ k: 'room', pick: { t, i, v } }`, the rows are `botSeat()` in `game.js`. `npm test lane` checks it.
 - Picked in the lobby (`skill` of a room in `server.js`, medium to start) and under Dummies and bots in the testing tools, where it also changes the bots who are there already.
 - Lanes: two at the top, one at the bottom (`team()`). A person counts where they play, once they have been there for 6 seconds, and the bots fill up the rest. Until the first tower falls, after that they group and defend as they see fit. Whoever is good alone goes to the bottom, a supporter never does if somebody else can.
 - Jungle camps: the rule is `CAMPS` at the top of `bots.js`, `on: 0` switches them off. Kept small on purpose, because the camps may change. Dragon and baron are separate.
@@ -123,6 +124,8 @@ Cameron wants to see above the map what the last push changed, and the one befor
 - Steps: push `Cameron`, bring in `origin/main`, run `npm test`, open the pull request with `gh api repos/cameronnayeri/League-3/pulls`, merge it with a merge commit, then give him the link.
 
 ## Now
+
+Bot champions: Cameron tries picking them in the lobby.
 
 Trinket: Cameron tries it (key 4) and says if the circle, its size, reach and cooldown are right. Its sound is a stand in.
 
@@ -422,6 +425,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-02: The first minions come after 20 s instead of 5, with a count under the clock. Camps and gold over time start 15 s later too, and bots wait a few seconds in the fountain before they walk out
+- 2027-01-02: Pick which champion each bot plays: every bot has its own list on its row in the lobby, for both teams. Random to start, and random bots never double. The bot arena has its opponent there too
 - 2027-01-02: The white view box on the small map is a plain rectangle, as in League. Top and bottom are what the screen really shows, the width is the one at the middle of the screen
 - 2027-01-02: Jerry's E has its real look: torn sheets of oil when he pushes off, a wake that is highest at the back, a trail of torn oil, fire that runs along it as a wedge and burns dragged out flat, then low grey smoke with a few sparks. Drawn by `drawn/jerrye.js` after the clips Cameron picked, played by `fx/jerry-e.js`
 - 2027-01-02: Jerry loads about 400 MB less: the drawings of his old kit wait until somebody has it. His new abilities are in the effects library, also all four in one go
