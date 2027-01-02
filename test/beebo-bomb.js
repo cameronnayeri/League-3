@@ -2,7 +2,7 @@
 const { M, MAPS, ok } = require('./lib.js');
 const Y = 2130, X = -500, HP = 90000;
 /* these are the rules of the real ball, which is one switch away now (wLine 0). The kit he starts with is checked in beebo-kit.js */
-const REAL = { wLine: 0, qShort: 0, eWay: 0, kEnd: 0, pOn: 0, hKeep: 3, sHigh: 270, rCreep: 0, cBack: 100, kNear: 1000, kFar: 1900 };
+const REAL = { rMove: 0, wCharge: .6, qSize: 24, wLine: 0, qShort: 0, eWay: 0, kEnd: 0, pOn: 0, hKeep: 3, sHigh: 270, rCreep: 0, cBack: 100, kNear: 1000, kFar: 1900 };
 const mk = (set0 = {}) => { const set = { ...REAL, ...set0 };
   const w = M.World(MAPS.city), u = w.join('me', 0, 'beebo');
   w.rules.firstWave = w.nextWave = 1e9; for (const c of w.camps) c.next = 1e9; for (const b of w.units) if (b.kind === 'building') b.range = 0;

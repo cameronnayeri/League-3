@@ -121,7 +121,7 @@
   function beeboBomb(z, items) {
     if (z.h == null) return;
     if (z.far) { const K = Moba.CHAMPS.beebo.kit; if (z.farT != null) window.Beebo.drift(z, K, env.NOW - z.farT); z.farT = env.NOW; } // somebody else's: carried on from what the server said last
-    const m = ball(), s = z.s || 24, r = s * BM.size, T = env.NOW, lit = window.Beebo.isHot(z) || z.home || z.how === 'rocket' || z.how === 'slam' || z.how === 'pull', hot = lit ? 'Hot' : '', fly = z.how !== 'rest', beat = 1 + .06 * Math.sin(T * 5), fast = BM.turn * (fly ? 2.2 : 1);
+    const m = ball(), s = z.s || 24, r = s * BM.size, T = env.NOW, lit = window.Beebo.isHot(z) || z.home || z.how === 'rocket' || z.how === 'slam' || z.how === 'pull' || z.ult > 0, hot = lit ? 'Hot' : '', fly = z.how !== 'rest', beat = 1 + .06 * Math.sin(T * 5), fast = BM.turn * (fly ? 2.2 : 1);
     items.push({ model: m['halo' + hot], x: z.x, y: z.y, z: z.h + r * .35, scale: Math.min(r * 2.1 * beat, (z.h + r * .35) / .64) }); // never so big that the street cuts it off
     items.push({ model: m.body, x: z.x, y: z.y, z: z.h, face: 0, scale: r }); // no ink line: that is only for characters, and it would draw the rings in black where they cross the orb
     items.push({ model: m['core' + hot], x: z.x, y: z.y, z: z.h, scale: r * .62 * (2 - beat) });
@@ -159,21 +159,21 @@
       const tail = (w, l) => pen.poly([[z.x - ay * w, z.y + ax * w], [z.x - ax * l, z.y - ay * l], [z.x + ay * w, z.y - ax * w]]); tail(W * 2, L * 1.5); pen.fill(z.home ? BM.cHot : BM.cRune, .35); tail(W, L); pen.fill(z.home ? '#ffd35a' : '#ffffff', .9);
     } else shotFrom.delete(z);
     if (z.how === 'rest') { pen.circ(z.x, z.y, size * 1.7, 36); pen.st(BM.cGlow, 3); }
-    if (z.how === 'slam' || z.how === 'pull') {
+    if (z.how === 'slam' || z.how === 'pull' || z.ult > 0) {
       /* the ult holds its breath: the ring is there at once, whole, and only gets denser. Nothing closes in before the snap */
-      const p = z.how === 'slam' ? 0 : 1 - Math.max(0, z.pt) / Math.max(.01, K.rWait); pen.circ(z.x, z.y, K.rRing, 72); pen.fill('#6a4fd6', .1 + .2 * p * p); pen.circ(z.x, z.y, K.rRing, 72); pen.st(col, 5 + 3 * p);
+      const p = z.ult > 0 ? 1 - z.ult / Math.max(.01, K.rDrop + K.rWait) : z.how === 'slam' ? 0 : 1 - Math.max(0, z.pt) / Math.max(.01, K.rWait); pen.circ(z.x, z.y, K.rRing, 72); pen.fill('#6a4fd6', .1 + .2 * p * p); pen.circ(z.x, z.y, K.rRing, 72); pen.st(col, 5 + 3 * p);
     }
     return true;
   }
   /* while he winds up: what the bat would do with the ball if he let go right now, as it really will fly (Beebo.guess): the line changes while the ball falls, that is how the timing is learned.
      Orange the rocket, with the ring it blows up in. Gold a home run, violet a line drive, white straight up, grey a grounder. */
-  const WAY = { rocket: '#ff9a2e', homer: '#ffd35a', line: '#cdbcff', pop: '#ffffff', ground: '#b9b4a6' };
+  const WAY = { rocket: '#ff9a2e', homer: '#ffd35a', arc: '#cdbcff', line: '#cdbcff', pop: '#ffffff', ground: '#b9b4a6' };
   function beeboAim(u, x, y, c, zones, pen) {
     const B = window.Beebo, C = u.bbC; if (!B || !BB.aim) return;
-    const K = u.def.kit, d = Math.hypot(c.x - x, c.y - y) || 1, a = [(c.x - x) / d, (c.y - y) / d], out = B.out && B.out(u);
+    const K = u.def.kit, d = Math.hypot(c.x - x, c.y - y) || 1, a = [(c.x - x) / d, (c.y - y) / d, d], out = B.out && B.out(u);
     if (C) {
       /* no ball out yet, and the cursor aims: the line a toss would get right now, thinner, so he can line it up before he throws */
-      if (!out && K.wLine) { const f = Math.min(.999, C.t / K.wCharge), L = B.guess({ x: x + a[0] * 60, y: y + a[1] * 60, h: 90, s: K.qSize, vx: 0, vy: 0, vz: 0, how: 'rest', hold: 0, hot: 0 }, K, a, f, { x, y, v: u.bbV }, B.wall), w = 1.5 + 2 * f, ax = a[0] * w, ay = a[1] * w; pen.alpha = .55; pen.poly([[L.x0 - ay, L.y0 + ax], [L.x - ay, L.y + ax], [L.x + ay, L.y - ax], [L.x0 + ay, L.y0 - ax]]); pen.fill(WAY.line, .8); pen.circ(L.x, L.y, 11, 16); pen.fill(WAY.line, .85); pen.alpha = 1; return; }
+      if (!out && K.wLine) { const f = Math.min(.999, C.t / K.wCharge), L = B.guess({ x: x + a[0] * 60, y: y + a[1] * 60, h: 90, s: K.qSize, vx: 0, vy: 0, vz: 0, how: 'rest', hold: 0, hot: 0 }, K, a, f, { x, y, v: u.bbV }, B.wall), w = 1.5 + 2 * f, ax = a[0] * w, ay = a[1] * w; pen.alpha = .55; pen.poly([[L.x0 - ay, L.y0 + ax], [L.x - ay, L.y + ax], [L.x + ay, L.y - ax], [L.x0 + ay, L.y0 - ax]]); pen.fill(WAY.line, .8); pen.circ(L.x, L.y, 11, 16); pen.fill(WAY.line, .85); if (L.br) { pen.circ(L.x, L.y, L.br, 48); pen.st(WAY.line, 2.5); } pen.alpha = 1; return; }
       const near = out && B.inReach({ x, y }, [out], K); if (!near) return;
       const f = Math.min(.999, C.t / K.wCharge), L = B.guess(near, K, a, f, { x, y, v: u.bbV }, B.wall), col = WAY[L.how], w = 2.5 + 3 * f, P = L.path, rocket = L.how === 'rocket', high = L.up >= 20 || rocket;
       pen.alpha = .9;

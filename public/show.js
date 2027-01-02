@@ -2415,9 +2415,9 @@ window.Show = c => {
     const box = el('div', 'layers');
     const way = () => Math.round(num('kit.eWay'));
     box.append(
-      el('p', 'mut', 'Hold W, press Q to toss the ball up, let go of W: the crack, a line to the cursor, further the longer he wound up. The ball lies where it stops. Q again brings it back through everybody: hold W and let go as it comes in for the home run. That ends the round, and a new ball takes a few seconds. E is a free slide, R throws everybody around the ball over it. Ball and bat on the same champion: Two hits.'),
+      el('p', 'mut', 'Hold W, press Q to toss the ball up, let go of W: the crack. A ball in the air flies in an arc and comes down at the cursor, a ball on the street is a flat line through everybody. The longer he wound up, the further, harder and wider. The ball lies where it stops. Q again brings it back through everybody: hold W and let go as it comes in for the home run. That ends the round, and a new ball takes a few seconds. E is a free slide, R throws everybody around the ball over it. Ball and bat on the same champion: Two hits.'),
       el('h3', '', 'The ball off the bat'),
-      pickFrom([[1, 'A line to the cursor'], [0, 'Real ball: by where and how high it is']], () => num('kit.wLine'), v => { tuneMe('kit.wLine', v); tuneMe('kit.qShort', v); tuneMe('kit.kEnd', v); }),
+      pickFrom([[1, 'The cursor aims'], [0, 'Real ball: by where and how high it is']], () => num('kit.wLine'), v => { tuneMe('kit.wLine', v); tuneMe('kit.qShort', v); tuneMe('kit.kEnd', v); }),
       el('h3', '', 'E, what it does'),
       pickFrom(EWAYS.map((q, i) => [i, q[0]]), way, v => { tuneMe('kit.eWay', v); setTimeout(drawNew, 60); }),
       el('p', 'mut', EWAYS[way()][1]),
