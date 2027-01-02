@@ -283,6 +283,7 @@ put('boulder', {
   cost: { q: [40, 3], w: [50, 3], e: [45, 3], r: [80, 0] }, cd: { q: [9, 8.5, 8, 7.5, 7], w: [14, 13, 12, 11, 10], e: [11, 10.5, 10, 9.5, 9], r: [100, 85, 70] },
   dmg, quiet: inRows(dmg), make: rules,
   snd: { wind: 'batk', swing: 'bhit' },
+  plan: ['hpap1', ['msar', 'msmrten'], 'hpaphaste1', 'hpap2', ['apar1', 'apmrten1'], 'hpaphastems1'],
   ai: { q: ['lead', 1200, 700, .3, .8], w: ['at', 600, 0, 0, .5], e: ['at', 520, 0, 0, .5], r: ['at', 900, 0, 0, .6] },
   tuneCd: true, look: { shape: 'dummy', glide: { clip: 'run', t: .4 } },
   kit: {

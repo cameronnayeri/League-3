@@ -91,5 +91,20 @@ const line = async hello => {
   a.send({ k: 'room', bots: 1e9 });
   await until(() => a.last('lobby').bots === 3);
   ok('never more bots than seats', a.last('lobby').bots === 3);
+
+  /* the host picks champions for bots, the others are random and nobody doubles by chance */
+  for (const m of [{ t: 1, i: 0, v: 'gimbal' }, { t: 1, i: 2, v: 'crow' }, { t: 0, i: 2, v: 'nue' }]) a.send({ k: 'room', pick: m });
+  for (const m of [{ t: 2, i: 0, v: 'gimbal' }, { t: 0, i: 7, v: 'gimbal' }, { t: 1, i: 1, v: 'beebo' }, 5]) a.send({ k: 'room', pick: m });
+  c.send({ k: 'room', pick: { t: 1, i: 0, v: 'ike' } });
+  await wait(300);
+  a.send({ k: 'start' });
+  await until(() => a.last('lobby').on);
+  await until(() => a.score().length === 6, 3000);
+  const bots = a.score().map(q => q[1]).filter(n => /^Bot /.test(n));
+  const people = a.last('lobby').all;
+  const want = [[1, 0, 'Bot Gimbal'], [1, 2, 'Bot Rook'], [0, 2, 'Bot Goro']].filter(([t, i]) => i >= people.filter(p => p.team === t).length);
+  ok('bots play what the host picked', want.length && want.every(q => bots.includes(q[2])), bots.join());
+  ok('bad picks and picks of a guest do nothing', JSON.stringify(a.last('lobby').picks) === '[["","","nue"],["gimbal","","crow"]]', JSON.stringify(a.last('lobby').picks));
+  ok('random bots never double', new Set(bots).size === bots.length, bots.join());
   process.exit();
 })();

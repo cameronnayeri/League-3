@@ -404,17 +404,17 @@ for (const second of [0, 1]) {
   t.w.champs = t.w.champs.filter(q => q !== t.d);
   t.u.max = t.u.hp = 9e5;
   t.u.x = t.u.px = 0;
-  const b = t.w.addBot(1, 'roamer', { mode: 'fight', level: 18, x: 330, y: Y });
+  const b = t.w.addBot(1, 'roamer', { mode: 'fight', skill: 'hard', level: 18, x: 330, y: Y });
   const pal = t.w.addBot(1, 'ike', { mode: 'still', level: 18, x: 900, y: Y });
   b.max = b.hp = 9e5;
   pal.max = 9e5;
   const all = ['roamcats', 'roamquake', 'roamchain', 'roamlamp'];
-  t.go(150, () => { pal.hp = pal.max * .3; return all.every(t.n); });
+  t.go(150, () => { pal.hp = pal.max * .3; if (gap(b, t.u) > 900) { b.x = b.px = 330; b.y = b.py = Y; } /* with a hurt friend it likes to keep away, which is not what this is about */ return all.every(t.n); });
   ok('a bot uses Q, W, R, and E for a hurt friend', all.every(t.n), all.map(s => s + ' ' + t.n(s)).join(', '));
 }
 {
   const t = mk(300);
-  const b = t.w.addBot(1, 'roamer', { mode: 'fight', level: 18, x: -100, y: Y });
+  const b = t.w.addBot(1, 'roamer', { mode: 'fight', skill: 'hard', level: 18, x: -100, y: Y });
   t.u.max = t.u.hp = b.max = b.hp = 9e5;
   t.go(20);
   ok('and never without a friend who needs it', !t.n('roamlamp') && t.n('roamquake') > 0, t.n('roamlamp'));

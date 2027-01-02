@@ -7,6 +7,7 @@ const { srv, player, server, started } = online();
   await until(() => A.code);
   const B = player('Bob', 'ike', A.code);
   await until(() => A.lobby && A.lobby.all.length > 1);
+  A.L.send({ k: 'map', key: 'city' }); // these spots are open there
   A.L.send({ k: 'start' });
   await started(A, B);
   /* everything about coins that reaches each player */

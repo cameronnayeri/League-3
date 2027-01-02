@@ -1,0 +1,104 @@
+<!-- The held items tool (Jan 1 2027): put guns, swords and anything else in a champion's hands. The code is in hold-page.js, the numbers go into holds.js, held.js applies them here and in a match -->
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Held items - League 3</title>
+<link rel="icon" href="/favicon.png" sizes="48x48" type="image/png"><link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml">
+<link rel="stylesheet" href="ui.css">
+<style>
+body{background:var(--soft)}[hidden]{display:none!important}
+#hd{display:grid;grid-template-columns:232px minmax(0,1fr) 300px;grid-template-rows:48px minmax(0,1fr) auto;height:100%}
+#hd-head{grid-column:1/-1;display:flex;align-items:center;gap:4px;padding:0 8px;background:var(--bg);border-bottom:4px solid var(--tool);white-space:nowrap;overflow:hidden}
+#hd-head h1{font-size:18px;font-weight:800;margin:0 8px}#hd-head .btn{flex:none}#covers{margin:0 8px 0 auto;font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis}#hd-say:not(:empty)+#covers{display:none}a.btn{line-height:32px}#hd-say{margin:0 8px 0 auto;font-weight:700;overflow:hidden;text-overflow:ellipsis}
+.hd-side{grid-row:2/4;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;background:var(--bg)}
+#hd-left{grid-column:1;border-right:1px solid var(--line)}#hd-right{grid-column:3;border-left:1px solid var(--line)}
+.hd-bar{display:flex;align-items:center;height:28px;padding:0 10px;background:var(--tool);color:#fff;font-size:14px;font-weight:800}.hd-bar span{margin-left:auto;font-weight:600;opacity:.85;font-size:12px}
+.hd-sec{display:grid;gap:6px;padding:8px 10px 12px}.hd-sec p{font-size:13px;line-height:17px;color:var(--mut)}
+#hd .faces{grid-template-columns:repeat(3,1fr)}#hd .faces .on{background:var(--ink);color:#fff}#hd .faces .face{width:44px;height:44px;display:grid;place-items:center;font-weight:800;color:var(--ink)}
+.hd-it{display:flex;gap:2px}.hd-it>button:first-child{flex:1;min-height:32px;padding:0 10px;background:var(--soft);font-weight:600}.hd-it>button:first-child:hover{background:var(--key)}.hd-it.on>button:first-child{background:var(--ink);color:#fff}
+.hd-it .eye{width:58px;background:var(--key);text-align:center;font-size:12px;font-weight:600}.hd-it .eye:hover{background:#cbd1d7}
+.hd-btns{display:flex;flex-wrap:wrap;gap:2px}.hd-btns .btn{flex:1 1 auto;height:28px;padding:0 8px;font-size:13px}.btn.on,.btn.on:hover{background:var(--ink);color:#fff}
+.hd-n{display:grid;grid-template-columns:58px repeat(3,1fr);gap:4px;align-items:center;font-size:13px;font-weight:600}.hd-n input{width:100%;height:28px;padding:0 4px 0 6px;border-left:4px solid var(--a)!important}
+.hd-r{display:grid;grid-template-columns:78px minmax(0,1fr) 46px;gap:8px;align-items:center;font-size:13px;min-height:24px}.hd-r output{text-align:right}
+#hd-stage{grid-column:2;grid-row:2;position:relative;overflow:hidden;background:#aeb9c4}#hd-cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+#hd-stage.pick #hd-cv{cursor:crosshair}
+#hd-views{position:absolute;left:8px;top:8px;display:flex;flex-wrap:wrap;gap:2px}#hd-views .btn{height:28px;padding:0 9px;font-size:13px}
+#hd-note{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);padding:6px 10px;background:var(--ink);color:#fff;font-weight:600}#hd-note:empty{display:none}
+#hd-foot{grid-column:2;grid-row:3;background:var(--bg);border-top:1px solid var(--line);padding:8px 10px;display:grid;gap:6px}
+#hd-moves{display:flex;flex-wrap:wrap;gap:2px}#hd-moves button{height:26px;padding:0 9px;background:var(--key);font-size:13px;font-weight:600}#hd-moves button:hover{background:#cbd1d7}#hd-moves .on,#hd-moves .on:hover{background:var(--ink);color:#fff}#hd-moves .own::after{content:"";display:inline-block;width:7px;height:7px;margin-left:6px;background:var(--gold)}
+#hd-time{display:grid;grid-template-columns:72px minmax(0,1fr) 76px 168px;gap:8px;align-items:center}#hd-time .btn{height:28px}#hd-time output{text-align:right;font-size:13px}
+#hd-keys{display:grid;grid-template-columns:auto 1fr;gap:3px 10px;font-size:13px}#hd-keys dt{font-weight:700}#hd-keys dd{color:var(--mut)}
+#hd-right details,#hd-left details{border-top:1px solid var(--line)}summary{display:flex;align-items:center;height:34px;padding:0 10px;font-weight:700;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}summary:hover{background:var(--soft)}summary::before{content:"+";width:16px;font-weight:800}[open]>summary::before{content:"-"}summary span{margin-left:auto;font-weight:600;font-size:12px;color:var(--mut)}
+.hd-top{padding-top:0}#who{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:2px}#who button{min-height:44px;padding:4px;background:var(--key);font-weight:700;text-align:center;line-height:17px}#who button:hover{background:#cbd1d7}#who .on,#who .on:hover{background:var(--ink);color:#fff}
+.hd-sec #todo{font-size:15px;line-height:20px;color:var(--ink);min-height:60px}#ready{display:grid;grid-template-columns:repeat(3,1fr);gap:2px}#ready button{height:36px;background:var(--key);font-weight:600;text-align:center}#ready button:hover{background:#cbd1d7}#ready .on,#ready .on:hover{background:var(--ink);color:#fff}
+#next{height:36px!important;font-size:14px!important}
+#hd-tags button{position:absolute;left:0;top:0;height:24px;padding:0 8px;background:var(--ink);color:#fff;font-size:13px;font-weight:700;white-space:nowrap}#hd-tags button:hover{background:var(--tool)}
+#finger button{padding:0 2px;font-size:12px}#knuckle button{font-size:13px}.seg button:disabled{opacity:.4}
+#hd-text{height:150px;font-size:12px}
+</style></head><body>
+<div id="hd">
+  <header id="hd-head">
+    <a class="btn" href="/">Back to the game</a><h1>Held items</h1>
+    <button class="btn" id="undo" title="Ctrl Z">Undo</button><button class="btn" id="redo" title="Ctrl Shift Z">Redo</button>
+    <button class="btn" id="before" title="Hold it down to see how it was (B)">Hold to see before</button>
+    <span id="hd-say" role="status"></span><span id="covers"></span>
+    <button class="btn go" id="copy">Copy for Claude</button>
+  </header>
+  <aside id="hd-left" class="hd-side">
+    <div class="hd-bar">Champion</div><div class="hd-sec"><div class="faces" id="champs"></div><div class="hd-btns"><button class="btn" id="open-body">Open a character</button><button class="btn" id="open-moves">Add moves</button></div><p id="mine-note" hidden></p></div>
+    <div class="hd-bar">In their hands</div><div class="hd-sec"><div id="items" style="display:grid;gap:2px"></div><div class="hd-btns"><button class="btn" id="open-item">Add an item</button></div><p>Files: .glb or .fbx. You can also drop them on the page.</p></div>
+    <details><summary>Keys</summary><div class="hd-sec"><dl id="hd-keys"><dt>W E R</dt><dd>Move, turn, size</dd><dt>Arrows</dt><dd>A small step, as you see it. Shift for more</dd><dt>Page up, down</dt><dd>Further, closer, or tip it</dd><dt>Space</dt><dd>Play and pause</dd><dt>, and .</dt><dd>One picture back or on</dd><dt>F</dt><dd>Look at the hand</dd><dt>Esc</dt><dd>Stop, or back to the item</dd><dt>B</dt><dd>Hold to see before</dd></dl></div></details>
+  </aside>
+  <main id="hd-stage"><canvas id="hd-cv" tabindex="0" aria-label="The champion"></canvas><div id="hd-views"></div><div id="hd-tags"></div><div id="hd-note" role="status"></div></main>
+  <aside id="hd-right" class="hd-side">
+    <div id="none" class="hd-sec"><p>Pick an item on the left, or click it in the picture. This champion has none? Add one.</p></div>
+    <div id="edit" hidden>
+      <div class="hd-bar">What do you want to place?</div>
+      <div class="hd-sec">
+        <div id="who"></div>
+        <p id="todo"></p>
+        <div class="seg" id="mode"><button data-v="translate">Move</button><button data-v="rotate">Turn</button><button data-v="scale">Size</button></div>
+      </div>
+      <div id="place" class="hd-sec hd-top">
+        <div class="hd-btns"><button class="btn" id="pick-grip">Click where it is held</button></div>
+        <label class="hd-r">Length<input type="range" id="size" min="-100" max="100" step="1"><output id="size-o"></output></label>
+      </div>
+      <div id="hands">
+        <div class="hd-sec hd-top" id="hold-on"><div class="seg" id="on-item"><button data-v="">Hand is free</button><button data-v="1"></button></div><div class="hd-btns"><button class="btn" id="pick-hand">Click where it holds on</button></div></div>
+        <div class="hd-sec hd-top" id="shape"><b>Finger shape</b><div id="ready"></div></div>
+      </div>
+      <div class="hd-sec hd-top"><div class="hd-btns"><button class="btn" id="next"></button></div></div>
+      <details id="d-item"><summary>Exact numbers and start over</summary><div class="hd-sec">
+        <div class="hd-n" id="n-at"><span>Move</span></div><div class="hd-n" id="n-turn"><span>Turn</span></div>
+        <div class="hd-btns" id="flip"><button class="btn" data-v="x">Turn 90° red</button><button class="btn" data-v="y">green</button><button class="btn" data-v="z">blue</button></div>
+        <label class="hd-r" id="onrow" style="grid-template-columns:78px 1fr">Hangs on<select class="drop" id="on"></select></label>
+        <div class="hd-btns" id="like"><button class="btn" data-v="gun">Hold like a gun</button><button class="btn" data-v="sword">Like a sword</button></div>
+        <div class="hd-btns"><button class="btn" id="reset">Put it back</button><button class="btn" id="drop" hidden>Take it away</button></div>
+      </div></details>
+      <details id="d-arm"><summary>Elbow and wrist</summary><div class="hd-sec">
+        <div id="arm-rows"></div>
+        <div id="along-row"><p>When you move this hand, the item</p><div class="seg" id="along"><button data-v="1">Comes along</button><button data-v="">Stays there</button></div></div>
+      </div></details>
+      <div id="fingers">
+        <details id="d-fingers"><summary>Each finger</summary><div class="hd-sec">
+          <div id="curls"></div>
+          <p>While a move plays, the fingers</p><div class="seg" id="still"><button data-v="1">Stay like this</button><button data-v="">Follow the move</button></div>
+        </div></details>
+        <details id="d-joint"><summary>One finger joint<span id="joint-name"></span></summary><div class="hd-sec"><p>Click a small dot on the hand, or pick one here. Then drag a ring.</p><div class="seg" id="finger"></div><div class="seg" id="knuckle"><button data-v="1">At the palm</button><button data-v="2">Middle</button><button data-v="3">Tip</button></div><div id="joint-rows"></div></div></details>
+      </div>
+      <details id="d-move"><summary>Only for one move<span id="scope-on"></span></summary><div class="hd-sec">
+        <div class="seg" id="scope"><button data-v="all">Every move</button><button data-v="one"></button></div>
+        <p id="scope-note"></p>
+      </div></details>
+      <details id="d-more"><summary>More</summary><div class="hd-sec">
+        <div class="hd-btns" id="hand-more"><button class="btn" id="mirror">Same fingers on the other hand</button><button class="btn" id="hand-reset">Put this hand back</button></div>
+        <p>The arrows point along</p><div class="seg" id="space"><button data-v="local">The thing itself</button><button data-v="world">The room</button></div>
+      </div></details>
+    </div>
+    <div id="out" hidden><div class="hd-bar">Copy this</div><div class="hd-sec"><p>Paste it to Claude to make it the new standard.</p><textarea id="hd-text" readonly></textarea></div></div>
+  </aside>
+  <footer id="hd-foot"><div id="hd-moves"></div><div id="hd-time"><button class="btn" id="play">Pause</button><input type="range" id="time" min="0" max="1" step="0.001" aria-label="Moment in the move"><output id="time-o"></output><div class="seg" id="rate"><button data-v="1">1x</button><button data-v="0.5">½</button><button data-v="0.25">¼</button><button data-v="0.1">⅒</button></div></div></footer>
+  <input type="file" id="file" accept=".glb,.fbx" hidden>
+</div>
+<script src="holds.js"></script><script type="importmap">{}</script>
+<script>window.at = window.at || String; window.ONLINE=1;</script>
+<script type="module" src="hold-page.js"></script>
+</body></html>

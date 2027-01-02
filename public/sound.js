@@ -207,6 +207,39 @@ const Snd = (() => {
     dhic: [['drunk/dhic1', 'drunk/dhic2', 'drunk/dhic3'], .07, .05, 1], // Tipsy goes up
     dfull: [['drunk/dfull'], .14, .06, 1] // and is full
   });
+  // the cowgirl's, Cameron's own mixes from her sound board. fx/crow-sound.js says when each one plays
+  Object.assign(REC, {
+    crowshot: [['crow/shot1', 'crow/shot2', 'crow/shot3'], 0.53, 0.06, 1],
+    crowlever: [['crow/lever1', 'crow/lever2', 'crow/lever3', 'crow/lever4'], 0.2, 0.04, 1], // with the casing on the street
+    crowhit: [['crow/hit1', 'crow/hit2', 'crow/hit3', 'crow/hit4'], 0.14, 0.04, 1],
+    crowqshot: [['crow/qshot1', 'crow/qshot2', 'crow/qshot3'], 0.54, 0.08, 1],
+    crowqhit: [['crow/qhit1', 'crow/qhit2', 'crow/qhit3', 'crow/qhit4'], 0.2, 0.06, 1], // Each bounce is a note higher, UP in fx/crow-sound.js
+    crowthrow: [['crow/throw1', 'crow/throw2', 'crow/throw3', 'crow/throw4'], 0.18, 0.04, 1],
+    crowbang: [['crow/bang1', 'crow/bang2'], 0.42, 0.06, 1],
+    crowroll: [['crow/roll1', 'crow/roll2', 'crow/roll3'], 0.29, 0.04, 1],
+    crowquick: [['crow/load1', 'crow/load2', 'crow/load3', 'crow/load4'], 0.54, 0.04, 1], // the roll fills her gun
+    crowreload: [['crow/reload1', 'crow/reload2', 'crow/reload3'], 0.36, 0.04, 1], // after six shots, 1.8 s with the lever at the end
+    crowsload: [['crow/sload1', 'crow/sload2', 'crow/sload3'], 0.21, 0.04, 1], // her revolver's reload, timed to her hands (gunload in moves.json)
+    crowsquick: [['crow/squick1', 'crow/squick2', 'crow/squick3'], 0.21, 0.04, 1], // and filled at once by the roll or Q. Cameron's picks: reload 3, quick 2
+    crowleft4: [['crow/left4'], 0.066, 0.04, 1, 0], // shots left, Cameron picked 9 on the board
+    crowleft3: [['crow/left3'], 0.066, 0.04, 1, 0],
+    crowleft2: [['crow/left2'], 0.066, 0.04, 1, 0],
+    crowleft1: [['crow/left1'], 0.066, 0.04, 1, 0],
+    crowleft0: [['crow/left0'], 0.066, 0.04, 1, 0],
+    crowbell: [['crow/rbell'], 0.42, 0.1, 1], // R pressed, the pick with the bell ringing longer, as asked
+    crowready: [['crow/ready1', 'crow/ready2'], 0.41, 0.08, 1], // her last bullet is next, the pick with a raven added, as asked
+    crowlast: [['crow/rshot1', 'crow/rshot2'], 0.66, 0.1, 1],
+    crowlasthit: [['crow/rhit1', 'crow/rhit2', 'crow/rhit3'], 0.6, 0.06, 1],
+    crowkill: [['crow/rkill1', 'crow/rkill2'], 0.31, 0.1, 1],
+    crowaway: [['crow/off1', 'crow/off2', 'crow/off3'], 0.25, 0.05, 1], // the crow leaves her hat
+    crowcaw: [['crow/caw1', 'crow/caw2', 'crow/caw3'], 0.05, 0.08, 1], // and calls from far away
+    crowpout: [['crow/pdraw1', 'crow/pdraw2', 'crow/pdraw3', 'crow/pdraw4'], 0.17, 0.04, 1], // her pistol (Q): Cameron's picks
+    crowpshot: [['crow/pshot1', 'crow/pshot2', 'crow/pshot3', 'crow/pshot4'], 0.24, 0.04, 1], // a western shot with a twang, fine for now says Cameron, the sixth too
+    crowplast: [['crow/plast'], 0.52, 0.06, 1], // the sixth
+    crowphit: [['crow/phit1', 'crow/phit2', 'crow/phit3'], 0.11, 0.03, 1],
+    crowpaway: [['crow/paway1', 'crow/paway2'], 0.19, 0.04, 1],
+    crowland: [['crow/land1', 'crow/land2'], 0.19, 0.05, 1],
+  });
   // into the smoke of the brush or a vent and out of it (smoky() in game.js), Cameron's own mixes. Very quiet on purpose
   Object.assign(REC, {
     ventin: [['game/ventin1', 'game/ventin2', 'game/ventin3'], .03, .03, 1],
@@ -274,6 +307,13 @@ const Snd = (() => {
     const [many, lv, rv] = EON[n];
     REC[n] = [Array.from({ length: many }, (_, i) => `eon/${n}_${i + 1}`), lv, rv, 1];
   }
+
+  /* drinking a health potion: Cameron's pick 8 from the sound board, one small glug and a warm note under it */
+  REC.sip = [['potion/sip1', 'potion/sip2', 'potion/sip3', 'potion/sip4'], .178, .03, 1];
+
+  /* pings: Cameron's pick 3 from the sound board, Sonar. Very quiet on purpose, and with no reverb, just as it was on the board */
+  const PING = { here: .025, danger: .053, way: .028, help: .029, miss: .028 };
+  for (const n in PING) REC['ping' + n] = [['ping/' + n], PING[n], 0, 1];
 
   const packs = {};
   const pack = (c, p) =>
@@ -418,8 +458,8 @@ const Snd = (() => {
     }
   }
   /* takes the high end off the whole match, 0 is not at all and 1 is the most. It slides there, so nothing clicks. Call it as
-     often as you like. What is in CLEAR never gets muffled: the vent sounds and the clicks of the menus and the shop */
-  const CLEAR = new Set(['ventin', 'ventout', 'no', 'buy', 'lock']);
+     often as you like. What is in CLEAR never gets muffled: the vent sounds, pings and the clicks of the menus and the shop */
+  const CLEAR = new Set(['ventin', 'ventout', 'no', 'buy', 'lock', 'pinghere', 'pingdanger', 'pingway', 'pinghelp', 'pingmiss']);
   function muffle(k, again) {
     if (k === dull && !again) return;
     dull = k;

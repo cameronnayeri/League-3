@@ -45,6 +45,13 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 | `public/boulder.js`, `public/fx/boulder.js` | Boulder, Clug's: his rules, numbers and cards, and how he looks (`W3.boulder`). `champs.js` adds him from there |
 | `public/tarot.js`, `public/fx/tarot.js` | Tarot, Clug's: her rules, numbers and cards, and her stand-in effects (`W3.tarot`) and button pictures |
 | `public/items.js` | The shop: every item, what it is built from, its passive or active, and where it stands. What an active does goes in `useItem()` in `engine.js` |
+| `public/bots.js` | How bots think: lanes, fights, last hits, dodging, and their three difficulties (`SKILL`, at the top). Only the server uses it |
+| `public/crow.js`, `public/crow/` | Rook's kit, a file for each ability. Her looks are `public/fx/crow-*.js` |
+| `public/jerry.js`, `public/jerry/` | Jerry's second kit, a file for each ability. His looks are `public/fx/jerry-*.js` |
+| `public/holds.js`, `/hold` | Where guns and items sit in hands, and the page to place them |
+| `public/hpbars.js` | The four looks of the health bars, each with a line for mana. Picked in Settings |
+| `public/chromas.js` | Rook's choice of weapon and coat. No colors on `main` |
+| `public/shop.js`, `public/keys.js`, `public/pings.js`, `public/recap.js` | The shop window, the keys players can change, pings, and the recap after a match |
 | `public/target.js` | The target frame: a left click on anybody shows their health, stats, items, buffs and debuffs |
 | `public/mapgen.js`, `public/maps.js` | The map generator, terrain edits, drawn maps, and the maps: `train`, the one new rooms start on, `city`, `lane`, one straight lane, and `arena`, the testing room |
 | `public/editor.html`, `public/maker.html` | The map editor (`/editor`): draw a map with curves, shapes and brushes. The older map maker is at `/maker` |
@@ -261,7 +268,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - **Champions only:** hold C and clicks and attack moves go past everybody but champions. The key is picked under Controls (`o.only` in `game.js`, `only` on an order in the engine, `test/only.js`).
 - **Move speed of everyone** is one slider under All champions (`rules.move`). Minions and monsters keep their speed.
 - **Ike's first kit** (he starts with his new one, see December 29): no Backstab any more. Passive Side hustle: a random 1 to 12 extra gold for each minion he last hits, 100 for a champion. W Sized up is always on once learned: three hits mark an enemy champion, his next basic attack, Q or R pops the mark for damage and a burst of move speed that fades out. Charging Q slows him less and hides him after 1.2 s. His R is a blink behind an enemy champion, or to the side the cursor is clearly on, and hits 0.1 s later (`ikeblink`). `extra(u, t)` in any kit pays gold on top of a last hit or a kill.
-- **Only on Cameron's branch:** chromas, the music, the new health bars, style 5, Tarot in style 2 and Teleport in style 2. Cameron's own file describes them too, but they are not on `main`.
+- **Only on Cameron's branch:** color chromas, the music, style 5, Tarot in style 2 and Teleport in style 2. Cameron's own file describes them too, but they are not on `main`.
 
 ## New from Cameron, December 29
 
@@ -294,8 +301,35 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - **In a kit:** a new way to slow, stun or push an enemy has to ask `warded(t)` (Spell shield). Heal with `heal()` or multiply by `takes(t)`. Something good for an ally that is not `heal`, `shield`, `zip`, `pep` or `bold` calls `aid(u, t)`. `w.hid(u)` also covers items that make somebody invisible, and `u.statue` cannot be targeted.
 - **New stats for items:** `hreg` and `breg` (% of base health and mana regen) and `msp` (% move speed). `plain: 1` on damage marks a basic attack of a minion, monster or tower.
 - **Shop:** one tier at a time. The strip at the bottom shows what an item is built from and goes into, and a right click keeps it there.
-- **Bots buy nothing yet:** no champion has a `plan`.
+- **Bots buy items:** `plan` in a champion's block is six items in order, `['msar', 'msmrten']` is armor or magic resist by who they face. An active in a plan needs a line in `PRESS` in `bots.js`. `test/botshop.js` checks it.
 - `test/build.js`, `tank.js`, `power.js`, `crit.js` and `support.js` check all of it. Tests that need an item which never changes use `test/stock/items.js`. Pictures of the parts come from `people/Clug/icons/items.js`. The details are in `people/Clug/CLAUDE.md`.
+
+## New from Cameron, January 2
+
+- **New names:** Smokey is Jerry, Ike is Slick, Roamer is Porter, Drunk is Lush. Only what players read changed, the keys stay.
+- **Rook** (key `crow`) is the twelfth champion, a marksman with a gun she has to reload. She follows the same rules as everyone: 330 move speed, magic resist, medium mana costs, physical damage. Weapon and coat are picked in the menu (`u.chroma`, `chr` in `net.js`).
+- **Jerry has a second kit** and starts with it (`vKind` 2 in his numbers): oil first, fire second. It deals magic damage and scales with ability power, like his first. Tests of the first kit set `vKind` to 1.
+- **Bots** are new: Beginner, Intermediate and Advanced (`skill` in `addBot`). They only know what a player would see. They keep mana for R and go home without mana. `node tools/botmatch.js` plays them against each other without a picture.
+- **Bot Arena:** a tiny room, 1 against 1 with a bot (`test/duel.js`).
+- **Trinket** on key 4: a circle that shows a place to your team for 10 s, in smoke too (`trinket()` in `engine.js`). Bag slots are on 1, 2, 3, 5, 6 and 7.
+- **Homeguard:** everybody runs faster out of the fountain at the start and after a respawn, until they fight (`u.hg`). The fountain itself makes nobody faster: 340 for melee and 330 for ranged champions, also in the testing arena (`test/movespeed.js`).
+- **Minions and towers** pick targets like in League. The rules are written above `spawnWave()` in `engine.js`.
+- **Train map:** a base wall with a gate only your own team walks through (`gate` shapes), two nexus towers, baron in the top pit and the dragon in the middle.
+- **Health bars** have four looks: Framed, Slash, Cutout and Plain. A new look is one block in `LOOKS`.
+- The details are in `people/Cameron/CLAUDE.md`.
+
+## New from Cameron, January 2, second round
+
+- **Shop:** the window is `public/shop.js` now. Recommended comes from `plan`, a click picks an item, a right click or double click buys it. Every item has a `name`, League's own where it does much the same. These are placeholders, the keys and numbers are Clug's as before.
+- **Keys:** players can change every key under Controls. `public/keys.js` has the list. In `game.js` `k` is the start key of a job, whatever key it is on. Never write a key in a text by hand: `Keys.name('p')` in a sentence, `<kbd data-k="p">` on a button. A new key needs a row in `LIST`, or `npm test keys` fails.
+- **Coins in a shared lane:** with a living teammate near, the coin of a minion nobody last hits goes only to whoever aimed a basic attack at it last, in full (`shareOut()` in `engine.js`, `test/coins.js`). Alone in a lane nothing changed. Gold catch under Numbers (`rules.gold.claim`) at 0 brings back a coin for each.
+- **Pings:** `public/pings.js`, rules in `ping()` in `engine.js`, only your own team is told.
+- **Recap after a match:** `public/recap.js`, counted in `u.score`. In a kit a heal has to name who gave it, or it does not count. Assists are on the scoreboard too.
+- **Which ability to level next:** `LEARN` at the end of `champs.js`. A new champion needs a line there, or `npm test advise` fails.
+- **First minions** come after 20 s (`rules.firstWave`), camps and gold over time start later too. Tests that need minions early set it.
+- **Bot champions** can be picked in the lobby (`picks` in `server.js`).
+- **Hidden while hitting:** a basic attack on a monster no longer shows you to the other team (`shows()` in `engine.js`).
+- The details are in `people/Cameron/CLAUDE.md`.
 
 ## Decided so far
 
@@ -306,7 +340,7 @@ Run `npm test`, put what is new on top in `public/patch/main.json` (this pull re
 - Every champion has mana.
 - One pit: the dragon first, then baron from 10 minutes. One buff camp a side, switching between two buffs.
 - Towers reach 600. The main map has 1400 units of extra middle.
-- Eleven champions: Boulder, Clobber, Drunk (a placeholder name), Eon, Goro (key `nue`), Ike, Roamer, Gimbal, Smokey, Snorkel and Tarot (a working name). Gimbal has no sounds yet (people/Omie/designs/gimbal.md). Tarot has one move (her idle) and no sounds. Her cards have pictures, her other effects are simple shapes, and her numbers are first guesses. Smokey's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
+- Twelve champions: Boulder, Clobber, Eon, Goro (key `nue`), Jerry (`smokey`), Lush (`drunk`), Porter (`roamer`), Rook (`crow`), Gimbal, Slick (`ike`), Snorkel and Tarot (a working name). Files, code and the notes above keep the old names. Gimbal has no sounds yet (people/Omie/designs/gimbal.md). Tarot has one move (her idle) and no sounds. Her cards have pictures, her other effects are simple shapes, and her numbers are first guesses. Jerry's, Rook's and Goro's damage and cooldowns are first guesses. Eon has stand-in abilities until Omie gives him his own. The older test champions are gone from `main` and kept on `cameron-legacy`. Never add Riot's characters, art or sounds.
 - Beebo, a small guy with a bat, is unfinished and only in the Workshop: one basic attack, no abilities yet (`people/Omie/designs/beebo.md`).
 - Auto attack is off: a champion standing still only hits what you click. Bots still fight on their own.
 - Champions walk through all units for now. Turn it off with Walk through units under All champions in Numbers.

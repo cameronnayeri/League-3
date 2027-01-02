@@ -111,7 +111,7 @@ return {
   step(dt, items) {
     for (const [s, m] of rocks) if (m.seen !== picture) { rocks.delete(s); if (m.end > .85) apart(m); }
     for (const [id, W] of walls) if (W.seen !== picture) { walls.delete(id); if (!W.broken && W.z.d - W.z.t < .15) crumble(W); }
-    stone.draw(dt, items); picture++; },
+    picture++; },
   clear() { rocks.clear(); walls.clear(); },
   off: ['pull', 'boulderq', 'bounces', 'bouncew', 'redden', 'rockblast', 'wallcrack', 'wallbreak', 'stamp', 'charge', 'swing', 'heave', 'lob', 'rockland', 'block', 'giantrock']
 }; };

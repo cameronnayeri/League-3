@@ -1,7 +1,7 @@
 /* Every champion in style 2 (public/fx/<name>-cel.js): the files are on the page, load, and only name events, shots and zones that exist */
 const { ok } = require('./lib.js');
 const fs = require('fs'), path = require('path'), pub = path.join(__dirname, '..', 'public'), page = fs.readFileSync(path.join(pub, 'page.html'), 'utf8');
-const rules = ['champs.js', 'engine.js', 'boulder.js', 'tarot.js', 'beebo.js'].map(f => fs.readFileSync(path.join(pub, f), 'utf8')).join('\n').replace("'tarot' + NAMES[i]", "'tarotchariot' 'tarottower' 'tarotstar' 'tarothanged' 'tarotsun'"); // Tarot puts these five names together
+const rules = ['champs.js', 'engine.js', 'boulder.js', 'tarot.js', 'beebo.js', 'crow.js', ...fs.readdirSync(path.join(pub, 'crow')).map(f => 'crow/' + f)].map(f => fs.readFileSync(path.join(pub, f), 'utf8')).join('\n').replace("'tarot' + NAMES[i]", "'tarotchariot' 'tarottower' 'tarotstar' 'tarothanged' 'tarotsun'"); // Tarot puts these five names together
 const said = k => rules.includes(`'${k}'`) || new RegExp(`\\b${k}\\b`).test(rules) || new RegExp(`'${k.replace(/\d$/, '')}' \\+`).test(rules);
 globalThis.window = {};
 /* stands in for all the drawing tools */

@@ -14,6 +14,7 @@ const mm = require(here('mapgen.js'));
 globalThis.makeMap = mm;
 globalThis.editMap = mm.editMap;
 
+const Chromas = require(here('chromas.js'));
 const Perf = (globalThis.Perf = require(here('perf.js'))); // how long every step takes, shown by /status and F8
 const Moba = require(here('engine.js'));
 const MAPS = require(here('maps.js'));
@@ -34,11 +35,12 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'target.js', 'aims.js', 'hurtbar.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'gimbal.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'holds.js', 'bots.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'keys.js', 'clicks.js', 'pings.js', 'target.js', 'shop.js', 'recap.js', 'aims.js', 'hurtbar.js', 'hpbars.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'held.js', 'hold-page.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'gimbal.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
 files['/editor'] = fs.readFileSync(here('editor.html')); // the map editor: draw a map with curves, shapes and brushes
+files['/hold'] = fs.readFileSync(here('hold.html')); // the held items tool: puts guns and other things in hands
 const three = f => path.join(__dirname, 'node_modules', 'three', f); // three.js draws the 3D, served from the installed package
 for (const [u, f] of [['three.module.js', 'build/three.module.js'], ['three.core.js', 'build/three.core.js'], ['addons/loaders/GLTFLoader.js', 'examples/jsm/loaders/GLTFLoader.js'], ['addons/utils/BufferGeometryUtils.js', 'examples/jsm/utils/BufferGeometryUtils.js'], ['addons/utils/SkeletonUtils.js', 'examples/jsm/utils/SkeletonUtils.js']]) files['/three/' + u] = fs.readFileSync(three(f));
 // the glow on the effects layer (vfx.js)
@@ -50,6 +52,9 @@ for (const f of [
 ]) {
   files['/three/addons/' + f] = fs.readFileSync(three('examples/jsm/' + f));
 }
+// only for the held items tool
+const HOLD = ['controls/OrbitControls.js', 'controls/TransformControls.js', 'loaders/FBXLoader.js', 'curves/NURBSCurve.js', 'curves/NURBSUtils.js', 'libs/fflate.module.js'];
+for (const f of HOLD) files['/three/addons/' + f] = fs.readFileSync(three('examples/jsm/' + f));
 // pictures for the effects
 for (const f of fs.readdirSync(here('vfx'))) {
   if (/\.png$/.test(f)) files['/vfx/' + f] = fs.readFileSync(here('vfx/' + f));
@@ -67,10 +72,13 @@ if (fs.existsSync(assets)) {
     if (/\.(glb|json|sfx)$/.test(f)) files['/assets/' + f] = fs.readFileSync(path.join(assets, f));
   }
 }
-for (const d of ['face', 'item', 'fx', 'bld', 'theme', 'splash']) { const p = path.join(assets, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (/\.(jpg|svg|png)$/.test(f) || (d === 'bld' && /\.json$/.test(f))) files[`/assets/${d}/${f}`] = fs.readFileSync(path.join(p, f)); } // pictures of champions and items for the menus
+for (const d of ['face', 'item', 'fx', 'bld', 'theme', 'splash', 'held']) { const p = path.join(assets, d); if (fs.existsSync(p)) for (const f of fs.readdirSync(p)) if (/\.(jpg|svg|png)$/.test(f) || (d === 'bld' && /\.json$/.test(f)) || (d === 'held' && /\.glb$/.test(f))) files[`/assets/${d}/${f}`] = fs.readFileSync(path.join(p, f)); } // pictures of champions and items for the menus
 files['/boulder.js'] = fs.readFileSync(here('boulder.js'));
 files['/tarot.js'] = fs.readFileSync(here('tarot.js'));
 files['/beebo.js'] = fs.readFileSync(here('beebo.js'));
+files['/crow.js'] = fs.readFileSync(here('crow.js'));
+files['/jerry.js'] = fs.readFileSync(here('jerry.js'));
+for (const d of ['crow', 'jerry']) for (const f of fs.readdirSync(here(d))) files[`/${d}/` + f] = fs.readFileSync(here(`${d}/` + f));
 files['/assets/index.json'] = Buffer.from(JSON.stringify(Object.keys(files).filter(k => /^\/assets\/[^/]+\.json$/.test(k) && k !== '/assets/index.json').map(k => JSON.parse(files[k])).sort((a, b) => a.name < b.name ? -1 : 1))); // the list the lab shows
 files['/'] = Buffer.from('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><link rel="icon" href="/favicon.png" sizes="48x48" type="image/png"><link rel="icon" href="/favicon.svg" sizes="any" type="image/svg+xml"><style>body{margin:0;font:14px system-ui}[hidden]{display:none!important}</style><script>window.ONLINE=1;window.BUILD=' + JSON.stringify(BUILD).replace(/</g, '\\u003c') + ';window.PATCH=' + JSON.stringify(PATCH).replace(/</g, '\\u003c') + '</script></head><body>' + fs.readFileSync(here('page.html'), 'utf8') + '</body></html>');
 
@@ -99,12 +107,15 @@ const MODULES = Object.keys(files).filter(k => /^\/three\//.test(k) || (/^\/[\w-
     if (k.startsWith('/three/addons/')) imports[k.slice(1)] = stamped(k);
   }
   const seen = Object.fromEntries(Object.keys(files).filter(k => /^\/(assets|moves|vfx)\//.test(k)).map(k => [k.slice(1), tags[k]]));
-  const page = String(files['/'])
+  const toolOnly = k => k === '/hold-page.js' || HOLD.some(f => k === '/three/addons/' + f); // the game itself does not need these
+  const whole = (f, ahead) => String(files[f])
     .replace('window.ONLINE=1;', () => `window.ONLINE=1;window.VER='${ver}';window.TAGS=${JSON.stringify(seen)};window.at=p=>TAGS[p]?p+'?v='+TAGS[p]:p;`)
-    .replace(/<script type="importmap">.*?<\/script>/, () => `<script type="importmap">${JSON.stringify({ imports })}</script>` + MODULES.filter(k => !/grounddemo/.test(k)).map(k => `<link rel="modulepreload" href="${stamped(k)}">`).join(''))
+    .replace(/<script type="importmap">.*?<\/script>/, () => `<script type="importmap">${JSON.stringify({ imports })}</script>` + MODULES.filter(ahead).map(k => `<link rel="modulepreload" href="${stamped(k)}">`).join(''))
     .replace(/(<script[^>]* src=|<link rel="stylesheet" href=)"([\w/.-]+)"/g, (all, tag, f) => (tags['/' + f] ? `${tag}"${stamped('/' + f)}"` : all));
-  files['/'] = Buffer.from(page);
+  files['/'] = Buffer.from(whole('/', k => !/grounddemo/.test(k) && !toolOnly(k)));
+  files['/hold'] = Buffer.from(whole('/hold', k => toolOnly(k) && !/FBX|curves|fflate/.test(k)));
   seal('/');
+  seal('/hold');
 }
 // the old model lab: the Workshop does its job now
 const web = http.createServer((q, s) => {
@@ -144,6 +155,7 @@ const web = http.createServer((q, s) => {
             n: q.all.size,
             max: cap(q) * 2,
             on: !!q.w,
+            duel: !!q.doc.duel,
             lanes: q.doc.lanes
           }))
       )
@@ -158,7 +170,7 @@ const web = http.createServer((q, s) => {
 
   const etag = `"${tags[p]}"`;
   const h = {
-    'content-type': TYPES[p === '/' || p === '/maker' || p === '/editor' ? 'html' : p.split('.').pop()],
+    'content-type': TYPES[p === '/' || p === '/maker' || p === '/editor' || p === '/hold' ? 'html' : p.split('.').pop()],
     etag,
     'cache-control': q.url.endsWith('?v=' + tags[p]) ? 'public, max-age=31536000, immutable' : 'no-cache',
     'x-content-type-options': 'nosniff'
@@ -207,6 +219,10 @@ const lobby = r => {
     open: r.open,
     listed: r.listed,
     bots: r.bots,
+    duel: !!r.doc.duel,
+    foe: r.foe,
+    picks: r.picks,
+    skill: r.skill,
     on: !!r.w,
     host: r.host,
     lanes: r.doc.lanes,
@@ -226,6 +242,9 @@ const room = c => {
     open: true,
     listed: true,
     bots: 0, // how many a side they fill up to
+    foe: '', // in the bot arena: which champion the bot plays, '' is a surprise
+    picks: [Array(SIZE).fill(''), Array(SIZE).fill('')], // which champion a bot on each seat plays, '' is random
+    skill: 'medium', // how well they play, see SKILL in public/bots.js
     doc: Moba.cleanMap(MAPS.train || MAPS.city),
     mapName: MAPS.train ? 'Train map' : 'City',
     tune: {},
@@ -239,6 +258,25 @@ const room = c => {
 
 /* One Lane: one straight lane to fight each other on, with the testing tools. Alone you meet a bot, a friend takes its place */
 const lane = r => Object.assign(r, { mode: 'practice', bots: 1, doc: Moba.cleanMap(MAPS.lane), mapName: 'One lane' });
+
+/* Bot arena: a tiny room with one bot and nothing else. It plays rounds, see round() in engine.js */
+const duel = r => Object.assign(r, { mode: 'practice', bots: 1, listed: false, doc: Moba.cleanMap(MAPS.duel), mapName: 'Bot arena' });
+/* a side without people gets a bot, a side with people has none */
+function rival(r) {
+  if (!r.w || !r.doc.duel) return;
+  const on = [...r.all.values()].filter(p => p.u);
+  for (const t of [0, 1]) {
+    const bots = r.w.champs.filter(u => u.seat && u.team === t);
+    if (on.some(p => p.team === t) || !on.length) {
+      for (const u of bots) r.w.leave(u);
+    } else if (!bots.length) {
+      const free = ROSTER.filter(k => k !== r.met && !on.some(p => p.champ === k));
+      r.met = r.foe || free[crypto.randomInt(free.length)];
+      r.w.addBot(t, r.met, { mode: 'fight', skill: r.skill, level: 6 }).seat = true;
+    }
+  }
+  r.w.tool(on[0] && on[0].u, { a: 'round' });
+}
 
 /* the testing arena: one room that is always running, open to everyone who visits. It starts fresh once it has been
    empty for a minute */
@@ -270,13 +308,16 @@ function begin(r) {
     p.ready = false;
     enter(r, p);
   }
-  /* somebody else to fight every time, and nobody who is picked already */
-  const free = ROSTER.filter(k => ![...r.all.values()].some(p => p.champ === k));
-  const from = crypto.randomInt(free.length);
-  for (const t of [0, 1]) {
-    for (let i = [...r.all.values()].filter(p => p.team === t).length; i < r.bots; i++) {
-      r.w.addBot(t, free[(from + i * 2 + t) % free.length], { mode: 'fight' }).seat = true;
-    }
+  rival(r);
+  /* bots play what the host picked for their seat, the others somebody different every time who nobody has yet */
+  const seats = [];
+  for (const t of r.doc.duel ? [] : [0, 1]) {
+    for (let i = [...r.all.values()].filter(p => p.team === t).length; i < r.bots; i++) seats.push([t, r.picks[t][i]]);
+  }
+  const free = ROSTER.filter(k => ![...r.all.values()].some(p => p.champ === k) && !seats.some(q => q[1] === k));
+  for (const [t, k] of seats) {
+    const key = k || free.splice(crypto.randomInt(free.length), 1)[0];
+    r.w.addBot(t, key, { mode: 'fight', skill: r.skill }).seat = true;
   }
   log('room', r.code, r.mode, 'started,', r.all.size, 'players');
   lobby(r);
@@ -287,11 +328,15 @@ function enter(r, p) {
   /* whoever joins later takes the seat of a bot */
   const bot = r.w.champs.find(u => u.seat && u.team === p.team);
   if (bot) r.w.leave(bot);
-  p.u = r.w.join(p.id, p.team, p.champ, { name: p.name, spells: p.spells });
+  p.u = r.w.join(p.id, p.team, p.champ, { name: p.name, spells: p.spells, chroma: p.chroma });
   if (r.arena) {
     p.u.y = p.u.py += ((r.all.size % 5) - 2) * 90;
     r.w.tool(p.u, { a: 'six' });
     r.w.tool(p.u, { a: 'free', v: true });
+    r.w.flush();
+  }
+  if (r.doc.duel) {
+    r.w.tool(p.u, { a: 'six' });
     r.w.flush();
   }
   /* the arena starts with No cooldowns on */
@@ -356,7 +401,11 @@ function end(r) {
 function out(r, p) {
   if (r.all.get(p.id) !== p) return;
   r.all.delete(p.id);
-  if (r.w && p.u) r.w.leave(p.u);
+  if (r.w && p.u) {
+    r.w.leave(p.u);
+    p.u = null;
+    rival(r);
+  }
   if (r.host === p.id) {
     const n = [...r.all.values()].find(q => q.ws);
     if (n) r.host = n.id;
@@ -381,6 +430,7 @@ const blind = (w, p, e) => e.spot && !w.sees(p.team, e.u) && { u: { i: e.u.id, x
 
 function tells(w, p, e) {
   if (SKIP.has(e.k)) return false;
+  if (e.k === 'ping') return e.u.team === p.team; // only your own team, wherever it is
   const o = e.u || (e.c && e.c.own);
   // how an enemy coin ends, if you saw it and still see who it was for
   if ((e.k === 'catch' || e.k === 'miss') && o !== p.u) return p.coins.has(e.c.sid) && w.sees(p.team, o);
@@ -560,13 +610,19 @@ function feed(r, p, evs) {
           c.score.caught,
           c.score.missed,
           Math.round(c.score.earned),
-          r.all.get(c.pid) && r.all.get(c.pid).ping
+          r.all.get(c.pid) && r.all.get(c.pid).ping,
+          c.score.assists
         ])
     });
     if (st !== p.st) {
       p.st = st;
       m.st = JSON.parse(st);
     }
+  }
+
+  if (w.over && p.recap !== w) {
+    p.recap = w; // once, for the screen after the match
+    m.rc = w.recap();
   }
 
   /* enemy ult cooldowns, only for a team with a Tarot. A message of its own, so the seconds do not send all the scores again */
@@ -785,12 +841,12 @@ function loop() {
 }
 
 /* ---------- commands: check everything before the engine sees it ---------- */
-const KINDS = new Set(['move', 'amove', 'attack', 'grab', 'stop', 'recall', 'q', 'w', 'e', 'r', 'd', 'f', 'aim', 'let', 'rank', 'buy', 'sell', 'use', 'sync']);
+const KINDS = new Set(['move', 'amove', 'attack', 'grab', 'stop', 'recall', 'q', 'w', 'e', 'r', 'd', 'f', 't', 'aim', 'let', 'rank', 'buy', 'sell', 'use', 'ping', 'sync']);
 
 function check(c) {
   if (!c || !KINDS.has(c.k)) return null;
   const o = { k: c.k };
-  if ('qwerdf'.includes(c.k) || c.k === 'move' || c.k === 'amove' || c.k === 'grab' || c.k === 'aim' || c.k === 'let') {
+  if ('qwerdft'.includes(c.k) || c.k === 'move' || c.k === 'amove' || c.k === 'grab' || c.k === 'aim' || c.k === 'let' || c.k === 'ping') {
     if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return null;
     o.x = num(c.x, -2e4, 2e4, 0);
     o.y = num(c.y, -2e4, 2e4, 0);
@@ -801,6 +857,11 @@ function check(c) {
   }
   /* Gimbal's swing: its middle and its side */
   if ('qwer'.includes(c.k) && Number.isInteger(c.id)) o.id = c.id; // the ally under the mouse, see friend() in game.js
+  if (c.k === 'ping') {
+    if (!Moba.PINGS.kinds.includes(c.s)) return null;
+    o.s = c.s;
+    if (Number.isInteger(c.id)) o.id = c.id;
+  }
   /* a held key comes up: which one, and the card the player saw */
   if (c.k === 'let') {
     if (!['q', 'w', 'e', 'r'].includes(c.a)) return null;
@@ -840,7 +901,8 @@ const clock = r => {
 };
 
 /* ---------- practice and playtest. Same checks for everyone, then everyone is told ---------- */
-const TOOLS = new Set(['spells', 'gold', 'level', 'six', 'refill', 'revive', 'free', 'god', 'ghosted', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
+const LEVELS = Object.keys(require('./public/bots.js').SKILL); // the difficulties of the bots
+const TOOLS = new Set(['spells', 'skill', 'chroma', 'gold', 'level', 'six', 'refill', 'revive', 'round', 'reset', 'free', 'god', 'ghosted', 'lock', 'port', 'fresh', 'dummy', 'nobots', 'waves', 'wave', 'sweep', 'towers', 'safe', 'mend', 'jungle', 'quick', 'camps', 'boss', 'fog']);
 
 function practice(r, p, m) {
   const w = r.w;
@@ -857,8 +919,20 @@ function practice(r, p, m) {
       }
       p.champ = key;
       p.team = team;
-      p.u = w.swap(p.u, key, team);
+      if (m.a === 'champ') p.chroma = Chromas.clean(key, m.c);
+      p.u = w.swap(p.u, key, team, p.chroma);
+      rival(r);
       hello(r, p);
+      lobby(r);
+      return still(r);
+    }
+
+    /* the bot arena: fight somebody else */
+    if (m.a === 'foe') {
+      if (!r.doc.duel) return;
+      r.foe = ROSTER.includes(m.key) ? m.key : '';
+      for (const u of w.champs.filter(q => q.seat)) w.leave(u);
+      rival(r);
       lobby(r);
       return still(r);
     }
@@ -877,6 +951,9 @@ function practice(r, p, m) {
       c.side = m.side ? 1 : 0;
       c.level = Math.round(num(m.level, 1, 18, 1));
     }
+    if (m.a === 'dummy' || m.a === 'skill') c.skill = LEVELS.includes(m.skill) ? m.skill : 'medium';
+    if (m.a === 'skill' && !r.arena) r.skill = c.skill;
+    if (m.a === 'chroma') c.n = p.chroma = Chromas.clean(p.champ, m.n);
     if (m.a === 'boss') c.boss = m.boss === 'baron' ? 'baron' : 'dragon';
     if (m.a === 'spells') {
       p.spells = Moba.pickSpells([m.d, m.f]);
@@ -945,7 +1022,7 @@ function practice(r, p, m) {
 
   if (m.k === 'map') {
     if (m.set != null && (typeof m.set !== 'object' || Array.isArray(m.set))) return;
-    if (r.arena && (m.doc || (m.set && !Object.keys(m.set).every(k => k === 'bld' || k === 'off')))) {
+    if ((r.arena || r.doc.duel) && (m.doc || (m.set && !Object.keys(m.set).every(k => k === 'bld' || k === 'off')))) {
       return no('The arena keeps its shape, but you can draw on it and add buildings');
     }
     const t = Date.now();
@@ -1089,6 +1166,7 @@ wss.on('connection', ws => {
           r = room(code());
           if (m.mode === 'practice') r.mode = 'practice';
           if (m.mode === 'lane') lane(r);
+          if (m.mode === 'duel') duel(r);
         }
         if (!r) {
           ws.send(
@@ -1123,6 +1201,7 @@ wss.on('connection', ws => {
             team,
             champ: own(CHAMPS, m.champ, r.arena) ? m.champ : ROSTER[0],
             spells: Moba.pickSpells(m.spells),
+            chroma: 0,
             ready: false,
             ws,
             ping: 0,
@@ -1131,6 +1210,7 @@ wss.on('connection', ws => {
             act: 0,
             pad: 0
           };
+          p.chroma = Chromas.clean(p.champ, m.chroma);
           r.all.set(p.id, p);
           if (!r.host) r.host = p.id;
         }
@@ -1149,6 +1229,7 @@ wss.on('connection', ws => {
             hello(r, p);
           } else {
             enter(r, p);
+            rival(r);
           }
           still(r);
         } else if (r.arena) {
@@ -1248,7 +1329,12 @@ wss.on('connection', ws => {
       if (m.k === 'room' && host) {
         for (const k of ['open', 'listed']) if (typeof m[k] === 'boolean') r[k] = m[k];
         if (Number.isInteger(m.bots)) r.bots = num(m.bots, 0, SIZE, 0);
-        if (!r.w && ['match', 'practice'].includes(m.mode)) r.mode = m.mode;
+        if (LEVELS.includes(m.skill)) r.skill = m.skill;
+        if (m.foe === '' || ROSTER.includes(m.foe)) r.foe = m.foe;
+        /* { t: side, i: seat, v: champion or '' for random } */
+        const b = m.pick;
+        if (b && [0, 1].includes(b.t) && Number.isInteger(b.i) && b.i >= 0 && b.i < SIZE && (b.v === '' || ROSTER.includes(b.v))) r.picks[b.t][b.i] = b.v;
+        if (!r.w && !r.doc.duel && ['match', 'practice'].includes(m.mode)) r.mode = m.mode;
         if ('open' in m && r.w) for (const q of r.all.values()) say(q, { k: 'can', can: may(r, q) });
         return lobby(r);
       }
@@ -1272,6 +1358,9 @@ wss.on('connection', ws => {
 
       if (m.k === 'champ' && own(CHAMPS, m.v)) {
         p.champ = m.v;
+        p.chroma = Chromas.clean(m.v, m.c);
+      } else if (m.k === 'chroma') {
+        p.chroma = Chromas.clean(p.champ, m.v);
       } else if (m.k === 'spells') {
         p.spells = Moba.pickSpells(m.v);
       } else if (m.k === 'name') {
@@ -1281,6 +1370,7 @@ wss.on('connection', ws => {
       } else if (m.k === 'ready') {
         p.ready = !!m.v;
       } else if (m.k === 'map' && host) {
+        if (r.doc.duel) return;
         const d = m.key && own(MAPS, m.key) ? MAPS[m.key] : m.doc;
         const q = Moba.cleanMap(d);
         if (!q) return;
@@ -1375,7 +1465,7 @@ setInterval(() => {
    Nothing counts while you are dead, or while the game is paused, because a paused page sends no commands */
 // AUTO: what the page sends by itself
 const AUTO = new Set(['sync', 'aim']);
-const TOUCH = new Set(['here', 'pt', 'clock', 'tune', 'map', 'champ', 'spells', 'name']);
+const TOUCH = new Set(['here', 'pt', 'clock', 'tune', 'map', 'champ', 'chroma', 'spells', 'name']);
 
 setInterval(
   () => {

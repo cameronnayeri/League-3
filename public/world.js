@@ -65,7 +65,7 @@ const TX = (() => { const r = rng(3), n = 32, grey = v => { const h = Math.round
   /* the heavy part happens behind the page (works.js). Until it is there the old city stays, or the loading screen */
   function build(M) {
     const opts = { ...City.DEFAULT, ...kept.city, look: cityLook(), towers: false, flat: true };
-    Works.city(City.plain(flat(M), true), opts, { tri: R.triangles }, c => PF.span('Placing the city', () => place(M, c)));
+    Works.city(City.plain(flat(M.duel ? { ...M, paths: [], bases: [] } : M), true), opts, { tri: R.triangles }, c => PF.span('Placing the city', () => place(M, c)));
   }
 
   function place(M, c) {
@@ -206,6 +206,10 @@ const SHAPES = { wolf: beast('#7b86a8', '#4d5470'), pup: beast('#98a2c0', '#666e
   /* Ike's bike, a plain shape for now */
   bike: { ink: { width: 2, color: '#1c1424' }, bones: { root: [null, 0, 0, 0] }, colors: { t: '#1e1a22', h: '#9a9aa2', r: '#b8322e', k: '#26212a', c: '#c9c9d1', e: '#6f6c74' }, parts: [{ s: 'cyl', rot: [0, 90, 0], at: [0, 58, 26], r: 26, h: 12, n: 10, c: 't' }, { s: 'cyl', rot: [0, 90, 0], at: [0, -58, 26], r: 26, h: 12, n: 10, c: 't' }, { s: 'cyl', rot: [0, 90, 0], at: [0, 58, 26], r: 10, h: 15, n: 8, c: 'h' }, { s: 'cyl', rot: [0, 90, 0], at: [0, -58, 26], r: 10, h: 15, n: 8, c: 'h' },
     { s: 'box', at: [0, 0, 40], size: [12, 96, 14], c: 'r' }, { s: 'box', at: [0, 14, 58], size: [28, 36, 18], c: 'r' }, { s: 'box', at: [0, -22, 60], size: [24, 34, 8], c: 'k' }, { s: 'box', at: [0, 4, 30], size: [24, 28, 22], c: 'e' }, { s: 'box', at: [0, 50, 52], rot: [-20, 0, 0], size: [8, 6, 48], c: 'c' }, { s: 'box', at: [0, 54, 76], size: [58, 6, 6], c: 'c' }, { s: 'box', at: [10, -50, 22], size: [6, 40, 6], c: 'c' }] },
+  gatepost0: { bones: { root: [null, 0, 0, 0] }, colors: { a: '#4a4f63', b: '#3f8fe0' }, parts: [{ s: 'box', at: [0, 0, 12], size: [52, 52, 24], c: 'a' }, { s: 'box', at: [0, 0, 84], size: [30, 30, 130], c: 'a' }, { s: 'box', at: [0, 0, 158], size: [40, 40, 20], c: 'b' }] },
+  gateweb0: { bones: { root: [null, 0, 0, 0] }, colors: { b: '#3f8fe0' }, parts: [{ s: 'box', at: [0, 0, 74], size: [316, 6, 116], c: 'b' }] },
+  gatepost1: { bones: { root: [null, 0, 0, 0] }, colors: { a: '#4a4f63', b: '#e0404a' }, parts: [{ s: 'box', at: [0, 0, 12], size: [52, 52, 24], c: 'a' }, { s: 'box', at: [0, 0, 84], size: [30, 30, 130], c: 'a' }, { s: 'box', at: [0, 0, 158], size: [40, 40, 20], c: 'b' }] },
+  gateweb1: { bones: { root: [null, 0, 0, 0] }, colors: { b: '#e0404a' }, parts: [{ s: 'box', at: [0, 0, 74], size: [316, 6, 116], c: 'b' }] },
   rubble: { bones: { root: [null, 0, 0, 0] }, colors: { a: '#7c819a', b: '#5f647e' }, parts: [{ s: 'cyl', at: [0, 0, 10], r: 74, r2: 66, h: 22, n: 8, c: 'b' }, { s: 'box', at: [-26, 10, 34], rot: [10, 18, 20], size: [42, 40, 40], c: 'a' }, { s: 'box', at: [30, -18, 28], rot: [-14, 8, 50], size: [34, 30, 28], c: 'a' }, { s: 'box', at: [16, 30, 24], rot: [4, -20, 10], size: [24, 26, 22], c: 'b' }] } };
 
   /* ---------- effects: a file for each champion in fx/, sharing env. kit.js is the tools they all use ---------- */
@@ -252,7 +256,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     gimbal: () => [R.prepMetal(), ...VX.jobs('gimbal', R.prep)],
     clobber: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
     boulder: () => [{ name: 'Dust', start: () => env.bladesReady(false), finish() {} }],
-    ike: () => [{ name: 'Blood and blades', start: () => env.bladesReady(true), finish() {} }]
+    ike: () => [R.prepGhost(), { name: 'Blood and blades', start: () => env.bladesReady(true), finish() {} }], // he hides
+    crow: () => [R.prepGhost()] // her crow fades as it flies off
   };
   const jobs = [];
   const asked = new Set();
@@ -343,6 +348,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const cityLook = () => Object.fromEntries(Object.keys(CL0).map(k => [k, F('city.' + k)]));
   let cityFx = 0;
   function zone(z, T, items) {
+    if (env.jerrySlide.fire(z)) return; // the trail of Jerry's slide looks the same in every style
     if (env.restyled('zone', z)) return;
     const left = z.d - z.t;
     if (z.k === 'toot') return whistle(z);
@@ -479,6 +485,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       boulder.rock(z, items);
     } else if (z.k === 'bbbomb') {
       env.beeboBomb(z, items);
+    } else if (crowKit.air(z, items) || jerryKit.air(z, items)) {
+      // Crow's abilities
     } else if (tarot.flying(z, items)) {
       // her cards in the air
     } else if (z.k === 'spill') {
@@ -524,6 +532,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     }
   }
   function ground(z, col, T) {
+    if (env.jerrySlide.oil(z)) return true;
     if (env.restyled('ground', z)) return true;
     const left = z.d - z.t;
     const fade = clamp(left * 3, 0, 1);
@@ -545,7 +554,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     if (z.k === 'bouldercurve') return boulder.edge(z, fade);
     if (z.k === 'giantrock') return boulder.rockSpot(z, col);
     if (z.k === 'bbbomb') return env.beeboRing(z, pen);
-    if (tarot.ground(z, col) || wetFloor(z, col)) return true;
+    if (crowKit.ground(z, col) || jerryKit.ground(z, col) || tarot.ground(z, col) || wetFloor(z, col)) return true;
     if (z.k === 'gimbaltar') return true; // drawn in frame(), with the surfaces on the street
     /* where Teleport lands, everyone sees it */
     switch (z.k) {
@@ -606,6 +615,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
           pen.alpha = 1;
         }
         return true;
+      case 'scout':
+        return env.scouting(pen, z); // the trinket, see fx/scout.js
       case 'toot':
         return true; /* her whistle is drawn in 3D, see whistle() */
       case 'can':
@@ -883,6 +894,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     s.still = 0;
     const h = hitOf(u.key, clip);
     const L = Cast.LIST[u.key].look || {};
+    /* upper: moves that lie over whatever her legs are doing, so she keeps running under them. See over in gfx.js */
+    if ((L.upper || []).includes(clip)) return void (s.over = { clip, t: 0, k: 0, rate: h / Math.max(.05, d), hit: h, legs: u.moving ? 0 : 1 });
     const t0 = L.snap && (L.attack || []).includes(clip) ? h * L.snap : 0;
     /* snap: skip that much of a basic attack's wind up, so the punch comes at once */
     s.act = { clip, rate: (h - t0) / Math.max(.05, d), hit: h, t0, d: Math.max(.05, d), e: 0 };
@@ -1200,6 +1213,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
                 ? { handR: null, foreR: null } // his right fist, for the charge of his E in fx/clobber-cel.js
               : m.kind === 'asset' && u.key === 'ike'
                 ? { handR: null } // his free hand, for the heart in fx/ike-cel.js
+              : m.kind === 'asset' && u.key === 'crow'
+                ? { muzzle: null, breech: null, barrel: null, six: null, sixload: null, perch: null } // where her repeater fires, and her pistol, where the shells fly out (fx/crow-cel.js) and where her bird sits (fx/crow-bird.js)
               : m.kind === 'asset' && L.shot === 'booze'
                 ? { handR: null } // Drunk's throwing hand, for fx/drunk.js
                 : m.kind === 'asset' && L.tail
@@ -1340,6 +1355,15 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return;
     }
 
+    if (s.over) {
+      const o = s.over, end = longOf(m, o.clip);
+      const on = o.rate > 1.5 && o.t < o.hit && (L.flip || []).includes(o.clip); // look.flip: when it has to be quick, it goes on into the wind up of the next attack
+      if (u.stun > 0 || u.dead || u.dash || (!on && (u.wind || (s.act && s.fresh)))) o.off = 1; // something else to do
+      o.t += dt * (o.t < o.hit ? o.rate : 1);
+      o.k = clamp(o.k + (o.off || o.t > end - .1 ? -dt / (o.off ? .05 : .1) : dt / .04), 0, 1);
+      o.legs = clamp(o.legs + (u.moving || s.v > 90 ? -dt : dt) / .1, 0, 1);
+      if (o.t >= end || (o.off && !o.k)) s.over = null;
+    }
     if (u.wind && !s.wound) {
       s.wound = true;
       act(u, own[s.n++ % own.length], Math.max(.05, u.wind.d - u.wind.t));
@@ -1353,7 +1377,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       const a = s.act;
       if (s.fresh) {
         s.fresh = 0;
-        blendTo(s, a.clip, a.t0 || 0, Math.min(.05, a.d * .4));
+        blendTo(s, a.clip, a.t0 || 0, Math.min(L.mix || .05, a.d * .4));
         s.once = true;
       } else if (a.swing === 2) {
         a.e += dt;
@@ -1401,7 +1425,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     } else if (!s.act) {
       const run = (u.moving || s.v > 90) && !(u.stun > 0) && !u.knock;
       const ride = L.loop && L.loop(u);
-      const go = ride || (run ? L.run || 'run' : s.rest || 'idle');
+      const gait = L.gait && L.gait(u); // [standing, running] while something else is in hand
+      const go = ride || (gait ? gait[run ? 1 : 0] : run ? L.run || 'run' : s.rest || 'idle');
       /* L.loop: a move that goes round on its own while it says so, like Ike on his bike */
 
       /* L.run: a champion without a run of his own walks with another move */
@@ -1427,6 +1452,20 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       if (run && Juice.J.lean && !look.lean) look.lean = [u.fx, u.fy, Juice.J.lean * RAD];
     }
 
+    /* tumble in the .json of a model: moves in which somebody also turns head over heels, far is how far round in each picture of the move, up and mid
+       the spot they turn round. Cut short, they turn the rest quickly */
+    const over = (INFO[u.key] || {}).tumble;
+    if (over) {
+      const T = s.act && s.fresh !== 1 && over[s.clip], full = Math.PI * 2;
+      if (T) {
+        const i = s.t * T.fps, n = Math.min(T.far.length - 1, Math.floor(i)), m = Math.min(T.far.length - 1, n + 1);
+        s.far = T.far[n] + (T.far[m] - T.far[n]) * (i - Math.floor(i));
+        s.round = T;
+        if (!u.dash && !u.moving) s.v = Math.min(s.v, 80); // standing: the speed of the dash, still fading, must not start the walk for a moment
+      } else if (s.far > 0 && (s.far += dt * 26) >= full) s.far = 0;
+      if (s.far > 0 && s.far < full) look.tumble = { far: s.far, up: s.round.up, mid: s.round.mid };
+    }
+
     s.k = Math.min(1, s.k + dt / (s.mix || .1));
     if (s.from) {
       s.from.t += dt;
@@ -1435,7 +1474,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     }
     if (s.k >= 1) s.from = null;
 
-    items.push({
+    s.drawn = {
       ...look,
       model: m,
       x,
@@ -1444,7 +1483,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       face: s.face,
       scale,
       anim: {
-        hide: L.hide ? L.hide(u) : null,
+        hide: L.hide ? L.hide(u, s.over) : null,
+        over: s.over,
         calm: L.calm && (s.clip === L.run || (s.from && s.from.clip === L.run)) ? { ...L.calm, clip: L.run } : null,
         /* also while the walk fades out, or he jerks forward when he stops */ clip: has(m, s.clip) ? s.clip : 'idle',
         t: s.act ? Math.min(s.t, longOf(m, s.clip) - .01) : s.t,
@@ -1459,7 +1499,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       ink: INK,
       ...(L.tail && env.litOf(u.id)), // how far his tail (tip) and his arms (paws) are lit, see goro.js
       tips
-    });
+    };
+    items.push(s.drawn); // what sits on them asks for it: on in gfx.js
   }
   const GOLDEN = { r: .9, g: .52, b: .06 };
   const MOVE = {};
@@ -1744,7 +1785,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     } else if (s.k === 'auto' && (Cast.LIST[s.key] || { look: {} }).look.shot === 'card') {
       tarot.shot(s, items, s.x, s.y, dx, dy);
     }
-    else {
+    else if (!crowKit.shot(s, items, s.x, s.y, dx, dy) && !jerryKit.shot(s, items, s.x, s.y, dx, dy)) {
       flying(s, items, al, dt);
     }
   }
@@ -1898,6 +1939,18 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   /* o: cam { x, y }, dist, F (how many pixels one unit is at distance 1), t, dt, units, shots, zones, coins, pos(u), me, shake */
   /* steam vents (o.vents, on and off from steam() in the engine): an iron grate in the street that glows for a second
      before it blows. The smoke is in fx/vents.js */
+  /* gates in a base wall (o.gates, the rules are n.gate in the engine): two posts and a see-through curtain in the color of the
+     team that walks through, drawn thinner when it is yours */
+  function gating(o, items) {
+    for (const g of o.gates || []) {
+      const x = (g.a.x + g.b.x) / 2, y = (g.a.y + g.b.y) / 2, l = Math.hypot(g.b.x - g.a.x, g.b.y - g.a.y) || 1;
+      const ux = (g.b.x - g.a.x) / l, uy = (g.b.y - g.a.y) / l, c = g.team ? '#e0404a' : '#3f8fe0';
+      const face = faceOf(-uy, ux);
+      for (const s of [-1, 1]) items.push({ model: shape('gatepost' + g.team), x: x + ux * s * 172, y: y + uy * s * 172, face, ink: INK });
+      items.push({ model: shape('gateweb' + g.team), x, y, face, see: (g.team ? .6 : .34) + .05 * Math.sin(NOW * 2.2) });
+      pen.line(x - ux * 165, y - uy * 165, x + ux * 165, y + uy * 165, c, 12);
+    }
+  }
   const ventS = new WeakMap();
   function venting(o) {
     for (const v of o.vents || []) {
@@ -1954,6 +2007,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const T = o.t;
     const dt = o.dt;
     venting(o);
+    gating(o, items);
     pen.end();
     items.push({ model: pen.model }, { model: FX.model });
     FX.begin();
@@ -2032,6 +2086,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     clobbering(dt, items, o.units, o.pos);
     boulder.tick(items, o.units, o.pos);
     tarot.tick(items, o.units, o.pos, o.sees, o);
+    crowKit.tick(items, dt, o);
+    jerryKit.tick(items, dt, o);
     env.auraing(dt, o.units, o.pos, o.sees);
     env.dizzying(dt, items, o.units, o.pos, o.sees, o);
     env.charming(dt, items, o.units, o.pos, o.sees, o);
@@ -2063,6 +2119,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     for (const z of o.zones) if (z.k === 'gimbaltar' && !z.done) svTar(z);
     env.restyleStep(dt, items); // after everything a style may draw: units, shots and zones
     env.flaming(); // after everything that burns
+    for (const z of o.zones) if (z.k === 'scout' && z.team === 0 && !z.done) env.shown(z);
     env.smogging(o, dt, items);
     env.wisping(); // and everything that smokes
     PF.in('Oil, tar and blood on the street');
@@ -2146,7 +2203,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   const INKED = -134; // out of the fog
   const spot = {};
   const still = matchMedia('(prefers-reduced-motion:reduce)');
-  function menu(all, pick, left, dt, low = 0, right = 0) {
+  function menu(all, pick, left, dt, low = 0, worn = {}, right = 0) {
     /* Gimbal stands last: his head sticks out to that side and would hide whoever is next to him */
     const keys = [...all.filter(k => !stubOf(k)), ...all.filter(k => stubOf(k))];
     NOW += dt;
@@ -2255,7 +2312,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         people.push(...env.svWait(q, x, y, q.face, dt, y < INKED));
         return;
       }
-      const hid = L.hide ? L.hide({}) : null;
+      const as = { chroma: Chromas.clean(k, worn[k]) }, hid = L.hide ? L.hide(as) : null, gait = L.gait && L.gait(as), own = c => (c && gait && c.clip === 'idle' ? { ...c, clip: gait[0] } : c); // Rook with her revolver stands and walks another way
       /* the home screen hides the same parts a match does when nothing is going on */
       people.push({
         model: m,
@@ -2266,14 +2323,14 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
         face: q.face,
         anim: walk
           ? {
-              clip: L.run || 'run',
+              clip: (gait && gait[1]) || L.run || 'run',
               t: q.rt,
-              from: { clip: q.clip, t: q.t },
+              from: own({ clip: q.clip, t: q.t }),
               k: q.w * (L.run ? 1 : .66),
               hide: hid,
               calm: L.run && L.calm ? { ...L.calm, clip: L.run } : null
             }
-          : { clip: q.clip, t: q.t, from: q.k < 1 ? q.from : null, k: q.k, hide: hid },
+          : own({ clip: q.clip, t: q.t, from: q.k < 1 ? own(q.from) : null, k: q.k, hide: hid }),
         ink: y < INKED ? INK : null,
         tips
       });
@@ -2285,6 +2342,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
 
     pen.end();
     const items = bath.items(T, people);
+    const cowgirl = people.find(p => p.model && p.model.key === 'crow');
+    if (cowgirl) crowKit.wait(cowgirl, items, T); // the crow on her hat
     items.push({ model: pen.model });
 
     for (const k of keys) {
@@ -2372,7 +2431,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       return ST;
     }
   });
-  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'ghosted', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'gimbal', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'marks', 'stone', 'styles', 'names', 'restyle']) {
+  for (const k of ['library', 'bolt', 'storm', 'hex', 'spells', 'blades', 'snorkel', 'nets', 'soaked', 'watershots', 'cracks', 'uppercut', 'clobber', 'aura', 'dizzy', 'coins', 'charmed', 'revealed', 'ghosted', 'vents', 'fists', 'goro', 'flames', 'wisps', 'smokey', 'gimbal', 'ike', 'beebo', 'cats', 'quake', 'ticket', 'chains', 'roamer', 'drunk', 'paints', 'drawn', 'marks', 'scout', 'stone', 'styles', 'names', 'restyle']) {
     share(Effects[k](env));
   }
   const {
@@ -2452,7 +2511,9 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   env.beeboHit = e => { const q = PEOPLE.get(e.u.id); if (q) { const home = e.how === 'home'; q.H.landed(home ? .12 : (e.n || 0) > .9 ? .07 : undefined, home); } /* the bat bites longer the harder he hit it */ if (!(env.off && env.off('beebo', 'splinters'))) env.woodHit(e.x, e.y, Math.max(30, e.h || 60), e.dx, e.dy, .7 + .6 * (e.n || 0)); };
   share(Effects.boulder(Object.assign(Object.create(env), { shape, SHAPES, INK })));
   share(Effects.tarot(Object.assign(Object.create(env), { INK })));
-  const { boulder, tarot } = env;
+  share(Effects.crowKit(env));
+  share(Effects.jerryKit(env));
+  const { boulder, tarot, crowKit, jerryKit } = env;
 
   /* window.W3 is what the testing tools (panel.js) read W3.lots from: the city's own buildings, made by city.js, in
      game coordinates */
@@ -2511,6 +2572,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     boulder,
     beebo: { hit: e => env.beeboHit(e), caught: e => env.beeboCaught(e), gone: e => env.beeboGone(e), hop: e => env.beeboHop(e), aim: (u, x, y, c, zones) => env.beeboAim(u, x, y, c, zones, env.pen) },
     tarot,
+    crowKit,
+    jerryKit,
     svPools,
     svAims: (...a) => env.svAims(...a),
     svLands: (...a) => env.svLands(...a),

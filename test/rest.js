@@ -5,6 +5,7 @@ const Y = 2130;
 
 const mk = (key, x) => {
   const w = M.World(MAPS.city);
+  if (key === 'smokey') w.set('CHAMPS.smokey.kit.vKind', 1); // his first kit
   const u = w.join('me', 0, key);
   w.rules.firstWave = 1e9;
   w.nextWave = 1e9;
