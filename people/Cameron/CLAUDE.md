@@ -20,6 +20,7 @@ Cameron wants to see above the map what the last push changed, and the one befor
 ## The shop
 
 - `public/shop.js` is the whole shop window. Recommended comes from `plan` in `champs.js`, what bots buy. The tabs are the tiers of `SHELVES` in `items.js`. `gives()` and `perks()` in it also make the card over the item slots.
+- Tiers: `itemPic()` in `game.js` gives every item picture `t1`, `t2` or `t3`, and `ui.css` draws the plate. Anything that shows an item gets it by itself.
 - Item names are placeholders: League's own where an item does much the same, plain ones where nothing matches. Only `name` in `items.js` changed, the keys stay.
 
 ## Snorkel's mark and net
@@ -458,6 +459,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 ## Log
 
 - 2027-01-02: The match screen is much slimmer, after League: the bottom bar is a third smaller each way, abilities stand over health and mana, eight stats with pictures (all sixteen when you point at your face or theirs), messages are a small line that goes away by itself, and the small map, music, top bar and target frame are smaller too. Which stats show is `Target.STAT` in `target.js`
+- 2027-01-02: Item tiers can be told apart at a glance: basic items sit on a gray plate, epic ones on a violet plate with a frame, legendary ones on gold with a thick dark frame. In the shop, your item slots, the target frame, the recap and the item cards
 - 2027-01-02: Only a test: the check of how bots shop no longer fails about 1 time in 4. The bots were fine, it gave them a hair too little time for their first look at the shop. It also checks now that bots use every item with an active they buy
 - 2027-01-02: Pings have their sounds, a quiet sonar blip for each of the five
 - 2027-01-02: Pings for your team: G, V or Alt and left click, on the street and on the small map, with a wheel while you hold it. Silent for now
