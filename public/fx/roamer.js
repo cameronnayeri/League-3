@@ -12,7 +12,7 @@
    Styles 2 and 5 (roamer-cel.js, roamer-laser.js) replace only the drawings, see mine(). The suitcase, the sounds and the timing stay in here
    Drawing only. The rules are in his block in champs.js, and hand over their own numbers, so what you see is what hits */
 (window.Effects ||= {}).roamer = env => {
-const F = window.FX.get, mine = name => !(env.off && env.off('roamer', name)); /* false: one of the styles draws this */ env.fx('Roamer suitcase', [['case.latch', 'Q latch sound: after the case bursts open', 0, -.32, .3, .01, ' s']]);
+const F = window.FX.get, mine = name => !(env.off && env.off('roamer', name)); /* false: one of the styles draws this */ env.fx('Porter suitcase', [['case.latch', 'Q latch sound: after the case bursts open', 0, -.32, .3, .01, ' s']]);
 const neu = u => !!(u.def && u.def.kit && u.def.kit.vKind === 2); /* his second kit */
 const place = u => env.POS ? env.POS(u) : [u.x, u.y], idOf = u => 'roamer' + (u && u.id != null ? u.id : u);
 /* where his suitcase (`case`) and his snapping hand (`hand`) are right now. Before he was ever drawn: about there */

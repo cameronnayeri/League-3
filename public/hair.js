@@ -17,7 +17,9 @@ export const FEEL = {
   stiff: .3, // how much a piece follows the bend of the piece above it. 0 is a string, 1 is a board
   reach: .85, // the farthest the tip can swing, next to the length of the strand
   side: .12, // how far a strand can swing to the wrong side of her, next to its length. The ponytail stays behind her when she stops
-  air: .025 // how much it moves when she stands still
+  air: .025, // how much it moves when she stands still
+  kick: .5, // how much of a push by what is in the way stays in the hair as speed. 0 and it only makes way
+  most: 0 // the fastest a piece can fly next to where it wants to be, in lengths of the strand a second. 0 is no limit
 };
 /* what is in the way: from bone, to bone, how thick next to the length of her upper body */
 const BODY = [['neck', 'hips', .4], ['armL', 'foreL', .13], ['armR', 'foreR', .13], ['shoulderL', 'armL', .16], ['shoulderR', 'armR', .16], ['head', 'head', .6]];
@@ -26,10 +28,21 @@ const BODY = [['neck', 'hips', .4], ['armL', 'foreL', .13], ['armR', 'foreR', .1
 export const CORD = { speed: 1.6, settle: .5, trail: .45, hang: .85, whip: .3, stiff: .3, reach: .7, side: .1, air: .012,
   body: [['legL', 'shinL', .2], ['shinL', 'footL', .16], ['legR', 'shinR', .2], ['shinR', 'footR', .16], ['spine', 'hips', .3]] };
 
+/* the stalk in the cowgirl's mouth, bones wheat0_0 and on: it points where her head does and bobs at every step */
+export const WHEAT = { speed: 2.6, settle: .16, trail: .5, hang: .05, whip: .25, stiff: .55, reach: .36, side: .5, air: .08, body: [] };
+
+/* a heavy braid down her back, like Crow's. Her arms are not in its way: a rifle coming up threw it over her shoulder */
+export const BRAID = { speed: 1.9, settle: .85, trail: .45, hang: .75, whip: .2, stiff: .55, reach: .2, side: .5, air: .006, kick: .1, most: 2.2, body: [['neck', 'hips', .4], ['head', 'head', .6]] };
+/* the same braid without the long part of her cape: it lies on the shawl, and what hangs below that falls on her back */
+export const BARE = { ...BRAID, free: 1, lay: .12 };
+
 export class Hair {
-  /* over: the skirt it hangs on (Tails, public/tails.js), so it lies on the cloth and never sinks into it. Update the skirt first */
+  /* over: the skirt it hangs on (Tails, public/tails.js), so it lies on the cloth and never sinks into it. Update the skirt first.
+     A list of them: the strand lies on a cape and goes where the cape goes, each piece on the cloth it was closest to */
   constructor(THREE, root, set = {}, bones = 'hair', over = null) {
-    this.over = over && over.ok ? over : null;
+    this.ride = Array.isArray(over);
+    this.overs = [].concat(over || []).filter(o => o.ok);
+    this.over = this.overs[0] || null;
     this.set = { ...FEEL, ...set };
     const by = {}, V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion();
     root.traverse(o => { if (o.isBone) by[o.name] = o; });
@@ -58,12 +71,19 @@ export class Hair {
 
     this.c = L.map(b => {
       const at = b.map(place);
-      let long = 0;
+      let long = 0, near = V();
       const p = at.map((q, i) => {
         const len = i ? q.distanceTo(at[i - 1]) : 0;
         long += len;
-        return { rest: q.clone().applyMatrix4(hi), low: q.clone().applyMatrix4(ri), len, k: i / (at.length - 1), p: V(), v: V(), at: V(), was: V(), lean: V(), t: V(), old: V(),
-          off: this.over ? this.above(q) : 0, clear: this.body.map(l => Math.min(l.thick, this.gap(q, l) * .96)) }; // hair that lies on her stays as close as it was made
+        /* lay: it lies this far from the cloth at most, next to the length of her upper body, also when it was made further away. What hangs below the cloth moves along */
+        let on = this.lie(q), low = q;
+        if (set.lay && i) {
+          if (on.on && on.off > set.lay * tall) near.copy(this.U).multiplyScalar(set.lay * tall - on.off);
+          low = q.clone().add(near);
+          if (on.on) on = this.lie(low);
+        }
+        return { rest: q.clone().applyMatrix4(hi), low: low.clone().applyMatrix4(ri), len, k: i / (at.length - 1), p: V(), v: V(), at: V(), was: V(), lean: V(), t: V(), old: V(),
+          ...on, clear: this.body.map(l => Math.min(l.thick, this.gap(q, l) * .96)) }; // hair that lies on her stays as close as it was made
       });
       // which side of her it hangs on, seen from above
       const from = place(this.head).applyMatrix4(ri), out = p[p.length - 1].low.clone().sub(from), up = V().set(0, 0, 1).applyQuaternion(root.getWorldQuaternion(Q()).invert());
@@ -99,11 +119,36 @@ export class Hair {
     return C.addScaledVector(B, -u).length();
   }
 
+  /* which cloth a point of the strand lies on, how far outside it, and where that is next to the two bones of the cloth around it */
+  lie(q) {
+    /* free: a piece below the hem of the cloth lies on nothing */
+    if (!this.over) return { off: 0 };
+    if (!this.ride) return { off: this.above(q) };
+    const { A, B, C } = this;
+    let near = 1e9, on = null, below = false;
+    for (const cloth of this.overs) for (const c of cloth.c) c.b.forEach((b, i) => {
+      const next = c.b[i + 1], last = c.b[i - 1];
+      A.setFromMatrixPosition(b.matrixWorld);
+      if (next) B.setFromMatrixPosition(next.matrixWorld).sub(A);
+      else B.copy(A).sub(C.setFromMatrixPosition(last.matrixWorld));
+      const u = Math.min(1, Math.max(0, C.copy(q).sub(A).dot(B) / (B.lengthSq() || 1))), d = C.addScaledVector(B, -u).length();
+      if (d < near) {
+        near = d;
+        below = u === 1 && !next;
+        /* halfway down a piece it is all that piece's, near a joint half the neighbour's */
+        const other = u < .5 ? last : next, part = other ? Math.abs(u - .5) : 0;
+        on = { cloth, bones: [[b, 1 - part], ...(other ? [[other, part]] : [])] };
+      }
+    });
+    if (below && this.set.free) return { off: -1e9 };
+    return { on: { cloth: on.cloth, bones: on.bones.map(([b, w]) => ({ b, w, p: q.clone().applyMatrix4(b.matrixWorld.clone().invert()) })) }, off: this.above(q, on.cloth) };
+  }
+
   /* how far a point is outside the cloth, next to the strip that is closest. Its way out is in U */
-  above(p) {
+  above(p, over = this.over) {
     const { B, C, U } = this;
     let near = 1e9, far = 0;
-    for (const c of this.over.c) {
+    for (const c of over.c) {
       for (let i = 0; i < c.b.length; i++) {
         C.setFromMatrixPosition(c.b[i].matrixWorld);
         if (i + 1 < c.b.length) B.setFromMatrixPosition(c.b[i + 1].matrixWorld).sub(C); // the last piece goes on the way the one before it goes
@@ -112,7 +157,7 @@ export class Hair {
         const d = C.lengthSq();
         if (d < near) {
           near = d;
-          U.copy(c.out).transformDirection(this.over.hips.matrixWorld);
+          U.copy(c.out).transformDirection(over.hips.matrixWorld);
           far = -C.dot(U);
         }
       }
@@ -147,6 +192,12 @@ export class Hair {
         q.at.x += Math.sin(this.t * 1.7 + q.k * 2 + c.long) * s.air * c.long * size * q.k;
         q.at.y += Math.sin(this.t * 1.25 + q.k * 1.6) * s.air * c.long * size * q.k;
       }
+      if (this.ride) c.p.forEach((q, i) => { // it lies on the cape: where the cloth is now, that is where it wants to be
+        if (!i || !q.on) return;
+        A.set(0, 0, 0);
+        for (const o of q.on.bones) A.addScaledVector(B.copy(o.p).applyMatrix4(o.b.matrixWorld), o.w);
+        q.at.lerp(A, i > 1 ? 1 : .5);
+      });
     }
     if (!this.live) {
       this.live = true;
@@ -188,7 +239,7 @@ export class Hair {
               if (d < need) q.p.addScaledVector(C, (need - d) / (d || 1));
             });
             if (this.over) {
-              const need = q.off * size - this.above(q.p);
+              const need = q.off * size - this.above(q.p, q.on ? q.on.cloth : this.over);
               if (need > 0) q.p.addScaledVector(this.U, need);
             }
             const past = A.copy(c.p[0].p).sub(q.p).dot(c.way) - c.long * size * s.side * q.k;
@@ -201,7 +252,12 @@ export class Hair {
         }
         for (let i = 1; i < n; i++) { // what stopped it takes its speed too
           const q = c.p[i];
-          q.v.lerp(A.copy(q.p).sub(q.old).divideScalar(h), .5);
+          if (s.most) { // what is in the way, or cloth that moves under it, never makes it jump
+            B.copy(q.at).sub(q.was).divideScalar(steps).add(q.old);
+            const d = A.copy(q.p).sub(B).length(), top = s.most * c.long * size * h * q.k;
+            if (d > top) q.p.copy(B).addScaledVector(A, top / d);
+          }
+          q.v.lerp(A.copy(q.p).sub(q.old).divideScalar(h), s.kick);
         }
       }
     }

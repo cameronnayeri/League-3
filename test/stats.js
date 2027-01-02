@@ -3,7 +3,7 @@ require('./stock/items.js');
 const { M, MAPS, ok } = require('./lib.js'), T = require('../public/tips.js'), near = (a, b, e = .6) => Math.abs(a - b) <= e;
 /* two champions beside each other, far from everything that heals them */
 const mk = (key = 'clobber', foe = 'clobber') => {
-  const w = M.World(MAPS.city); w.rules.firstWave = 1e9; w.nextWave = 1e9; w.rules.regen = 0; w.opt.towers = false; for (const c of w.camps) c.next = 1e9;
+  const w = M.World(MAPS.city); w.set('CHAMPS.smokey.kit.vKind', 1); /* his first kit, the new one is in jerry.js */ w.rules.firstWave = 1e9; w.nextWave = 1e9; w.rules.regen = 0; w.opt.towers = false; for (const c of w.camps) c.next = 1e9;
   const u = w.join('me', 0, key), t = w.join('foe', 1, foe); u.x = u.px = -500; u.y = u.py = t.y = t.py = 2130; t.x = t.px = -370;
   w.go = s => { const ev = []; for (let i = 0; i < s * 60; i++) { w.tick(); ev.push(...w.events); } return ev; };
   const set = (k, v, who = key) => w.set(`CHAMPS.${who}.${k}`, v);

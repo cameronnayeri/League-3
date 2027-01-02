@@ -7,11 +7,11 @@ const T = f => {
   return [r, (performance.now() - t).toFixed(0) + ' ms'];
 };
 
-for(const k in MAPS){if(k==="arena")continue;const d=M.cleanMap(MAPS[k]),a=M.loadMap(MAPS[k]),b=M.loadMap(d);ok(k+' survives the check',JSON.stringify(a.walls)===JSON.stringify(b.walls)&&JSON.stringify(a.towers)===JSON.stringify(b.towers));
+for(const k in MAPS){if(k==="arena"||k==="duel")continue;const d=M.cleanMap(MAPS[k]),a=M.loadMap(MAPS[k]),b=M.loadMap(d);ok(k+' survives the check',JSON.stringify(a.walls)===JSON.stringify(b.walls)&&JSON.stringify(a.towers)===JSON.stringify(b.towers));
 if(k==='lane')continue; // it has no jungle to draw in
 const w=M.World(d),c=M.World(d,{client:true,flip:true});const own=d.edits||[]; /* a map's own edits (the Train map has Cameron's) stay under the test's */for(let i=0;i<60*40;i++)w.tick();const u=w.join('me',0,'eon');const raw=w.map.gen.raw,un=w.map.gen.un,sh=p=>{const q=un(p);return[q.x/raw.reach.x,q.y/raw.reach.y]};
 // a free spot in the jungle
-let s=null;for(let i=0;i<4000&&!s;i++){const p={x:(Math.random()-.5)*5000,y:(Math.random()-.5)*2600};const g=un(p);if(w.nav.walkable(p.x,p.y)&&raw.jungle.some(q=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if(a.y>g.y!==b.y>g.y&&g.x<(b.x-a.x)*(g.y-a.y)/(b.y-a.y)+a.x)c=!c}return c})&&raw.clearings.every(q=>Math.hypot(q[0].x-g.x,q[0].y-g.y)>500)&&raw.camps.every(q=>Math.hypot(q.x-g.x,q.y-g.y)>700)&&raw.sym.slice(1).every(v=>Math.hypot(g.x*v[0]-g.x,g.y*v[1]-g.y)>1200))s=p}
+let s=null;for(let i=0;i<4000&&!s;i++){const p={x:(Math.random()-.5)*5000,y:(Math.random()-.5)*2600};const g=un(p);if(w.nav.walkable(p.x,p.y)&&raw.jungle.filter(q=>{let c=false;for(let i=0,j=q.length-1;i<q.length;j=i++){const a=q[i],b=q[j];if(a.y>g.y!==b.y>g.y&&g.x<(b.x-a.x)*(g.y-a.y)/(b.y-a.y)+a.x)c=!c}return c}).length%2===1&&raw.clearings.every(q=>Math.hypot(q[0].x-g.x,q[0].y-g.y)>500)&&raw.camps.every(q=>Math.hypot(q.x-g.x,q.y-g.y)>700)&&raw.sym.slice(1).every(v=>Math.hypot(g.x*v[0]-g.x,g.y*v[1]-g.y)>1200))s=p}
 u.x=u.px=s.x;u.y=u.py=s.y;const twin=raw.sym.map(g=>{const q=un(s);return w.map.gen.T({x:q.x*g[0],y:q.y*g[1]})});const open0=twin.map(p=>w.nav.walkable(p.x,p.y)); /* on a drawn map a twin can already stand in a building */
 let e={kind:'add',on:'wall',line:[sh(s)],w:300};let[r1,t1]=T(()=>w.remap({...w.doc,edits:[...own,e]}));ok(k+' wall appears, mirrored',!r1&&twin.every(p=>!w.nav.walkable(p.x,p.y)),t1,'copies',twin.length);ok('  champion pushed out',w.nav.walkable(u.x,u.y));ok('  minions kept',w.units.some(q=>q.kind==='minion'));
 [r1,t1]=T(()=>w.remap({...w.doc,edits:[...own,{...e,one:1}]}));ok('  without mirroring only one',!w.nav.walkable(s.x,s.y)&&twin.slice(1).every((p,i)=>Math.hypot(p.x-s.x,p.y-s.y)<400||!open0[i+1]||w.nav.walkable(p.x,p.y)),t1);

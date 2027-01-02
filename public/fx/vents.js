@@ -2,8 +2,10 @@
 /* The smoke that hides people: the brush in the alleys and the steam vents. A few giant lumps in two flat colors, with dark gaps where they meet,
    after the smoke in Promare (sakugabooru post 111890, Cameron's pick "Giants").
 
-   A cloud is a few big masses, and lumps well up on top of each one and roll down over it. They are real balls in space, so they hide each other and people stand
+   A cloud is a few big masses of very different sizes, and a few lumps rise from the foot of each one, grow on the way up and melt into it behind the top. They are real balls in space, so they hide each other and people stand
    in front of them or behind. Then the picture is made flat: the light knows the mass first and the lump second, and what lies deep between two lumps falls into the shade.
+
+   The edge of the smoke is the edge of the hiding. Every mass reaches over that line by a bit of its own, so it is loose, and dark low ones fill every spot the big ones leave open, so no slider can open a hole.
 
    Clouds nobody you can see is in are thick. As soon as one of them is somebody you can see, that whole cloud fades and is drawn a bit differently: its light side goes
    thin and its gaps stay as lines. Everyone inside gets a little darker. It only goes by the units this page draws, so it never tells that somebody hidden is in there.
@@ -23,13 +25,13 @@
 const { R, PITCH, clamp, fx, set } = env, THREE = R.three;
 fx('Smog', [
   ['smog.col', 'Light side', '#dcd3dc', 0, 0, 0, 'color'], ['smog.low', 'Light side, down by the street', '#cbbfd0', 0, 0, 0, 'color'], ['smog.dark', 'Shadow side', '#7d7790', 0, 0, 0, 'color'], ['smog.deep', 'Shadow side, down by the street', '#5d5775', 0, 0, 0, 'color'],
-  ['smog.lit', 'How much of it is in the light', .5, 0, 1, .01, ''], ['smog.gap', 'Dark gaps between the lumps', 1, 0, 3, .05, ' x'], ['smog.bend', 'How uneven the outlines are', 1, 0, 3, .05, ' x'],
-  ['smog.size', 'Size of the clouds', 1, .6, 1.4, .01, ' x'], ['smog.lump', 'Size of the lumps', .8, .4, 1.1, .01, ' x'], ['smog.high', 'How high they stand', 1, .3, 1.5, .01, ' x'], ['smog.life', 'How long a lump lasts', 5.2, 1, 20, .1, ' s'], ['smog.draws', 'Drawings a second', 12.5, 4, 60, .5, ''],
+  ['smog.lit', 'How much of it is in the light', .5, 0, 1, .01, ''], ['smog.gap', 'Dark gaps between the lumps', 1.8, 0, 3, .05, ' x'], ['smog.bend', 'How uneven the outlines are', 1, 0, 3, .05, ' x'],
+  ['smog.tall', 'How high it stands', 1, .3, 2, .01, ' x'], ['smog.flow', 'How long a lump lasts: longer is a slower flow', 14, 2, 40, .5, ' s'], ['smog.blob', 'Size of the big masses', 1, .5, 1.5, .01, ' x'], ['smog.bump', 'Size of the lumps on them', .8, .3, 1.2, .01, ' x'], ['smog.loose', 'How loose the outline is', 1, 0, 2, .05, ' x'], ['smog.fine', 'Small ones between the big masses', 1, .2, 4, .05, ' x'], ['smog.draws', 'Drawings a second', 12.5, 4, 60, .5, ''],
   ['smog.open', 'With somebody you see inside: how solid the light side stays', .42, 0, 1, .01, ' x'], ['smog.lines', 'With somebody you see inside: how solid the shadow side stays', .74, 0, 1, .01, ' x'], ['smog.light', 'With somebody you see inside: how much lighter', .35, 0, 1, .01, ' x'],
   ['smog.dim', 'Whoever is inside: how much darker', .74, 0, .95, .01, ' x'], ['smog.clear', 'Whoever is inside: how see-through', .2, 0, .8, .01, ' x'], ['smog.fast', 'How long that change takes', .15, .02, 1, .01, ' s'],
   ['smog.muffle', 'You are inside: how muffled everything else sounds', .7, 0, 1, .01, ' x']]);
 const S = set('smog');
-const TAU = Math.PI * 2, SN = Math.sin(PITCH), CS = Math.cos(PITCH), CAP = 1600, BITES = 200, LUMPS = 6;
+const TAU = Math.PI * 2, SN = Math.sin(PITCH), CS = Math.cos(PITCH), CAP = 2400, BITES = 300, LUMPS = 3;
 const mix = (a, b, k) => a + (b - a) * k, ramp = (a, b, t) => clamp((t - a) / (b - a), 0, 1), out = t => 1 - (1 - clamp(t, 0, 1)) ** 2.6, ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const dice = seed => { let s = Math.floor(seed * 7919 + 13) >>> 0 || 1; return (a = 0, b = 1) => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return a + ((t ^ t >>> 14) >>> 0) / 4294967296 * (b - a); }; };
 
@@ -148,26 +150,60 @@ function depth(p, x, y) {
   }
   return c ? d : -d;
 }
-/* one mass: where, how big, and the lumps that well up on it one after the other */
-function mass(x, y, z, r, seed, n = LUMPS) {
-  const g = dice(seed), off = g(0, TAU);
-  return { x, y, z, r, ph: g(), late: g(0, .25), wob: g(-1, 1), lumps: Array.from({ length: n }, (_, k) => { const s = k < n * .25 ? g(.85, 1.05) : k < n * .6 ? g(.58, .78) : g(.34, .5); return { az: off + k * 2.39996 + g(-.3, .3), ph: (k * .6180339 + g(0, .06)) % 1, s, each: s < .55 && g() < .5 ? 2 : 1, k: Array.from({ length: 4 }, () => g(.88, 1.12)) }; }) };
+/* one mass: a dome. wide: how far it reaches on the street, top: how high it stands. The ball behind it sinks into the street, so a low one is as wide as a high one and nothing opens up between them.
+   room: how far it is to the edge of the area, in 16 directions. Its lumps stay within that */
+function mass(x, y, wide, top, seed, n, room, dark) {
+  const g = dice(seed), off = g();
+  return { x, y, wide, top, dark, ph: g(), late: g(0, .25), room, lumps: Array.from({ length: n }, (_, k) => ({ side: ((k * .6180339 + off) % 1 - .5) * 2.4, ph: (k / n + g(0, .1)) % 1, s: g(.66, .9), k: Array.from({ length: 4 }, () => g(.88, 1.12)) })) };
 }
-const ended = (id, x, y, r, M) => ({ id, x, y, r, M, open: 0 });
-/* the brush: masses all over it. Those near the edge are smaller, so the smoke ends where the hiding ends */
-function patch(id, x0, y0, x1, y1, deep) {
-  const M = [], step = 104;
-  let row = 0;
-  for (let y = y0 + step * .3; y < y1; y += step * .84, row++) for (let x = x0 + step * (row & 1 ? .8 : .3); x < x1; x += step) {
-    const px = x + (rnd(x, y) - .5) * step * .55, py = y + (rnd(y, x) - .5) * step * .55, d = deep(px, py);
-    if (d < 14) continue;
-    const r = Math.min(104, 44 + d * .62) * (.8 + .34 * rnd(py, px));
-    M.push(mass(px, py - r * .25 /* a ball stands up from its spot, so it moves a bit toward the camera to cover it */, r * .42 + Math.min(26, d * .16), r, rnd(px, py + 3) * 500 + 1));
+/* how far it is from a spot inside an outline to its edge, that way */
+function until(q, x, y, a) {
+  const dx = Math.cos(a), dy = Math.sin(a);
+  let d = 1e9;
+  for (let i = 0, k = q.length - 1; i < q.length; k = i++) {
+    const ex = q[i].x - q[k].x, ey = q[i].y - q[k].y, c = dx * ey - dy * ex;
+    if (Math.abs(c) < 1e-6) continue;
+    const px = q[k].x - x, py = q[k].y - y, t = (px * ey - py * ex) / c, u = (px * dy - py * dx) / c;
+    if (t > 0 && u >= 0 && u <= 1) d = Math.min(d, t);
   }
-  return ended(id, (x0 + x1) / 2, (y0 + y1) / 2, Math.hypot(x1 - x0, y1 - y0) / 2, M);
+  return d;
 }
-/* a steam vent: placed by hand, for a circle of 200. Every other vent is the other way round */
-const GIANT = [[-20, 26, 82, 112], [-122, -16, 46, 84], [108, -4, 50, 96], [20, -112, 34, 90], [-92, -116, 18, 68], [134, -96, 16, 64], [-36, -48, 28, 66]];
+/* an area of smoke: its outline q is where the hiding starts and ends, in the rules too */
+function area(id, q) {
+  const xs = q.map(v => v.x), ys = q.map(v => v.y), x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys);
+  return { id, q, x: (x0 + x1) / 2, y: (y0 + y1) / 2, x0, x1, y0, y1, r: Math.hypot(x1 - x0, y1 - y0) / 2, M: [], made: '', open: 0 };
+}
+/* what stands in it. First a few big masses of very different sizes, never the same one in a row. Then dark ones, low and in the shade, over every spot that is still open: they are
+   the broad gaps between the big ones. Both make the outline together, and each reaches over the line by its own bit, so it is loose and lumpy. Spots are checked one by one, so nothing stays open */
+const SPILL = 26;
+function fill(p) {
+  const key = S.blob + ' ' + S.fine + ' ' + S.loose, { q } = p;
+  if (p.made === key) return;
+  p.made = key;
+  p.M = [];
+  let open = [];
+  const spots = [], G = clamp(p.r / 26, 14, 20);
+  for (let y = p.y0 + G / 2; y < p.y1; y += G) for (let x = p.x0 + G / 2; x < p.x1; x += G) {
+    const d = depth(q, x, y);
+    if (d > 5) open.push([x, y]);
+    if (d > 14) spots.push([x, y, d]);
+  }
+  const all = open.length, over = (x, y) => SPILL * S.loose * rnd(y + 2, x) ** 1.5;
+  const put = (list, least, dark) => {
+    let best = null, most = 0;
+    for (const o of list) { const w = (o[2] * .98 - G * .6) ** 2; let k = 0; for (const c of open) if ((c[0] - o[0]) ** 2 + (c[1] - o[1]) ** 2 < w) k++; if (k > least && k * o[3] > most) { most = k * o[3]; best = o; } }
+    if (!best) return false;
+    const [x, y, w] = best, far = (w * .98 - G * .6) ** 2;
+    open = open.filter(c => (c[0] - x) ** 2 + (c[1] - y) ** 2 >= far);
+    p.M.push(mass(x, y, w, dark ? w * .6 : Math.min(w, 46 + w * .46) * (.78 + .5 * rnd(x + 1, y)), rnd(x, y + 3) * 500 + 1, dark ? 0 : LUMPS, Array.from({ length: 16 }, (_, i) => until(q, x, y, i / 16 * TAU)), dark));
+    return true;
+  };
+  /* the weight at the end mixes big and small, or the biggest ones would line up like beads */
+  const big = spots.filter((o, i) => i % 2 === 0 && o[2] > 30).map(([x, y, d]) => { const w = Math.min(d + over(x, y), mix(52, 145, rnd(x + 5, y)) * S.blob); return [x, y, w, mix(.5, 1.5, rnd(y + 7, x)) / w ** .9]; });
+  for (let n = 0; n < 40 && put(big, open.length > all * .4 ? 0 : all * .04 / S.fine, false); n++);
+  const low = spots.map(([x, y, d]) => [x, y, Math.min(d + over(x, y), mix(34, 84, rnd(x + 9, y))), 1]);
+  for (let n = 0; n < 150 && open.length && put(low, 0, true); n++);
+}
 let patches = [], vents = new Map(), nav = null, busy = new Set();
 function smogMap(M) {
   nav = M.nav;
@@ -175,15 +211,13 @@ function smogMap(M) {
   let id = 0;
   /* the same small ones are left out as in engine.js, so the numbers are the ones in nav.bush */
   patches = M.brush.filter(q => Math.abs(q.reduce((s, v, i) => { const b = q[(i + 1) % q.length]; return s + v.x * b.y - b.x * v.y; }, 0)) >= 20000).map(q => {
-    const xs = q.map(v => v.x), ys = q.map(v => v.y);
-    return patch(++id, Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys), (x, y) => depth(q, x, y));
+    return area(++id, q);
   });
 }
 const ventOf = v => {
   let p = vents.get(v);
   if (!p) {
-    const k = v.r / 200, side = rnd(v.x, v.y) < .5 ? -1 : 1;
-    vents.set(v, (p = ended(v.id, v.x, v.y, v.r, GIANT.map(([x, y, z, r], i) => mass(v.x + x * k * side, v.y + y * k, z * k, r * k, (rnd(v.y, v.x) * 90 | 0) * 31 + i * 7 + 5)))));
+    vents.set(v, (p = area(v.id, Array.from({ length: 36 }, (_, i) => ({ x: v.x + Math.cos(i / 36 * TAU) * v.r, y: v.y + Math.sin(i / 36 * TAU) * v.r })))));
     p.vent = v;
     p.k = v.on ? 1 : 0;
   }
@@ -199,6 +233,24 @@ function within(u, x, y, dt) {
   dims.set(u, k);
   return k;
 }
+/* a trinket of your own team shows this place: clouds that lie in it for a third or more are open, also when nobody is in there. Never for an enemy's: nothing here may tell more than this page knows */
+const shows = new WeakMap(); // looked up five times a second: a vent can start meanwhile
+function shown(z) {
+  if (!nav) return;
+  let s = shows.get(z);
+  if (!s || Math.abs(env.NOW - s.at) > .2) shows.set(z, (s = { at: env.NOW, ids: inside(z.x, z.y, z.r) }));
+  for (const b of s.ids) busy.add(b);
+}
+function inside(x, y, r) {
+  const ids = [], all = new Map();
+  for (let j = Math.max(0, Math.floor((y - r - nav.oy) / nav.D)); j <= Math.min(nav.H - 1, Math.floor((y + r - nav.oy) / nav.D)); j++)
+    for (let i = Math.max(0, Math.floor((x - r - nav.ox) / nav.D)); i <= Math.min(nav.W - 1, Math.floor((x + r - nav.ox) / nav.D)); i++) {
+      const b = nav.bush[j * nav.W + i];
+      if (b && Math.hypot(nav.ox + (i + .5) * nav.D - x, nav.oy + (j + .5) * nav.D - y) <= r) all.set(b, (all.get(b) || 0) + 1);
+    }
+  for (const [b, k] of all) { let of = 0; for (const q of nav.bush) if (q === b) of++; if (k >= of / 3) ids.push(b); }
+  return ids;
+}
 /* only bodies and what they hold (they have an ink line): light and shadows would turn into solid shapes. Simple meshes share one material between all copies */
 function shadow(items, from, k) {
   for (let i = from; i < items.length; i++) { const it = items[i]; if (!it.ink || !it.model || it.model.kind === 'mesh') continue; it.dim = k * S.dim; it.see = (it.see ?? 1) * (1 - k * S.clear); }
@@ -211,20 +263,25 @@ function ball(x, y, z, r, mx, my, mz, open) {
 }
 /* T: the clock, in steps. A vent throws its masses out of the grate, and lifts a little while it is eaten */
 function draw(p, T) {
-  const v = p.vent, big = S.size, grow = v && v.on ? p.k : 1, gone = v && !v.on ? 1 - p.k : 0, open = ease(p.open), now = [];
+  fill(p);
+  const v = p.vent, grow = v && v.on ? p.k : 1, gone = v && !v.on ? 1 - p.k : 0, open = ease(p.open), now = [];
   if (gone >= 1) return;
   for (const m of p.M) {
     const k = v ? out(grow * 1.35 - m.late) : 1;
     if (k < .03) continue;
-    const x = v ? v.x + (m.x - v.x) * k : m.x, y = v ? v.y + (m.y - v.y) * k : m.y, r = m.r * big * mix(.35, 1, k) * (1 + .03 * Math.sin((T / S.life + m.ph) * TAU)), z = (m.z * k + gone * 40 * (1 - m.late)) * S.high;
+    const x = v ? v.x + (m.x - v.x) * k : m.x, y = v ? v.y + (m.y - v.y) * k : m.y, big = mix(.35, 1, k), beat = Math.sin((T / S.flow + m.ph) * TAU);
+    const wide = m.wide * big * (1 + .02 * beat), top = m.top * big * S.tall * (1 + .07 * beat), r = top < wide ? (wide * wide + top * top) / (2 * top) : wide, z = top - r + gone * 40 * (1 - m.late);
     now.push([x, y, z, r]);
-    rims.push([x, y, z, r * 1.75]);
-    ball(x, y, z, r * .84, x, y, z, open);
+    rims.push([x, y, z, r + wide * .6]);
+    const sun = m.dark ? r * 4 : 0; // a mass is lit by where on it you are. With its middle far off toward the light, all of it is in the shade
+    ball(x, y, z, r, x - .256 * sun, y + .393 * sun, z + .884 * sun, open);
+    const low = Math.acos(clamp(-z / r, -.17, 1)); // where the dome meets the street
+    /* a lump comes up from below, out of the gap at the foot of the mass on the side you see, grows while it climbs, and has become the mass itself before it gets to the top. It never swells up on the spot,
+       and never sits in the middle of a mass: a circle in a circle looks like a pimple or an eye */
     for (const l of m.lumps) {
-      const at = T / S.life + l.ph + m.ph, turn = Math.floor(at / l.each), t = at / l.each - turn, kk = l.k[turn % 4], az = l.az + (kk - 1) * 4 + (turn >> 2) * 1.3, th = mix(.1, 1.75, t), end = 1 - ease((t - .72) / .28);
-      const dir = -Math.sin(az) * Math.sin(th) * CS + Math.cos(th) * SN, small = 1 - .85 * ramp(.62, .92, dir) * (1 - ramp(.5, .85, l.s)); // a small one that looks straight at you would be a ring, like a button
-      const s = l.s * kk * S.lump * r * Math.min(out(t / .3), mix(.35, 1, end)) * small, c = r * .84 * mix(.8, 1, end) + s * (1.05 * out(t / .5) - 1);
-      ball(x + Math.cos(az) * Math.sin(th) * c, y + Math.sin(az) * Math.sin(th) * c, z + Math.cos(th) * c, s, x, y, z, open);
+      const at = T / S.flow + l.ph + m.ph, turn = Math.floor(at), t = at - turn, kk = l.k[turn & 3], az = -TAU / 4 + l.side + (kk - 1) * 5, th = low * mix(1, .45, t), sin = Math.sin(th), rise = mix(-.1, .42, ease(t / .3)) * (1 - ease((t - .3) / .55)) - .02;
+      const s0 = r * mix(.42 * l.s * kk * S.bump / .64, .97, ease(t) ** 1.3), room = m.room[Math.round(az / TAU * 16) & 15] * big + 14 * S.loose - sin * (r - s0 * (1 - rise)), s = t > .8 ? s0 : Math.min(s0, s0 * .5 + Math.max(0, room) * .7), d = r - s * (1 - rise);
+      if (s > 5) ball(x + Math.cos(az) * sin * d, y + Math.sin(az) * sin * d, z + Math.cos(th) * d, s, x, y, z + r * 1.5 * (1 - ease(t / .32)) /* down there it is still in the shade, the light reaches it on the way up */, open);
     }
   }
   /* the first push is pointed: a spire out of the grate */
@@ -268,9 +325,10 @@ function smogging(o, dt, items) {
   busy.clear();
   if (!balls.n) return;
   for (const [k, u] of [['col', 'light'], ['low', 'low'], ['dark', 'dark'], ['deep', 'deep']]) { C.set(S[k]); U[u].value.set(C.r, C.g, C.b); }
-  U.clock.value = T * 4 % 1000; U.bend.value = S.bend; U.lit.value = S.lit; U.gap.value = S.gap; U.thin.value.set(S.open, S.lines, S.light);
+  U.clock.value = T * 20 / S.flow % 1000; // the outlines change as slowly as the smoke flows
+  U.bend.value = S.bend; U.lit.value = S.lit; U.gap.value = S.gap; U.thin.value.set(S.open, S.lines, S.light);
   for (const [q, per] of [[balls, 8], [bites, 4]]) { q.g.instanceCount = q.n; if (!q.n) continue; q.all.clearUpdateRanges(); q.all.addUpdateRange(0, q.n * per); q.all.needsUpdate = true; }
   items.push({ model });
 }
-return { smogMap, within, shadow, smogging, smogJobs };
+return { smogMap, within, shown, shadow, smogging, smogJobs };
 };

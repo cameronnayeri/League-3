@@ -3,7 +3,7 @@
 /* The side panel of a practice room: Practice, Numbers and Map. It never changes the game itself, it asks (c.ask) and is told. */
 window.Panel = c => {
 const { el } = c, { TUNE, GEN, PICK, CHAMPS, noteOf, clamp, dist } = Moba, box = document.getElementById('tools'), P = c.P;
-const S = { tab: 'go', open: false, place: null, dummy: { key: Moba.ROSTER[0], mode: 'still', side: 1, level: 1 }, groups: { Towers: 1 }, find: '', only: false, gen: {}, tool: 'add', on: 'wall', cut: 'all', w: 320, mirror: true, free: false, stroke: null, drag: null, hot: null, kind: 'store', sel: null };
+const S = { tab: 'go', open: false, place: null, dummy: { key: Moba.ROSTER[0], mode: 'still', side: 1, level: 1, skill: 'medium' }, groups: { Towers: 1 }, find: '', only: false, gen: {}, tool: 'add', on: 'wall', cut: 'all', w: 320, mirror: true, free: false, stroke: null, drag: null, hot: null, kind: 'store', sel: null };
 try { const q = JSON.parse(localStorage.mobaTools || 'null'); if (q) { S.open = !!q.open; S.tab = ['num', 'fx'].includes(q.tab) ? q.tab : 'go'; } } catch {} // whether the tools were open last time
 const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.open, tab: S.tab }); } catch {} };
   let rows = [];
@@ -252,6 +252,23 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
     }
     return d;
   }
+  /* Rook's weapon and coat, while you play her (chromas.js) */
+  function chr() {
+    const d = el('div', 'chr');
+    let was = '';
+    const up = () => {
+      const { key, chroma = 0 } = c.me || {};
+      d.hidden = !Chromas.has(key);
+      if (d.hidden || was === key + chroma) return;
+      was = key + chroma;
+      const pick = n => pt('chroma', { n });
+      d.replaceChildren(...Chromas.buttons(key, chroma, pick));
+      if (Chromas.LIST[key].coat) d.append(el('i', 'br'), ...Chromas.buttons(key, chroma, pick, false, true)); // on a row of their own
+    };
+    up();
+    rows.push(up);
+    return d;
+  }
   /* every ability in the current look or style 2 (fx/restyle.js). Only on this computer */
   function looks() {
     const s = window.W3 && W3.styleSwitch;
@@ -275,12 +292,12 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
           }
         )
       ),
-      el('p', 'mut', 'A mark where an ability hits: Clobber Q and E, Roamer Q and Drunk E. For Clobber and Roamer in style 2.')
+      el('p', 'mut', 'A mark where an ability hits: Clobber Q and E, Porter Q and Lush E. For Clobber and Porter in style 2.')
     ];
   }
 
   /* an ability of whoever you play that comes in two kinds: a kit number like rKind, 1 or 2. For everybody in this match */
-  const KINDS = { ike: [["Ike's kit", 'CHAMPS.ike.kit.vKind', ['Old', 'New']]], snorkel: [["Snorkel's kit", 'CHAMPS.snorkel.kit.vKind', ['Old', 'New']]], roamer: [["Roamer's kit", 'CHAMPS.roamer.kit.vKind', ['Old', 'New']]], drunk: [["Drunk's R", 'CHAMPS.drunk.kit.rKind', ['Ropes', 'Poison']]] };
+  const KINDS = { smokey: [["Jerry's kit", 'CHAMPS.smokey.kit.vKind', ['Old', 'New']], ["Jerry's new Q", 'CHAMPS.smokey.kit.qMode', ['Straight', 'Turns', 'Waits']]], ike: [["Slick's kit", 'CHAMPS.ike.kit.vKind', ['Old', 'New']]], snorkel: [["Snorkel's kit", 'CHAMPS.snorkel.kit.vKind', ['Old', 'New']]], roamer: [["Porter's kit", 'CHAMPS.roamer.kit.vKind', ['Old', 'New']]], drunk: [["Lush's R", 'CHAMPS.drunk.kit.rKind', ['Ropes', 'Poison']]], crow: [["Rook's Q", 'CHAMPS.crow.kit.qKind', ['Bounce shot', 'Quick draw']], ["Rook's passive", 'CHAMPS.crow.kit.passiveKind', ['Lookout', 'Parting shot']]] };
   /* a pick of the Effects tab that belongs beside them: only a look, and only on this computer */
   const LOOKS = { drunk: ['dr.liquor'] };
   function kinds() {
@@ -382,6 +399,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
         () => m().key,
         k => k !== m().key && pt('champ', { key: k })
       ),
+      chr(),
       kinds(),
       ...looks(),
       btn(
@@ -394,47 +412,83 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
     ];
     if (c.net) list.push(btn('Switch sides', () => pt('side'), 'wide'));
 
-    list.push(
-      head('Dummies and bots'),
-      who(
-        () => D.key,
-        v => {
-          D.key = v;
-          sync();
-        }
-      ),
-      grid(
-        seg(
-          [['still', 'Stands'], ['walk', 'Walks'], ['fight', 'Fights'], ['dead', 'Dead']],
-          () => D.mode,
-          v => {
-            D.mode = v;
-          }
+    /* the bot arena: who you fight, and no dummies */
+    const duel = !!c.w.map.duel;
+    const foe = () => c.w.champs.find(u => c.me && u.team !== c.me.team && /^Bot /.test(u.name));
+    if (duel) {
+      list.push(
+        head('Opponent'),
+        who(
+          () => (foe() || {}).key,
+          k => pt('foe', { key: k })
         ),
         seg(
-          [[1, 'Enemy', 'foe'], [0, 'Ally', 'ally']],
-          () => D.side,
+          Object.entries(Bots.SKILL).map(([k, s]) => [k, s.name]),
+          () => (foe() || {}).skill || (c.room && c.room.skill) || D.skill,
           v => {
-            D.side = v;
+            D.skill = v;
+            pt('skill', { skill: v });
+            c.say(`Bot: ${Bots.SKILL[v].name.toLowerCase()}`);
           }
+        ),
+        grid(
+          btn('Surprise me', () => pt('foe', { key: '' })),
+          btn('Reset', () => pt('reset'), 'go')
         )
-      ),
-      dial(
-        'Level',
-        1,
-        18,
-        1,
-        '',
-        () => D.level,
-        v => {
-          D.level = Math.round(v);
-        }
-      ),
-      grid(
-        btn('Place one', () => place('dummy'), 'go'),
-        btn('Remove all', () => pt('nobots'), 'stop')
-      )
-    );
+      );
+    } else {
+      list.push(
+        head('Dummies and bots'),
+        who(
+          () => D.key,
+          v => {
+            D.key = v;
+            sync();
+          }
+        ),
+        grid(
+          seg(
+            [['still', 'Stands'], ['walk', 'Walks'], ['fight', 'Fights'], ['dead', 'Dead']],
+            () => D.mode,
+            v => {
+              D.mode = v;
+            }
+          ),
+          seg(
+            [[1, 'Enemy', 'foe'], [0, 'Ally', 'ally']],
+            () => D.side,
+            v => {
+              D.side = v;
+            }
+          )
+        ),
+        /* also changes the bots who are there already */
+        seg(
+          Object.entries(Bots.SKILL).map(([k, s]) => [k, s.name]),
+          () => D.skill,
+          v => {
+            D.skill = v;
+            pt('skill', { skill: v });
+            c.say(`Bots: ${Bots.SKILL[v].name.toLowerCase()}`);
+          }
+        ),
+        dial(
+          'Level',
+          1,
+          18,
+          1,
+          '',
+          () => D.level,
+          v => {
+            D.level = Math.round(v);
+          }
+        ),
+        grid(
+          btn('Place one', () => place('dummy'), 'go'),
+          btn('Remove all', () => pt('nobots'), 'stop')
+        )
+      );
+    }
 
     list.push(
       head('Damage you deal, until four quiet seconds'),
@@ -455,7 +509,7 @@ const keep0 = () => { try { localStorage.mobaTools = JSON.stringify({ open: S.op
       })()
     );
 
-    list.push(
+    if (!duel) list.push(
       head('Match'),
       sws(
         sw(

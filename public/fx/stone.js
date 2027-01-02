@@ -11,7 +11,7 @@
 
      env.stone.put(body, { x, y, z, turn, size, paint, gap })   draws it in this picture. turn: nine numbers, see Stone.spin()
      env.stone.throwOut({ sides, x, y, z, vx, vy, vz, size, ... })  a piece that flies, lands, lies there for `lies` seconds and sinks into the street
-     env.stone.draw(dt, items)  once a picture */
+     env.stone.draw(dt, items)  once a picture, called by restyle.js for everybody */
 window.Stone = (() => {
 const dice = seed => { let s = Math.floor(seed * 7919 + 13) >>> 0 || 1; return (a = 0, b = 1) => { s = (s + 0x6D2B79F5) >>> 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return a + ((t ^ t >>> 14) >>> 0) / 4294967296 * (b - a); }; };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], unit = a => { const l = Math.hypot(...a) || 1; return a.map(v => v / l); };
@@ -52,7 +52,7 @@ return { rock, slab, block, pieces, spin, apply, dice, ONE };
 const THREE = env.R.three, { apply, spin, ONE } = window.Stone, MOST = 30000, LIGHT = (l => l.map(v => v / Math.hypot(...l)))([-.62, -.5, .78]);
 const rgb = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16) / 255);
 /* four flat tones from light to dark, and what a cut looks like. Without that a cut is one tone darker than the rest */
-const PAINT = { earth: ['#b48a5f', '#8a6446', '#5f4433', '#3f2d25', '#35251f'], rubble: ['#b48a5f', '#8a6446', '#5f4433', '#3f2d25'], ash: ['#6a4c3f', '#47312b', '#302120', '#1f1516'], hot: ['#6a4c3f', '#47312b', '#302120', '#1f1516', '#ff7a22', '#ffc46a'], glow: ['#b48a5f', '#8a6446', '#5f4433', '#3f2d25', '#ff7a22', '#ffc46a'] }, paints = {};
+const PAINT = { earth: ['#b48a5f', '#8a6446', '#5f4433', '#3f2d25', '#35251f'], rubble: ['#b48a5f', '#8a6446', '#5f4433', '#3f2d25'], ash: ['#6a4c3f', '#47312b', '#302120', '#1f1516'], hot: ['#6a4c3f', '#47312b', '#302120', '#1f1516', '#ff7a22', '#ffc46a'], brass: ['#ffe48a', '#e6ab3c', '#a8692a', '#63401f'], lead: ['#cfeaff', '#4f9dff', '#1746ff', '#0b1f8a'], glow: ['#b48a5f', '#8a6446', '#5f4433', '#3f2d25', '#ff7a22', '#ffc46a'] }, paints = {};
 for (const k in PAINT) paints[k] = PAINT[k].map(rgb);
 const geo = new THREE.BufferGeometry(), pos = new THREE.BufferAttribute(new Float32Array(MOST * 3), 3), col = new THREE.BufferAttribute(new Float32Array(MOST * 3), 3); pos.usage = col.usage = THREE.DynamicDrawUsage; geo.setAttribute('position', pos); geo.setAttribute('color', col);
 const mat = new THREE.ShaderMaterial({ name: 'Stone', side: THREE.DoubleSide, vertexShader: 'attribute vec3 color; varying vec3 vC; void main() { vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 vC; void main() { gl_FragColor = vec4(vC, 1.0); }' });
