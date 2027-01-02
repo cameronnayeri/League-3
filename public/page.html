@@ -2,12 +2,14 @@
 <link rel="stylesheet" href="ui.css">
 <div id="load" role="status"><div id="loadbox"><b id="loadname"></b><div id="loadline"><i id="loadbar"></i></div><p><span id="loadwhat"></span><span id="loadof"></span></p></div></div>
 <script src="load.js"></script>
-<canvas id="world" style="visibility:hidden"></canvas><canvas id="view"></canvas>
+<canvas id="world" style="visibility:hidden"></canvas><div id="pall" hidden></div><canvas id="view"></canvas>
 <div id="hud" hidden>
  <div id="top"><span class="b"><small>Towers</small><b id="t0">0</b></span><span id="clock"></span><span id="first" hidden></span><span class="r"><b id="t1">0</b><small>Towers</small></span><button id="reset" hidden>Reset</button></div>
  <div id="meta"><span id="where2"></span><span id="state" hidden></span><span id="kda"></span><span id="caught"></span><span id="ping"></span></div>
  <div id="news" role="status"></div>
+ <div id="fell" role="status" hidden><p class="fb"></p><p id="fellt"></p></div>
  <div id="target" hidden></div>
+ <div id="grave" role="region" aria-label="Death recap" hidden></div><button id="gravebtn" hidden>Death recap</button>
  <div id="tools" hidden></div>
  <div id="score" class="pn" hidden></div>
  <div id="tip" role="tooltip" hidden></div>
@@ -59,4 +61,4 @@
 <script defer src="fx/stone.js"></script><script defer src="fx/boulder-cel.js"></script><script defer src="fx/crow-cel.js"></script>
 <script defer src="fx/spells-cel.js"></script>
 <script defer src="fx/names.js"></script><script defer src="world.js"></script><script defer src="icons.js"></script><script defer src="tips.js"></script><script defer src="sound.js"></script><script defer src="net.js"></script><script defer src="online.js"></script>
-<script defer src="keys.js"></script><script defer src="clicks.js"></script><script defer src="pings.js"></script><script defer src="target.js"></script><script defer src="recap.js"></script><script defer src="shop.js"></script><script defer src="aims.js"></script><script defer src="hurtbar.js"></script><script defer src="hpbars.js"></script><script defer src="panel.js"></script><script defer src="speed.js"></script><script defer src="show-human.js"></script><script defer src="show.js"></script><script defer src="chat.js"></script><script defer src="splash.js"></script><script defer src="game.js"></script>
+<script defer src="keys.js"></script><script defer src="clicks.js"></script><script defer src="pings.js"></script><script defer src="target.js"></script><script defer src="recap.js"></script><script defer src="death.js"></script><script defer src="shop.js"></script><script defer src="aims.js"></script><script defer src="hurtbar.js"></script><script defer src="hpbars.js"></script><script defer src="panel.js"></script><script defer src="speed.js"></script><script defer src="show-human.js"></script><script defer src="show.js"></script><script defer src="chat.js"></script><script defer src="splash.js"></script><script defer src="game.js"></script>

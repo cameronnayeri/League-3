@@ -1629,6 +1629,131 @@ function World(mapSettings, opt = {}) {
     c.hit.add(t);
     return true;
   };
+  /* ---------- what killed them, for the death screen (public/death.js) ----------
+     Everybody keeps the last hits and everything that held them back in t.log, on the server only. When they die, grave() makes one list of it:
+     who did what, with which ability, how much of it reached them and how long it held them. Where something comes from is worked out in from():
+     the ability that is running (cause), or what told(u, a, f) says while f runs, for what belongs to no ability. a is a key, 'passive', 'a' for a
+     basic attack, 'ember', 'spell.ignite' or an item. A hit or a burn can say so itself: { from: 'passive' } */
+  const GRAVE = { gap: 8, most: 20, keep: 30 }; // a fight ends after this long without anything, at most this long is shown, and kept
+  const HELD = ['stun', 'up', 'charm', 'fear', 'push']; // these take the controls away
+  let teller = null;
+  const told = (u, a, f) => {
+    const was = teller;
+    teller = { u, a };
+    try {
+      return f();
+    } finally {
+      teller = was;
+    }
+  };
+  const from = (src, o = {}) => {
+    if (o.from) return o.from;
+    const c = o.cause || cause;
+    if (c && c.k && c.u === src) return c.k;
+    if (teller && teller.u === src) return teller.a;
+    if (o.spell && !o.item) return (src && src.cause && src.cause.k) || 'passive';
+    return 'a';
+  };
+  const logged = (t, q) => {
+    const l = t.log || (t.log = []);
+    while (l.length && (w.t - l[0].t > GRAVE.keep || l.length > 600)) l.shift();
+    l.push(q);
+  };
+  /* who it was, kept as they are now: minions and towers can be gone by the time it is read */
+  const faceOf = u =>
+    !u
+      ? { k: 'none' }
+      : u.kind === 'champ'
+        ? { k: 'champ', id: u.id, key: u.key, nm: u.name, lv: u.level }
+        : { k: u.kind, ty: u.type, nm: u.name || '' };
+  /* d reached their health of hp, shield is what shields took of it, less what armor or magic resist did */
+  const hitLog = (src, t, o, d, hp, shield, less, magic, crit) => {
+    if (d > 0 || shield > 0) logged(t, { t: w.t, u: src, a: from(src, o), d, hp, shield, less, ty: o.pure ? 2 : magic ? 1 : 0, crit });
+  };
+  /* k is a line in STATES in target.js, or push. s seconds from now, or from `late` seconds on. by: how strong, 0 to 1. The same again from the same
+     ability makes the one that runs longer: an oil puddle slows many times a second */
+  const ccLog = (t, k, s, by = 0, late = 0, who = null) => {
+    if (CL || t.kind !== 'champ' || !(s > 0)) return;
+    const src = who || (cause && cause.u) || (teller && teller.u) || null;
+    if (src && src.team === t.team) return; // their own, like the slow while they aim
+    const a = from(src);
+    const at = w.t + late;
+    const l = t.log || [];
+    for (let i = l.length - 1; i >= 0; i--) {
+      const q = l[i];
+      if (q.k !== k || q.u !== src || q.a !== a || q.end < at - .05) continue;
+      q.end = Math.max(q.end, at + s);
+      q.by = Math.max(q.by, by);
+      return;
+    }
+    logged(t, { t: at, end: at + s, k, u: src, a, by });
+  };
+  /* something ended early: cleansed, or a wall stopped the push */
+  const ccOver = (t, kinds) => {
+    for (const q of t.log || []) if (q.k && q.end > w.t && (!kinds || kinds.includes(q.k))) q.end = Math.max(q.t, w.t);
+  };
+  function grave(t, by) {
+    const all = (t.log || []).slice().sort((a, b) => a.t - b.t);
+    t.log = null;
+    const end = w.t;
+    let t0 = end;
+    let i = all.length;
+    while (i > 0) {
+      const q = all[i - 1];
+      const last = q.k ? Math.min(end, q.end) : q.t;
+      if (t0 - last > GRAVE.gap || end - q.t > GRAVE.most) break;
+      t0 = Math.min(t0, q.t);
+      i--;
+    }
+    const n2 = v => Math.round(v * 100) / 100;
+    const who = [];
+    const spot = q => {
+      const f = faceOf(q.u);
+      const id = f.k === 'champ' ? 'c' + f.id : f.k === 'monster' ? 'm' + f.ty : f.k;
+      let W = who.find(o => o.id === id);
+      if (!W) who.push((W = { ...f, id, rows: [] }));
+      let r = W.rows.findIndex(o => o.a === q.a);
+      if (r < 0) r = W.rows.push({ a: q.a, n: 0, d: [0, 0, 0], shield: 0, less: 0, crit: 0, cc: [] }) - 1;
+      return [who.indexOf(W), r];
+    };
+    const hits = [];
+    const cc = [];
+    let hp0 = null;
+    for (const q of all.slice(i)) {
+      const at = Math.max(0, end - q.t);
+      if (q.k) {
+        const s = Math.min(end, q.end) - q.t;
+        if (!(s > .02)) continue;
+        const [W, r] = spot(q);
+        const R = who[W].rows[r];
+        const c = R.cc.find(o => o.k === q.k);
+        if (c) Object.assign(c, { s: n2(c.s + s), by: Math.max(c.by, n2(q.by)), n: c.n + 1 });
+        else R.cc.push({ k: q.k, s: n2(s), by: n2(q.by), n: 1 });
+        cc.push([q.k, n2(at), n2(at - s), W, r]);
+        continue;
+      }
+      const [W, r] = spot(q);
+      const R = who[W].rows[r];
+      R.n++;
+      R.d[q.ty] += q.d;
+      R.shield += q.shield;
+      R.less += q.less;
+      R.crit += q.crit;
+      hp0 = hp0 ?? q.hp;
+      hits.push([n2(at), Math.round(q.hp), Math.round(Math.max(0, q.hp - q.d)), W, r, Math.round(q.d)]);
+    }
+    for (const W of who) for (const R of W.rows) Object.assign(R, { d: R.d.map(Math.round), shield: Math.round(R.shield), less: Math.round(R.less) });
+    /* how long they could do nothing at all: what runs side by side counts once */
+    let held = 0;
+    let upTo = Infinity;
+    for (const [, a, b] of cc.filter(q => HELD.includes(q[0])).sort((a, b) => b[1] - a[1])) {
+      const s = Math.min(a, upTo);
+      if (s > b) held += s - b;
+      upTo = Math.min(upTo, b);
+    }
+    const f = faceOf(by);
+    return { by: f, span: n2(end - t0), hp: Math.round(hp0 ?? t.max), max: Math.round(t.max), held: n2(held), who, hits, cc };
+  }
   function damage(src, t, raw, o = {}) {
     if (CL) return 0;
     if (t.dead || t.gone || w.over) return 0;
@@ -1666,6 +1791,7 @@ function World(mapSettings, opt = {}) {
     if (src && src.eff && src.eff.toppler && o.basic && t.kind !== 'building' && t.max > src.max) d *= 1 + src.eff.toppler.by / 100;
     /* plain: a hit of a minion, a monster or a tower, which is their basic attack */
     if (t.eff && t.eff.padded && (o.basic || o.plain)) d *= 1 - t.eff.padded.by / 100;
+    const less = o.pure || o.shared ? 0 : (d * stops(src, t, isMagic(src, o))) / 100; // what armor or magic resist stopped
     if (o.shared) d = raw; // the part of somebody else's damage was worked out for them already
 
     if (t.kind === 'champ') {
@@ -1674,7 +1800,7 @@ function World(mapSettings, opt = {}) {
           if (q.bond !== t || q === src || q.inv > 0 || !isBound(q)) continue;
           const part = (d * q.eff.bond.by) / 100;
           d -= part;
-          damage(src, q, part, { pure: 1, item: 1, shared: 1, still: 1, burn: o.burn });
+          damage(src, q, part, { pure: 1, item: 1, shared: 1, still: 1, burn: o.burn, from: 'bond' });
         }
       }
       if (d > 0 && t.eff.brisk && !o.pure && isMagic(src, o)) {
@@ -1729,6 +1855,7 @@ function World(mapSettings, opt = {}) {
       t.score.taken += real;
       if (src && src.kind === 'champ' && src.team !== t.team) src.score.dmg += real;
     }
+    if (t.kind === 'champ') hitLog(src, t, o, d, t.hp, stopped, less, isMagic(src, o), crit);
     t.hp -= d;
     t.hit = 0;
     if (src && src.kind === 'champ') {
@@ -1940,7 +2067,7 @@ function World(mapSettings, opt = {}) {
     if (u.debt && (u.debt.left -= TICK) <= 1e-6 && !(u.inv > 0)) {
       const q = u.debt;
       u.debt = null;
-      if (q.n > 0) damage(q.src, u, q.n * (q.half ? 1 - q.less : 1), { pure: 1, item: 1, shared: 1, still: 1 });
+      if (q.n > 0) damage(q.src, u, q.n * (q.half ? 1 - q.less : 1), { pure: 1, item: 1, shared: 1, still: 1, from: 'held' });
       if (u.dead) return;
     }
     /* drawn on the street (feet() in game.js) */
@@ -1954,7 +2081,7 @@ function World(mapSettings, opt = {}) {
 
     if (E.blaze && beat(u, 'blaze', E.blaze.every)) {
       around(u.x, u.y, E.blaze.reach, u.team, t => {
-        if (!shy(t)) damage(u, t, E.blaze.n + E.blaze.lv * (u.level - 1), { item: 1, magic: 1, still: 1 });
+        if (!shy(t)) damage(u, t, E.blaze.n + E.blaze.lv * (u.level - 1), { item: 1, magic: 1, still: 1, from: E.blaze.item });
       });
     }
     if (E.crowd && beat(u, 'crowd', E.crowd.every)) {
@@ -1966,7 +2093,7 @@ function World(mapSettings, opt = {}) {
       mend(u, Math.min(n, E.crowd.max) * (E.crowd.n + (E.crowd.hp / 100) * Math.max(0, more)), u);
     }
     if (E.numb) {
-      for (const t of w.champs) if (t.team !== u.team && !t.dead && dist(t, u) <= E.numb.reach + t.r) dullDown(t, E.numb.by / 100, .5);
+      for (const t of w.champs) if (t.team !== u.team && !t.dead && dist(t, u) <= E.numb.reach + t.r) told(u, E.numb.item, () => dullDown(t, E.numb.by / 100, .5));
     }
     if (E.stride) {
       const s = Math.hypot(X0, Y0);
@@ -2035,7 +2162,7 @@ function World(mapSettings, opt = {}) {
     if (wide && o.basic && t.kind !== 'building') {
       const part = (wide.by / 100) * (u.def.range > 300 ? wide.far / 100 : 1);
       around(t.x, t.y, wide.reach, u.team, q => {
-        if (q !== t && !shy(q)) damage(u, q, raw * part, { item: 1, still: 1, magic: magic ? 1 : 0, leech: E.reap ? 1 : 0 });
+        if (q !== t && !shy(q)) damage(u, q, raw * part, { item: 1, still: 1, from: wide.item, magic: magic ? 1 : 0, leech: E.reap ? 1 : 0 });
       });
     }
   }
@@ -2051,7 +2178,7 @@ function World(mapSettings, opt = {}) {
     if (thorns && first && src.kind !== 'building') {
       const n = thorns.n + (thorns.ar * t.arB + thorns.mr * t.mrB) / 100;
       if (barbs && t.barbT > 0 && src.kind === 'champ' && !(src.inv > 0)) cutHeal(src, barbs.cut, barbs.last);
-      damage(t, src, n, { item: 1, magic: 1, still: 1 });
+      damage(t, src, n, { item: 1, magic: 1, still: 1, from: thorns.item });
     }
   }
   /* a basic attack of somebody with items hit something that is still alive */
@@ -2059,18 +2186,19 @@ function World(mapSettings, opt = {}) {
     const { stride, after } = u.eff;
     if (stride && u.walked >= stride.max * stride.step - 1e-6) {
       u.walked = 0;
-      slowDown(t, stride.slow / 100, stride.dur);
+      told(u, stride.item, () => slowDown(t, stride.slow / 100, stride.dur));
     }
     if (after && u.aftT > 0) {
       u.aftT = 0;
       wait(u, after);
-      slowDown(t, after.slow / 100, after.dur);
+      told(u, after.item, () => slowDown(t, after.slow / 100, after.dur));
     }
   }
   /* an active, from the bag slot it sits in */
   /* ends everything that holds somebody back, but not a knock up: in the air the stun goes on until they land */
   const unbind = u => {
     const free = !(u.up > 0);
+    ccOver(u, free ? null : ['root', 'slow', 'dull', 'charm', 'fear']);
     const held = u.stun > 0 || u.charm;
     Object.assign(u, { stun: free ? 0 : Math.min(u.stun, u.up), root: 0, slow: 0, slows: null, dull: 0, dulls: null, charm: null });
     if (free && held && !busy(u)) next(u);
@@ -2117,7 +2245,7 @@ function World(mapSettings, opt = {}) {
       let hit = 0;
       around(u.x, u.y, X.reach, u.team, t => {
         if (t.kind === 'champ' && !(t.inv > 0)) hit++;
-        damage(u, t, X.n, { item: 1 });
+        damage(u, t, X.n, { item: 1, from: X.item });
       });
       if (hit) mend(u, hit * each, u);
     }
@@ -2377,6 +2505,7 @@ function World(mapSettings, opt = {}) {
         for (const q of [0, 1]) if (w.lit(q, c.x, c.y) || (killer && killer.team === q)) c.known[q] = false;
       }
     } else {
+      if (!CL) emit('grave', { u: t, rc: grave(t, by) });
       t.respawn = t.dummy ? 4 : rules.respawn + t.level * rules.respawnLv;
       t.score.deaths++;
       Object.assign(t, { order: null, path: null, dash: null, cast: null, buf: null, sbuf: null, wind: null, recall: 0, halt: 0, shield: 0, shields: [], stun: 0, slow: 0, slows: null, dull: 0, dulls: null, burns: null, zips: null, root: 0, charm: null, rest: 0, knock: null, burn: null, force: 0, st: 0, stT: 0, inv: 0, wetT: 0, revT: 0, ghT: 0, snQ: null, snE: null, fool: 0, marks: null, hardN: 0, hardT: 0, barbT: 0, aftT: 0, recT: 0, longT: 0, insT: 0, rise: 0, venT: 0, bliT: 0, surN: 0, surT: 0, ward: 0, wardT: 0, debt: null, poison: null, hidT: 0, rend: null, erode: null, statue: 0, walked: 0, potH: 0, potM: 0, bond: null, beats: null, tally: null, weakT: 0, boldT: 0, ign: null, cutT: 0, tenT: 0, pep: 0, pepOver: null });
@@ -2675,6 +2804,7 @@ function World(mapSettings, opt = {}) {
   const drags = k => (t, by, s) => {
     if (t.kind === 'building' || t.inv > 0 || warded(t)) return;
     s *= ten(t);
+    ccLog(t, k, s, by);
     if (!(t[k] > 0)) {
       t[k + 'By'] = by;
       t[k] = s;
@@ -2734,6 +2864,7 @@ function World(mapSettings, opt = {}) {
   const shove = (t, dx, dy, len, o = {}) => {
     if (t.kind === 'building' || t.inv > 0 || (t.k && t.k.boss) || warded(t)) return;
     t.knock = Object.assign({ dx, dy, left: len, len, cause }, o);
+    ccLog(t, 'push', (t.knock.hold || 0) + len / (t.knock.v || 1300));
     /* ease: starts fast, slows to a stop. hold: hangs there for so many seconds first, so a hard hit is felt before they fly */
     t.wind = null;
     if (t.kind === 'champ') {
@@ -2816,7 +2947,7 @@ function World(mapSettings, opt = {}) {
     stopAttack(u);
     u.recall = 0;
     const last = u.cause;
-    u.cause = { u, hit: new Set() };
+    u.cause = { u, k, hit: new Set() };
     if (within(u.cause, () => KIT[u.key][k](u, c)) === false) {
       u.cause = last;
       return;
@@ -2947,9 +3078,10 @@ function World(mapSettings, opt = {}) {
         cutHeal(t, S.cut, S.dur);
         t.shownT = Math.max(t.shownT || 0, S.dur);
       } else {
-        slowDown(t, S.slow / 100, S.dur);
+        told(u, 'spell.exhaust', () => slowDown(t, S.slow / 100, S.dur));
         t.weakBy = S.weak;
         t.weakT = S.dur * ten(t);
+        told(u, 'spell.exhaust', () => ccLog(t, 'weak', t.weakT, S.weak / 100));
       }
       return;
     }
@@ -2980,6 +3112,7 @@ function World(mapSettings, opt = {}) {
 
     if (s === 'cleanse') {
       used();
+      ccOver(u, u.up > 0 ? ['root', 'slow', 'dull', 'charm', 'fear', 'weak'] : null);
       if (u.stun > 0 && !(u.up > 0)) {
         u.stun = 0;
         next(u);
@@ -3652,10 +3785,10 @@ function World(mapSettings, opt = {}) {
     shows(u, t);
     emit('swing', { u, t });
     damage(u, t, d, { basic: 1 });
-    if (H.landed && !CL) H.landed(u, t, d);
+    if (H.landed && !CL) told(u, 'a', () => H.landed(u, t, d));
     if (u.buffs.ember && t.kind !== 'building') {
-      ablaze(t, 'ember', { by: u, left: 3, dps: 8 + 2 * u.level });
-      slowDown(t, .15, 1.5);
+      ablaze(t, 'ember', { by: u, left: 3, dps: 8 + 2 * u.level, from: 'ember' });
+      told(u, 'ember', () => slowDown(t, .15, 1.5));
     }
   }
 
@@ -3678,11 +3811,11 @@ function World(mapSettings, opt = {}) {
       v: u.def.shot,
       land(q) {
         damage(u, q, d, { basic: 1 });
-        if (H.landed) H.landed(u, q, d, shot);
+        if (H.landed) told(u, 'a', () => H.landed(u, q, d, shot));
         emit('struck', { u, t: q });
         if (u.buffs.ember && q.kind !== 'building') {
-          ablaze(q, 'ember', { by: u, left: 3, dps: 8 + 2 * u.level });
-          slowDown(q, .15, 1.5);
+          ablaze(q, 'ember', { by: u, left: 3, dps: 8 + 2 * u.level, from: 'ember' });
+          told(u, 'ember', () => slowDown(q, .15, 1.5));
         }
       }
     };
@@ -3748,6 +3881,7 @@ function World(mapSettings, opt = {}) {
     const stun1 = (t, s) => {
       if (t.kind === 'building' || t.dead || t.inv > 0 || warded(t)) return;
       s *= ten(t);
+      ccLog(t, 'stun', s);
       t.stun = Math.max(t.stun, t.k && t.k.boss ? Math.min(.3, s) : s);
       t.wind = null;
     };
@@ -3849,10 +3983,11 @@ function World(mapSettings, opt = {}) {
         return n;
       },
       stun: stun1,
+      cc: ccLog, // cc(t, 'up', s): a kit that lifts or stuns by hand tells the death screen
       /* feared: runs away from the spot x, y (where the scary thing happened) at this share of their speed and can do
          nothing else. Kept in t.charm like a charm, so everything that stops for one stops for the other */
       fear(t, by, s, pace, x = by.x, y = by.y) {
-        A.charm(t, by, s);
+        A.charm(t, by, s, 'fear');
         if (t.charm) t.charm = { by, left: t.charm.left, fear: pace, x, y };
       },
       /* a spot for all of them to walk to: the middle of the group. With a wall in between it is the middle of the way around it,
@@ -3881,10 +4016,11 @@ function World(mapSettings, opt = {}) {
         return { ...nearFree(n, at.x, at.y), r: 0 };
       },
       /* walks to by, around walls. by is somebody, or a spot like { x, y, r: 0 } */
-      charm(t, by, s) {
+      charm(t, by, s, kind = 'charm') {
         if (t.kind === 'building' || t.dead || t.inv > 0 || (t.k && t.k.boss) || warded(t)) return;
         s *= ten(t);
         t.charm = { by, left: Math.max(t.charm ? t.charm.left : 0, s) };
+        ccLog(t, kind, s);
         t.wind = null;
         t.cast = null;
         t.dash = null;
@@ -3896,12 +4032,15 @@ function World(mapSettings, opt = {}) {
         const boss = t.k && t.k.boss;
         const stun = then > 0 ? Math.max(t.up || 0, s) + then * ten(t) : s * ten(t);
         knockUp(t, boss ? Math.min(.3, stun) : stun, boss ? 0 : s);
+        ccLog(t, 'up', s);
+        if (then > 0) ccLog(t, 'stun', then * ten(t), 0, s);
         t.wind = null;
       },
       hold(t, s) {
         if (t.kind === 'building' || t.dead || t.inv > 0 || warded(t)) return;
         s *= ten(t);
         t.root = Math.max(t.root, t.k && t.k.boss ? .3 : s);
+        ccLog(t, 'root', s);
         t.knock = null;
         if (t.dash) t.dash = null;
       },
@@ -4038,9 +4177,11 @@ function World(mapSettings, opt = {}) {
         go -= s;
         if (!walkable(n, x, y)) {
           u.knock = null;
+          ccOver(u, ['push']);
           if (k.done) k.done(u, k);
           if (k.stun) {
             u.stun = Math.max(u.stun, k.stun * ten(u));
+            within(k.cause, () => ccLog(u, 'stun', k.stun * ten(u), 0, 0, k.by));
             u.slam = k.by; // who threw them into it, for a kit that asks (Clobber's R)
             emit('wall', { t: u });
             if (k.by) damage(k.by, u, k.n || 60 + .4 * (k.by.def && k.by.def.magic ? k.by.ap : k.by.ad), { spell: 1, cause: k.cause });
@@ -4128,7 +4269,7 @@ function World(mapSettings, opt = {}) {
       g.left -= TICK;
       if ((g.tick += TICK) >= .5 - 1e-6 || g.left <= 1e-6) {
         g.tick = 0;
-        damage(g.by, u, g.dps, { pure: 1, burn: 1 });
+        damage(g.by, u, g.dps, { pure: 1, burn: 1, from: 'spell.ignite' });
       }
       if (u.ign && g.left <= 1e-6) u.ign = null;
     }
@@ -4164,7 +4305,7 @@ function World(mapSettings, opt = {}) {
         b.tick += TICK;
         if (b.tick >= .5 && !u.dead) {
           b.tick = 0;
-          damage(b.by, u, b.dps, { pure: !b.magic, burn: 1, spell: 1, cause: b.cause });
+          damage(b.by, u, b.dps, { pure: !b.magic, burn: 1, spell: 1, cause: b.cause, from: b.from });
         }
       }
       u.burns = u.dead || !u.burns ? null : u.burns.filter(b => b.left > 0);
@@ -4855,6 +4996,7 @@ function World(mapSettings, opt = {}) {
               damage(z.by, c, z.n);
               if (z.up) {
                 knockUp(c, z.up, z.up);
+                ccLog(c, 'up', z.up, 0, 0, z.by);
               }
             }
           }
@@ -5386,7 +5528,8 @@ function World(mapSettings, opt = {}) {
     /* for the tests: a shield, and damage with nobody behind it that armor does not change */
     shield: (u, v, s) => guard(u, v, s),
     hurt: (u, v) => damage(null, u, v, { pure: 1 }),
-    hit: (by, u, v) => damage(by, u, v, { pure: 1 }),
+    hit: (by, u, v, o = { pure: 1 }) => damage(by, u, v, o),
+    cc: ccLog,
     mend: (u, v, by) => mend(u, v, by),
     gold(u, g) {
       give(u, g);

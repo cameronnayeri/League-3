@@ -122,7 +122,7 @@ const guess = (z, K, a, f, me, wall) => {
   const P = settle(s, K, wall), path = [[s.x, s.y]]; let i = 0; while (i++ < 400 && step(s, K, wall) !== 'there') if (i % 3 === 0) path.push([s.x, s.y, s.h]); return { ...L, h0: q.h, x0: q.x, y0: q.y, x: P.x, y: P.y, t: P.t, path };
 };
 
-const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show, move, march, cd, CL, dist }) => {
+const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show, move, march, cd, cc, CL, dist }) => {
   const ballOf = u => w.zones.find(z => z.k === 'bbbomb' && z.own === u && !z.done);
   const out = u => u.dead || u.stun > 0 || u.up > 0 || !!u.charm; // he can do nothing
   const wall = (x, y) => { const n = w.map.nav, i = Math.floor((x - n.ox) / n.D), j = Math.floor((y - n.oy) / n.D); return i < 0 || j < 0 || i >= n.W || j >= n.H ? 2 : w.inWall(x, y) || n.clr[j * n.W + i] < 1 ? 1 : 0; };
@@ -228,7 +228,7 @@ const rules = ({ w, k, dm, aim, cone, hits, damage, shove, slow, zip, zone, show
     hits(u, z.x, z.y, K.rRing, t => {
       damage(u, t, dm(u, 'r'), { spell: 1 }); if (CL || t.dead || t.kind === 'building') return;
       const d = dist(z, t), mid = d < 40, ax = mid ? (z.x - u.x) / b : (z.x - t.x) / d, ay = mid ? (z.y - u.y) / b : (z.y - t.y) / d, x = z.x + ax * K.rOut, y = z.y + ay * K.rOut, l = Math.hypot(x - t.x, y - t.y) || 1;
-      push(t, (x - t.x) / l, (y - t.y) / l, l, { v: l / K.rYank * 1.15, ease: 1 }); if (t.k && t.k.boss) return; t.up = Math.max(t.up || 0, K.rYank + .12); t.stun = Math.max(t.stun || 0, K.rYank + K.rStun);
+      push(t, (x - t.x) / l, (y - t.y) / l, l, { v: l / K.rYank * 1.15, ease: 1 }); if (t.k && t.k.boss) return; t.up = Math.max(t.up || 0, K.rYank + .12); t.stun = Math.max(t.stun || 0, K.rYank + K.rStun); cc(t, 'up', K.rYank + .12); cc(t, 'stun', K.rStun, 0, K.rYank);
     });
   };
 

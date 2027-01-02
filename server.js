@@ -35,7 +35,7 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'holds.js', 'bots.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'keys.js', 'clicks.js', 'pings.js', 'target.js', 'shop.js', 'recap.js', 'aims.js', 'hurtbar.js', 'hpbars.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'held.js', 'hold-page.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'gimbal.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'holds.js', 'bots.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'keys.js', 'clicks.js', 'pings.js', 'target.js', 'shop.js', 'recap.js', 'death.js', 'aims.js', 'hurtbar.js', 'hpbars.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'held.js', 'hold-page.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'gimbal.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
@@ -414,7 +414,7 @@ function out(r, p) {
 }
 
 /* ---------- what each player is sent ---------- */
-const PRIV = new Set(['catch', 'toss', 'miss', 'loot', 'no', 'cancel', 'blocked', 'buy', 'rank', 'level', 'recall', 'buff', 'warn']);
+const PRIV = new Set(['catch', 'toss', 'miss', 'loot', 'grave', 'no', 'cancel', 'blocked', 'buy', 'rank', 'level', 'recall', 'buff', 'warn']);
 const ALL = new Set(['over', 'fall', 'rise', 'boss', 'slain']);
 const SKIP = new Set(['land', 'die', 'spell', 'calm']);
 const r1 = v => Math.round(v * 10) / 10;
@@ -457,6 +457,8 @@ function pack(w, p, e) {
           w.sees(p.team, v) || ALL.has(e.k)
             ? { i: v.id, x: r1(v.x), y: r1(v.y), tm: v.team, kd: v.kind, ty: v.type, nm: v.name }
             : { i: v.id };
+      } else if (k === 'rc') {
+        o[k] = v; // what killed them, see grave() in engine.js
       } else if (k === 'c') {
         o[k] = v.own ? { id: sid(v), x: r1(v.x), y: r1(v.y) } : { x: r1(v.x), y: r1(v.y), of: v.def.of };
       } else if (v.x != null) {
@@ -1254,6 +1256,7 @@ wss.on('connection', ws => {
       // only for the automatic tests
       if (process.env.MOBA_TEST && m.k === 'hack' && r.w && p.u) {
         if (m.coin) return void r.w.coins.push({ own: p.u, x0: p.u.x + 200, y0: p.u.y, x: p.u.x + m.coin, y: p.u.y, t: 0, fly: 1, g: 9 });
+        if (m.die) return void Object.assign(p.u, { inv: 0, ign: { by: [...r.all.values()].find(q => q.u && q.u !== p.u).u, left: .1, dps: 99999, tick: 0 } });
         if (m.win) {
           for (const q of r.w.units) {
             if (q.kind === 'building' && q.team !== p.team) {
