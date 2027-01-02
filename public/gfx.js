@@ -595,14 +595,14 @@ const tipped = (mesh, m) => {
 /* ---------- the ink line: every inked thing gets a number, then a last pass draws where numbers meet ---------- */
 const INK_VS = 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }';
 
-const INK_FS = `uniform sampler2D ids; uniform vec2 px; uniform float wid; uniform vec3 ink; uniform float soft; uniform vec2 who;
+const INK_FS = `uniform sampler2D ids; uniform vec2 px; uniform float wid; uniform vec3 ink; uniform float soft; uniform float full; uniform vec2 who;
 float id(vec2 p) { return dot(texture2D(ids, p).rg, who); } // who: the inked things (red) or the highlighted ones (green)
 void main() { vec2 at = gl_FragCoord.xy * px; float c = id(at), best = 99.; bool near = false;
   for (int i = 0; i < 14; i++) { float a = float(i) * .4488, q = id(at + vec2(cos(a), sin(a)) * (i % 2 == 0 ? wid : wid * .55) * px); if (abs(q - c) > .002) { near = true; break; } }
   if (!near) discard; // most of the picture ends here, after a few looks instead of 144
   for (int i = 0; i < 16; i++) { float a = float(i) * .3927; vec2 d = vec2(cos(a), sin(a));
     for (int j = 1; j <= 5; j++) { float r = wid * float(j) / 5.; float q = id(at + d * r * px); if (q > .002 && abs(q - c) > .002) { best = min(best, r); break; } } }
-  float a = soft > 0. ? soft * pow(clamp(1. - best / wid, 0., 1.), 1.6) : clamp(wid + .75 - best, 0., 1.); if (a <= 0.) discard; gl_FragColor = vec4(ink, a); }`; // soft: a glow fading out over wid instead of a hard line
+  float a = soft > 0. ? soft * pow(clamp(1. - best / wid, 0., 1.), 1.6) : clamp(wid + .75 - best, 0., 1.); if (a <= 0.) discard; gl_FragColor = vec4(ink, a * full); }`; // soft: a glow fading out over wid instead of a hard line
 
 /* Firefox translates shaders on its own time too, but has no way to ask if one is ready: every question makes the page wait for it, and three.js asks at the
    first use. Chrome has one (KHR_parallel_shader_compile). Here Firefox gets the same: a fence goes into the graphics card's queue right behind each shader,
@@ -719,6 +719,7 @@ function create(cv) {
       wid: { value: 2 },
       ink: { value: new THREE.Vector3() },
       soft: { value: 0 },
+      full: { value: 1 },
       who: { value: new THREE.Vector2(1, 0) }
     },
     vertexShader: INK_VS,
@@ -2933,7 +2934,9 @@ void main() { top = textureSize(gone, 0) - 1; ivec2 p = ivec2(gl_FragCoord.xy), 
         at(boxes);
         U.who.value.set(1, 0);
         U.ink.value.set(...hex(style.color || '#1c1424'));
+        U.full.value = style.full ?? 1; // how dark the line is: below 1 what is behind it shows through
         line((style.width || 2) * pr, 0);
+        U.full.value = 1;
       }
 
       if (back.length && boxes.length) {

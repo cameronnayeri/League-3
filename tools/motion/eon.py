@@ -1,6 +1,6 @@
-"""Eon's run, starts, stops, basic attacks and Q, written into public/assets/eon.glb. Needs numpy and scipy, no Blender.
+"""Eon's run, setting off, basic attacks and Q, written into public/assets/eon.glb. Needs numpy and scipy, no Blender.
 Run: python3 tools/motion/eon.py
-The run, the start and the stop are recorded people (takes/, CMU motion capture, mocap.cs.cmu.edu, free for commercial use), pushed for the match camera:
+The run and the start are recorded people (takes/, CMU motion capture, mocap.cs.cmu.edu, free for commercial use), pushed for the match camera:
 more bounce, wider arms, head up. The attacks and Q are key poses in eon_shots.py. Only the clips named here are replaced: mesh, picture and other clips stay."""
 import json,os
 from mocap import *
@@ -26,24 +26,25 @@ def best(o):
   return min(((np.abs(F[a]-F[a+n]).mean()+np.abs(F[min(len(F)-1,a+3)]-F[min(len(F)-1,a+n+3)]).mean()*.5,a,a+n) for n in range(68,98) for a in range(0,len(F)-n)),key=lambda t:t[0])[1:]
 RUN=.68;SPEED=330
 def gain(x,k,mid=None): m=x.mean(0) if mid is None else mid;return m+(x-m)*k
-def mirror(x):
-  o={}
-  for k,v in x.items():
-    if k=='dt': o[k]=v;continue
-    n=k[:-1]+{'L':'R','R':'L'}[k[-1]] if k[-1] in 'LR' else k;v=v.copy()
-    if k in('turn','chest','head'): v[:,1:]*=-1
-    elif k.startswith('sole'): pass
-    else: v[:,0]*=-1
-    o[n]=v
-  return o
+# How Eon runs, and nobody else. The recording only gives the weight and the timing of the feet, everything you recognize him by is in here.
+# Another champion gets another sheet, not another recording.
+#   lean: body forward, in degrees    bounce, twist: how much of what the runner did up and down, and round    float: how high the feet come up
+#   stretch: how much further the legs reach back than forward    nose: head up or down
+#   left, right: each arm by itself. at: where the hand sits from the shoulder, in arm lengths [out, forward, up]. swing: how much of the runner's swing is left
+EON=dict(lean=21,bounce=1.7,twist=1.25,side=-7,float=1.3,stretch=7,nose=-21,
+ left=dict(at=[.34,-.3,-.62],swing=[.3,.42,.3]),     # the bow arm trails behind him, low and quiet
+ right=dict(at=[.2,.12,-.46],swing=[.8,1.25,1.1]))   # the other one does the work
+def style(x,S):
+  for k in('ankleL','ankleR'): x[k][:,2]=np.maximum(0,x[k][:,2])*S['float'];d=x[k][:,1];x[k][:,1]=np.where(d<0,d*(1+S['stretch']/60),d)
+  x['hips'][:,2]=gain(x['hips'][:,2],S['bounce'])-4;x['hips'][:,:2]*=.8
+  x['chest']=gain(x['chest'],np.array([1.2,1.3,S['twist']]))+[S['lean']*.35,0,S['side']];x['turn']=gain(x['turn'],np.array([1.2,1.5,S['twist']]),x['turn'].mean(0))+[S['lean']*.65,0,S['side']]
+  x['head']=gain(x['head'],.4)+[S['nose'],0,0]
+  for h,a in(('handL',S['left']),('handR',S['right'])): x[h][:]=np.array(a['at'])*[1 if h[-1]=='L' else -1,1,1]+(x[h]-x[h].mean(0))*a['swing']
+  return x
 def run():
   o=words(TAKES+'/104_37.bvh',B);a,b=best(o);x,far,T=cycle('104_37',a,b);s=SPEED*RUN/far;print('run stride',round(far),'scaled',round(s,2))
-  for k in('ankleL','ankleR'): x[k][:,1]=x[k][:,1]*s+2;x[k][:,2]=np.maximum(0,x[k][:,2])*1.12
-  for k in('ankleL','ankleR'): x[k][:,0]*=1.15
-  x['hips'][:,2]=gain(x['hips'][:,2],1.55)-3;x['hips'][:,:2]*=.8
-  x['chest']=gain(x['chest'],np.array([1.2,1.3,1.3]))+[1,0,0];x['turn']=gain(x['turn'],np.array([1.2,1.5,1.5]))+[7,0,0]
-  x['head']=gain(x['head'],.45)+[-12,0,0]
-  for S,g in(('L',1),('R',-1)): h=x['hand'+S];h[:,1]=gain(h[:,1],1.3)-.02;h[:,0]+=g*.1;h[:,2]+=.04
+  for k in('ankleL','ankleR'): x[k][:,1]=x[k][:,1]*s+2;x[k][:,0]*=1.15
+  x=style(x,EON)
   # the lowest left foot landing is the start of the clip
   land=int(np.argmax(x['ankleL'][:,1]-x['hips'][:,1]));n=len(x['hips'])-1;x={k:np.concatenate([v[land:n],v[:land+1]]) for k,v in x.items()};return x
 def cutout(o,a,b): return {k:v[a:b+1].copy() for k,v in o.items() if k!='dt'}
@@ -69,24 +70,12 @@ def starts(R):
   low=np.sin(np.pi*np.clip(u[:,0]*1.12,0,1));x['hips'][:,2]+=-7*low-1*u[:,0];x['turn'][:,0]+=17*low-4*u[:,0];x['head'][:,0]+=-14*low-10;x['head'][:,1:]*=.4
   for S,g in(('L',1),('R',-1)): h=x['hand'+S];h[:,1]*=1+.35*low;h[:,0]+=g*.1
   return x
-def stops():
-  o=words(TAKES+'/127_05.bvh',B);x=cutout(o,58,190);n=len(x['hips']);u=np.linspace(0,1,n)[:,None]
-  h=x['hips'][:,:2].copy()
-  for k in('ankleL','ankleR'): x[k][:,:2]-=h
-  slide=np.sin(np.pi*np.clip(u[:,0]*1.15,0,1));x['hips'][:,:2]=np.stack([0*u[:,0],6*(1-u[:,0])-8*slide],1)
-  for k in('ankleL','ankleR'): x[k][:,:2]+=x['hips'][:,:2];x[k][:,2]=np.maximum(0,x[k][:,2])
-  x['hips'][:,2]-=8*slide-6;x['turn'][:,0]-=12*slide+4;x['head'][:,0]-=6;x['head'][:,1:]*=.5
-  for S,g in(('L',1),('R',-1)): h=x['hand'+S];h[:]=gain(h,.6);h[:,0]+=g*(.06+.1*slide);h[:,2]-=.12*slide
-  return x
 def go():
   R_=run();C={'run':B.bake(at_of(R_,RUN),RUN)};info={}
   x=starts(R_);T=.46;j,d=match(R_,x,-1);C['runstart']=B.bake(warp(x,T,[(0,0),(.1,.34),(T,1)]),T);N=len(R_['hips'])-1;info['start']={'to':round(j/N*RUN,3)};print('start->run',j/N,'gap',round(d))
-  y=stops();T=.5;W=[(0,0),(.16,.34),(.34,.72),(T,1)]
-  j,_=match(R_,y,0);info['runstop']=round(j/N*RUN,3);info['runstop2']=round((j/N*RUN+RUN/2)%RUN,3)   # the second is the first with left and right swapped, so it fits half a round later
-  for name,z in(('runstop',y),('runstop2',mirror(y))): C[name]=B.bake(warp(z,T,W),T)
   import eon_shots as shots
   for n,k in shots.ALL.items(): C[n]=B.bake(poses(k),k[-1]['t'])
   return C,info
 if __name__=='__main__':
-  C,i=go();g.put(C);g.save(OUT+'.glb');d=json.load(open(OUT+'.json'))
-  d['clips']=sorted(set(d['clips'])|set(C));d['gait']={'start':i['start']['to'],'stop':[[k,i[k]] for k in('runstop','runstop2')]};open(OUT+'.json','w').write(json.dumps(d,indent=1));print(d['gait'])
+  C,i=go();g.j['animations']=[a for a in g.j['animations'] if not a['name'].startswith('runstop')];g.put(C);g.save(OUT+'.glb');d=json.load(open(OUT+'.json'))
+  d['clips']=sorted(a['name'] for a in g.j['animations']);d['gait']={'start':i['start']['to']};open(OUT+'.json','w').write(json.dumps(d,indent=1));print(d['gait'])

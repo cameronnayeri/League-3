@@ -1883,6 +1883,10 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   ['hl.cAlly', 'Ally color', '#3d8bff', 0, 0, 0, 'color'], ['hl.cFoe', 'Enemy color', '#ff3344', 0, 0, 0, 'color']]);
   /* snaps out fast, then eases back */
   const HL = set('hl');
+  /* the ink line round everybody, one look for the whole picture */
+  fx('Outlines', [['line.width', 'Ink line width', 1.4, 0, 5, .1, ' px'], ['line.full', 'Ink line strength', .7, 0, 1, .05, ''], ['line.color', 'Ink line color', '#1c1424', 0, 0, 0, 'color']]);
+  const LINE = set('line');
+  const inkLine = () => ({ width: LINE.width || .01, full: LINE.width > 0 ? LINE.full : 0, color: LINE.color });
   const highlight = (u, o) => {
     const L = o.locked && o.locked.u === u ? o.locked : null;
     if (!L && o.hover !== u) return null;
@@ -2246,6 +2250,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
     const houses = Houses.step(look.cut && o.me && !(o.self && o.self.dead) && o.dist < 3200 ? o.me : null, [o.cam.x + Math.sin(yaw) * away, o.cam.y - Math.cos(yaw) * away, Math.sin(tilt) * o.dist], dt);
     /* look from somewhere else: { yaw, pitch, dist, z }. The Workshop sets view, captures CAPCAM */
     R.frame({
+      inkStyle: inkLine(),
       cam: {
         target: [o.cam.x - (o.shake[0] * o.dist) / o.F, o.cam.y + (o.shake[1] * o.dist) / o.F, VIEW ? VIEW.z || 0 : 0],
         yaw: VIEW ? VIEW.yaw : 0,
@@ -2473,6 +2478,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       hex(hz).map(v => v ** 2.2)
     );
     R.frame({
+      inkStyle: inkLine(),
       home: 1,
       cam: {
         target: [

@@ -11,24 +11,25 @@
   "attack2",
   "blink",
   "idle",
+  "idle_old",
   "q",
   "run",
   "run2",
   "run3",
   "runstart",
-  "runstop",
-  "runstop2",
-  "ult"
+  "ult",
+  "w"
  ],
  "events": {
   "attack": 0.3,
   "blink": 0.25,
   "ult": 1.12,
   "attack2": 0.3,
-  "q": 0.25
+  "q": 0.25,
+  "w": 0.25
  },
  "note": "",
  "gait": {
-  "start": 0.673
+  "start": 0.658
  }
 }
