@@ -336,6 +336,7 @@ function ready() {
   if (W3) W3.reset();
 
   $('ttl').textContent = $('sub').textContent = '';
+  recap.set(null);
   $('row').dataset.k = '';
   home0 = null;
   scores(false);
@@ -807,8 +808,10 @@ function react(e) {
       if (W3 && !e.team) W3.coinRain();
       ring(e.t.x, e.t.y, 700);
       shake = 1;
+      const from = net; // the lobby can come first and take net away
       setTimeout(() => {
         if (w && w.over && me) {
+          const all = from ? from.recap : { ...w.recap(), you: me.id };
           $('ttl').textContent = e.team ? 'Defeat' : 'Victory';
           $('sub').textContent =
             `${Math.floor(w.t / 60)} minutes, level ${me.level}, ${Math.round(me.score.earned)} gold, caught ${me.score.caught} of ${me.score.caught + me.score.missed}.`;
@@ -823,6 +826,10 @@ function react(e) {
             $('sub').textContent = s;
           } else {
             menu();
+          }
+          if (all) {
+            recap.set(all);
+            recap.open();
           }
         }
       }, 3500);
@@ -2496,6 +2503,9 @@ function tip() {
   }
 }
 
+/* the screen after a match, see recap.js */
+const recap = Recap({ el, face, itemPic });
+
 /* the target frame, see target.js */
 const target = Target({
   el, face, itemPic, icon, sheet, aSec,
@@ -2585,7 +2595,7 @@ function scores(on) {
     const l = rows.filter(q => q.team === team);
     if (!l.length && !net) continue;
     const h = el('div', 'sc hd' + (team ? ' r' : ''));
-    for (const t of ['', team ? 'Red team' : 'Blue team', 'Level', 'Kills', 'Deaths', 'Minions', 'Caught', 'Ping']) {
+    for (const t of ['', team ? 'Red team' : 'Blue team', 'Level', 'Kills', 'Deaths', 'Assists', 'Minions', 'Caught', 'Ping']) {
       h.append(el('span', '', t));
     }
     if (ults) h.children[1].after(el('span', 'ult', team === me.team ? '' : 'Ult'));
@@ -2603,7 +2613,7 @@ function scores(on) {
         el('span', 'k', p.kills),
         el('span', 'd', p.deaths)
       );
-      for (const v of [p.minions, `${p.caught} of ${p.caught + p.missed}`, p.ping != null ? p.ping + ' ms' : '']) {
+      for (const v of [p.assists, p.minions, `${p.caught} of ${p.caught + p.missed}`, p.ping != null ? p.ping + ' ms' : '']) {
         r.append(el('span', '', v));
       }
       if (ults) r.children[1].after(ults[p.id] != null ? ultOf(p.key, ults[p.id]) : el('span', 'ult'));
@@ -2793,6 +2803,7 @@ function leave() {
   gone();
   joinNote = '';
   $('ttl').textContent = $('sub').textContent = '';
+  recap.set(null);
   menu();
 }
 
