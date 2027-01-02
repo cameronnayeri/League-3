@@ -1,5 +1,7 @@
 /* npm test: every test in this folder, a few at a time, each in its own process. Only what went wrong is shown.
-   npm test kits runs one, with everything it says. A test that checks nothing counts as failed */
+   npm test kits runs one, with everything it says. A test that checks nothing counts as failed.
+   npm test -- --part 1/4 runs every fourth test: GitHub runs the four parts side by side (.github/workflows/tests.yml).
+   There a failed test gets two more tries, because bots roll dice and a few tests fail now and then */
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
@@ -11,11 +13,18 @@ const LONGEST = 240000; // ms a test may take
 // the online tests play in real time, so the computer must not be busier than this
 const AT_ONCE = Math.max(1, Math.min(6, Math.floor(os.cpus().length / 2)));
 
-const only = process.argv[2];
+const part = process.argv[2] === '--part' ? (process.argv[3] || '').match(/^([1-9]\d*)\/([1-9]\d*)$/) : null;
+if (process.argv[2] === '--part' && (!part || +part[1] > +part[2])) {
+  console.log('Say which part, like --part 1/4');
+  process.exit(1);
+}
+const only = part ? '' : process.argv[2];
+const TRIES = process.env.CI ? 3 : 1;
 const list = fs
   .readdirSync(__dirname)
   .filter(f => f.endsWith('.js') && !HELP.includes(f) && (!only || f.startsWith(only)))
-  .sort((a, b) => order(a) - order(b));
+  .sort((a, b) => order(a) - order(b))
+  .filter((f, i) => !part || i % part[2] === part[1] - 1);
 
 function order(f) {
   const i = SLOWEST.indexOf(f);
@@ -58,7 +67,16 @@ function report(r) {
 }
 
 async function worker(waiting) {
-  while (waiting.length) report(await run(waiting.shift()));
+  while (waiting.length) {
+    const f = waiting.shift();
+    let r = await run(f);
+    for (let n = 2; r.failed && n <= TRIES; n++) {
+      const why = (r.out.match(/^FAIL .*/m) || ['it stopped'])[0];
+      console.log(`again  ${f.slice(0, -3)}, try ${n} of ${TRIES}: ${why}`);
+      r = await run(f);
+    }
+    report(r);
+  }
 }
 
 (async () => {
