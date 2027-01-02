@@ -234,6 +234,8 @@ function track(tracks, base, loop = 0, after = base) {
 
 const flipped = {
   hips: v => [-v[0], v[1], v[2]],
+  whole: v => [-v[0], v[1], v[2], v[3], -v[4], -v[5]],
+  squash: v => v,
   turn: v => [v[0], -v[1], -v[2]],
   chest: v => [v[0], -v[1], -v[2]],
   head: v => [v[0], -v[1], -v[2]]
@@ -822,6 +824,8 @@ class Human {
       }
       o.x.whole[5] = wrap(o.x.whole[5] * RAD) / RAD; // a spin that was done is not undone
       /* a throw or a dive out of a very different pose takes a moment more, so nothing on him turns in a jump */
+      /* out of the toss the bat is back already: it stays there while the wind up catches up with it */
+      if (/^toss:pitch>?$/.test(this.mode) && /wind/.test(mode)) o.d = .34;
       if (kind === 'toss') {
         const turned = Math.max(...[0, 1, 2].map(i => Math.abs(o.x.whole[3 + i] + o.x.hips[i] + o.x.turn[i] + o.x.chest[i])));
         o.d = Math.max(o.d, Math.min(.13, (turned * 1.9) / 1500), Math.min(.15, (len(o.x.handL) * 1.9) / 1100));

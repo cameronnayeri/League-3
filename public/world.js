@@ -1002,7 +1002,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
       );
     }
     const near = t.kind === 'building' ? t.r * .9 : 20;
-    env.woodHit(t.x - fx * near, t.y - fy * near, Math.min(88, chest(t)), dx, dy, mine ? 1 : .7);
+    if (env.beeboCrack && env.off && env.off('beebo', 'splinters')) env.beeboCrack({ x: t.x - fx * near, y: t.y - fy * near, h: Math.min(88, chest(t)) - 14, dx, dy, n: 0 });
+    else env.woodHit(t.x - fx * near, t.y - fy * near, Math.min(88, chest(t)), dx, dy, mine ? 1 : .7);
     return true;
   }
   /* how quick a walk is that comes from somewhere else: look.pace names its slider in Effects */
@@ -1011,8 +1012,8 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   /* another set of colors for the same model, picked in the Effects tab. Beebo: assets/beebo-magic.glb, made by tools/recolor.py */
   const skin = k => (k !== 'beebo' ? k : ['beebo', 'beebo-magic', 'beebo-soldier'][F('bb.look')] || k);
   /* the soldier is built with a big head, hands and feet, so all of him is drawn smaller and he stands as tall as before */
-  const SOLID = [{ bone: 'head', at: [0, -1, 143], r: 44 }]; // the ball his bat stays out of, instead of the one in the moves file: this helmet is bigger
-  const sizeOf = k => (skin(k) === 'beebo-soldier' ? .8 : 1);
+  const SOLID = [{ bone: 'head', at: [0, -1, 132], r: 36 }]; // the ball his bat stays out of, instead of the one in the moves file: this helmet is bigger
+  const sizeOf = k => (skin(k) === 'beebo-soldier' ? .88 : 1);
   const human = (k, nodes, M, set) => {
     const H = new Human(nodes, M, set || {});
     if (skin(k) === 'beebo-soldier') Object.assign(H, { solid: SOLID, mitt: 1 });
@@ -2423,7 +2424,7 @@ const env = { wipe: [], /* what each effects file clears when a new match starts
   env.ballOf = u => { const q = PEOPLE.get(u.id); return q && q.H.mitt && q.H.have >= 1 && q.H.p ? q.H.at('ball') : null; };
   /* his mitt, and how hard he pulls at the ball from afar right now: 0 to 1 */
   env.pullOf = u => { const H = (PEOPLE.get(u.id) || {}).H; if (!H || !H.mitt || H.throwT == null || !(H.reaches[H.throwAs] || H.throwAs === 'ride')) return null; const C = H.M[H.throwAs].contact, t = (H.throwT * C) / (H.throwD || C); return t < C ? { p: H.at('ball').p, k: Math.min(1, t / .08) } : null; };
-  env.beeboHit = e => { const q = PEOPLE.get(e.u.id); if (q) { const home = e.how === 'home'; q.H.landed(home ? .12 : (e.n || 0) > .9 ? .07 : undefined, home); } /* the bat bites longer the harder he hit it */ env.woodHit(e.x, e.y, Math.max(30, e.h || 60), e.dx, e.dy, .7 + .6 * (e.n || 0)); };
+  env.beeboHit = e => { const q = PEOPLE.get(e.u.id); if (q) { const home = e.how === 'home'; q.H.landed(home ? .12 : (e.n || 0) > .9 ? .07 : undefined, home); } /* the bat bites longer the harder he hit it */ if (!(env.off && env.off('beebo', 'splinters'))) env.woodHit(e.x, e.y, Math.max(30, e.h || 60), e.dx, e.dy, .7 + .6 * (e.n || 0)); };
   share(Effects.boulder(Object.assign(Object.create(env), { shape, SHAPES, INK })));
   share(Effects.tarot(Object.assign(Object.create(env), { INK })));
   const { boulder, tarot } = env;
