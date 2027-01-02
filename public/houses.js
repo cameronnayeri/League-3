@@ -1,4 +1,4 @@
-/* Houses that stand between you and the camera: six ways to keep you in sight, picked in the testing tools (Tab, Practice) or with J in a match. Only you see it.
+/* Houses that stand between you and the camera: six ways to keep you in sight, picked in the testing tools (Practice) or with J in a match. Only you see it.
    Which houses are in the way is worked out here, how that looks is a few lines in the shader of every house (HOUSE_VS and HOUSE_FS in gfx.js).
 
    city.js numbers its houses and says for each where it stands (q), how tall it is (top) and how tall it may be without hiding a street (low).

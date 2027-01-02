@@ -80,6 +80,7 @@ Nothing.
 
 Newest first. One line for each finished change, written so the others understand it.
 
+- 2027-01-02: New start keys: Tab shows the scores while held, Z is the shop, X is attack move like A, O is the testing tools. The job letters in the code stay (`Keys.LIST` in `keys.js`, a fourth entry in a row says where it starts). Every job can have two keys, and Controls has a keyboard to click on, a Reset for each job and a way to take a key away. Kept in the browser as before.
 - 2027-01-02: Main is merged in, up to pull request 41: Rook, the new shop, pings, changeable keys, bots that buy, the trinket, the recap. What main had as Servo is under Gimbal here (bots.js, `LEARN`, the tests). The health bars have main's looks (`hpbars.js`), and what was just lost is still Omie's (`hurtbar.js`): a look with `straight` gets it drawn on top, the leaning ones draw their own.
 - 2027-01-02: Fungo: Q again blows the bomb up where it is (`qPop2`). How far a hit goes, at full wind up: off the street always about 1000 as a flat line (`hGround` 80%), in the air 650 to 1400 by how near the top of the toss, and inside a small window at the top the perfect hit, about 1800 (`hWin`, `hBest`). A tap is a third of each. A dashed ring around the bomb shows where E takes him to it, pale when he is too far.
 - 2027-01-02: Fungo balance run, first guesses: W pushes 340 wound up (was 220) and waits 3 to 2.2 s, but only 0.5 s when it met the bomb (`wBall`). A new bomb takes 8 to 6 s (was 5 to 3), a dash charge 12 to 8 s (was 7 to 5).
