@@ -7,7 +7,7 @@
 (root.JerryParts ||= {}).w = {
   card: ['Geyser', 'Oil bubbles up under a spot and slows enemies. After a moment it shoots up as a pillar of fire that damages and knocks up everyone still in it. Lighting the oil sets it off at once. The ground burns a little longer.'],
   cd: [13, 12, 11, 10, 9],
-  dmg: { w2: ['Pillar of fire', [90, 140, 190, 240, 290], { ad: .6 }], w3: ['Burning ground, each half second', [8, 12, 16, 20, 24], { ad: .06 }] },
+  dmg: { w2: ['Pillar of fire', [90, 140, 190, 240, 290], { ap: .6 }], w3: ['Burning ground, each half second', [8, 12, 16, 20, 24], { ap: .06 }] },
   kit: {
     wFar: ['W range', 750, ' units'],
     wRound: ['W size', 170, ' units'],

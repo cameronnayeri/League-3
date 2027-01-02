@@ -1,3 +1,4 @@
+require('./stock/items.js');
 // Servo's rules, played on the server's clock: shots counted in ticks, bolts in flight, the reset, R's lasers, W, E and
 // the emitters
 globalThis.ClipperLib = require('../public/clipper.js');
@@ -163,7 +164,7 @@ for (const n of [0, 3, 6]) {
   );
 
   const t3 = mk();
-  for (let i = 0; i < 6; i++) t3.u.items.push('gloves');
+  for (let i = 0; i < 6; i++) t3.u.items.push('tSword');
   t3.w.refresh(t3.u);
   t3.s({ k: 'attack', id: t3.d.id });
   t3.go(8);

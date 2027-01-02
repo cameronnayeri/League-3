@@ -80,24 +80,23 @@ rows('crow', 'E', [['Rook roll', 'Dust where she pushes off, thin arcs over her 
   ['Rook second roll', 'The roll that goes straight to the last bullet: the same dust, with blue sparks jumping off her.', p => { const n = p.u.crN; p.u.crL = 1; p.u.crN = 3; p.u.crE = .5; p.at(.05, () => p.cast('e')); p.after(() => { p.u.crL = 0; p.u.crE = 0; p.u.crN = n; }); }, { far: 480, lasts: 1.6 }]]);
 
 /* ---------- Tarot ---------- */
-{ const T = (part, list) => rows('tarot', part, list), land = (p, n, o) => p.show('tarot' + n, { v: 'none', x: p.u.x + ahead.dx * 260, y: p.u.y + ahead.dy * 260, ...ahead, r: p.kit.qDeep / 2, wide: p.kit.qWide / 2, ...o });
-  T('Basic attack', [['Tarot card hit', 'Pale blades where her card lands.', p => p.hit(), { far: 330, lasts: 1.6, zoom: .6 }]]);
-  T('Passive', [
-    ['Foretold', 'A sign is drawn over them, stroke by stroke, and the High Priestess stays there.', p => { p.show('foretold', { v: 'none', t: p.foe, x: p.foe.x, y: p.foe.y }); p.foe.fore = { by: p.u, left: 2 }; p.after(() => { p.foe.fore = null; }); }, { far: 260, lasts: 1.8, zoom: .7 }],
-    ['Foretold used up', 'The lines of the sign let go and fly off.', p => { p.foe.fore = { by: p.u, left: 2 }; p.at(.3, () => { p.foe.fore = null; p.show('fated', { v: 'none', t: p.foe, x: p.foe.x, y: p.foe.y }); }); }, { far: 260, lasts: 1.6, zoom: .7 }]]);
+{ const T = (part, list) => rows('tarot', part, list), land = (p, n, o) => p.show('tarot' + n, { v: 'none', x: p.u.x + ahead.dx * 260, y: p.u.y + ahead.dy * 260, ...ahead, r: p.kit.qDeep / 2, wide: p.kit.qWide / 2, ...o }),
+    /* with the card that stays */
+    lay = (p, i, n) => { land(p, n); p.zone('tarotlay', p.u.x + ahead.dx * 260, p.u.y + ahead.dy * 260, p.kit.qDeep / 2, 1.6, { fx: ahead.dx, fy: ahead.dy, half: p.kit.qWide / 2, v: (i + 1) * 1e6 }); };
+  T('Basic attack', [['Tarot card hit', 'Her card lands.', p => p.hit(), { far: 330, lasts: 1.6, zoom: .6 }]]);
   T('Q', [
-    ['Tarot Q', 'The whole ability: one card that lands three times.', p => p.cast('q'), { far: 280, lasts: 2.6 }],
-    ['The Star', 'The first landing: lines fall and meet on the card, and hard rays come out.', p => land(p, 'star'), { far: 520, lasts: 1.2 }],
-    ['The Moon', 'The second landing: a cold ball between two waves, that wanes.', p => land(p, 'moon'), { far: 520, lasts: 1.4 }],
-    ['The Sun', 'The third landing, the strongest: fire rolled into a ball, cut open from inside.', p => land(p, 'sun'), { far: 520, lasts: 1.4 }]]);
-  T('W', [['The Fool', 'A ribbon winds up round them, the card stands there, and wisps lash out when they are back.', p => p.show('tarotfool', { v: 'none', t: p.u, x: p.u.x, y: p.u.y, d: p.kit.wTime }), { far: 330, lasts: 1.6, zoom: .8 }]]);
+    ['Tarot Q', 'The whole ability: a tap places the Chariot, and it stays.', p => p.cast('q'), { far: 280, lasts: 5 }],
+    ['The Chariot', 'It lands and shields allies.', p => lay(p, 0, 'chariot'), { far: 520, lasts: 2 }],
+    ['The Tower', 'It lands and hurts enemies.', p => lay(p, 1, 'tower'), { far: 520, lasts: 2 }],
+    ['The Star', 'It lands and heals allies.', p => lay(p, 2, 'star'), { far: 520, lasts: 2 }],
+    ['The Hanged Man', 'It lands and slows enemies.', p => lay(p, 3, 'hanged'), { far: 520, lasts: 2 }],
+    ['The Sun', 'It lands and makes allies deal more damage.', p => lay(p, 4, 'sun'), { far: 520, lasts: 2 }]]);
+  T('W', [['The Fool', 'The card stands there in their place until they are back.', p => p.show('tarotfool', { v: 'none', t: p.u, x: p.u.x, y: p.u.y, d: p.kit.wTime }), { far: 330, lasts: 1.6, zoom: .8 }]]);
   T('E', [
     ['The Lovers', 'Two cards, the threads between them, and the snap.', p => { const x = p.foe.x, y = p.foe.y, a = -ahead.dy, b = ahead.dx, d = p.kit.eSnap; p.zone('tarotline', x + a * 260, y + b * 260, 45, d, { fx: x - a * 260, fy: y - b * 260, half: p.kit.eWide / 2 }); p.at(d, () => p.show('tarotsnap', { v: 'none', x: x - a * 260, y: y - b * 260, x2: x + a * 260, y2: y + b * 260, wide: p.kit.eWide })); }, { far: 330, lasts: 2 }],
     ['The Lovers, thrown ahead', 'The same with the line going the way she looks.', p => { const u = p.u, x = u.x + ahead.dx * 120, y = u.y + ahead.dy * 120, X = u.x + ahead.dx * 640, Y = u.y + ahead.dy * 640, d = p.kit.eSnap; p.zone('tarotline', X, Y, 45, d, { fx: x, fy: y, half: p.kit.eWide / 2 }); p.at(d, () => p.show('tarotsnap', { v: 'none', x, y, x2: X, y2: Y, wide: p.kit.eWide })); }, { far: 380, lasts: 2 }]]);
   T('R', [
-    ['Judgement', 'The whole ability: the circle opens round her, a ring runs under everybody, then it lands.', p => p.cast('r'), { far: 420, lasts: 4 }],
-    ['Judgement heals', 'What an ally sees when it lands: gold bars.', p => p.show('tarotpop', { v: 'none', t: p.u, x: p.u.x, y: p.u.y, good: 1 }), { far: 420, lasts: 1.4 }],
-    ['Judgement hurts', 'What an enemy gets: one pillar that goes down to a dot.', p => p.show('tarotpop', { v: 'none', t: p.foe, x: p.foe.x, y: p.foe.y, good: 0 }), { far: 330, lasts: 1.4 }]]); }
+    ['Wheel of Fortune', 'The cards come out round her, and the next one stands over her.', p => p.cast('r'), { far: 420, lasts: 4 }]]); }
 
 /* ---------- Eon ---------- */
 { const E = (part, list) => rows('eon', part, list), foe = 'clobber', shot = p => { p.hit(); p.at(.55, p.stop); };
@@ -297,10 +296,7 @@ rows('Summoner spells', '', [
   ['Rush', 'The burst of speed. In the current look it only has a sound, in styles 2 and 5 wind follows whoever runs.', p => { const u = p.u, x = u.x, y = u.y, s = 520 / 60; p.send({ k: 'rush', u }); p.hold(1.6, () => { u.buffs.rush = 1; if (Math.abs(u.x - x) + Math.abs(u.y - y) < 900) { u.x = u.px = u.x + p.dx * s; u.y = u.py = u.y + p.dy * s; } }); p.after(() => { u.buffs.rush = 0; }); }, { far: 900, lasts: 2.2 }],
   ['Homeguard', 'Thin dashes of air behind somebody who runs out of the fountain with homeguard. Only in styles 2 and 5.', p => { const u = p.u, x = u.x, y = u.y, s = 480 / 60; p.hold(1.6, () => { u.hg = 5; if (Math.abs(u.x - x) + Math.abs(u.y - y) < 900) { u.x = u.px = u.x + p.dx * s; u.y = u.py = u.y + p.dy * s; } }); p.after(() => { u.hg = 0; }); }, { far: 900, lasts: 2.2 }]]);
 rows('Items', '', [
-  ['Item ring', 'The plain ring round you when you use an item, such as the Energy drink.', p => p.send({ k: 'use', u: p.u, s: 'sugar' }), { lasts: 1, zoom: .8 }],
-  ['Megaphone ring', 'The same ring but huge, as far as the Megaphone reaches.', p => p.send({ k: 'use', u: p.u, s: 'rally' }), { lasts: 1.1, zoom: 1.4 }],
-  ['Phone booth', 'The yellow booth round you while nothing can touch you.', p => p.send({ k: 'use', u: p.u, s: 'inside' }), { lasts: 2.6, zoom: .7 }],
-  ['Item trigger ring', 'The yellow ring when an item saves you by itself: Boulder, Daruma or Great white.', p => p.send({ k: 'proc', u: p.u, s: 'getup' }), { lasts: 1, zoom: .8 }]]);
+  ['Item ring', 'The plain ring round you when you use an item.', p => p.send({ k: 'use', u: p.u }), { lasts: 1, zoom: .8 }]]);
 rows('Hits and numbers', '', [
   ['Hit flash', 'Whoever is hit turns white, freezes for a blink and flinches. Most hits in the game use it.', p => { if (p.W3) p.W3.hit(p.u, p.foe, 1.6, true); }, { far: 260, lasts: 1, zoom: .5 }],
   ['Hit sparks', 'The plain sparks used where a champion has none of their own.', p => env.pop(p.foe.x, p.foe.y, 90, 7, 1, 340, 0), { far: 260, lasts: 1, zoom: .5 }],

@@ -2,7 +2,7 @@
 /* The looks of the health bars over heads, picked in Settings, only for you: `o.bars` in game.js. Framed is the one everybody starts with.
    A look is one block in LOOKS. It draws in pixels at the normal camera height, from the top left corner of the bar (0, 0). game.js moves and shrinks the canvas.
      champ(g, S)   a champion. S: { w, h, hp, max, shield, was (health a moment ago), tone, level, seg (health for each tick), exec (0 to 1, the line of an execute), ex (0 to 1, the glow under that line),
-                   cast (0 to 1), done (the blink after a cast), atk (your attack timer, null for others), pips (Clobber's hits), mag (Crow's shots: { n, of, load 0 to 1 }), named (there is a name over the bar), full (false from far away: only the bar) }
+                   cast (0 to 1), done (the blink after a cast), atk (your attack timer, null for others), pips (Clobber's hits), mana (0 to 1, null without any), mag (Crow's shots: { n, of, load 0 to 1 }), named (there is a name over the bar), full (false from far away: only the bar) }
      small(g, S)   minions, camps and towers: w, h, hp, max, shield, was, tone, seg (0: no ticks)
      up            how far over the bar the name stands
    What each one follows: Framed is League's champion bar, Slash the bars of Street Fighter 6, Cutout the battle screen of Persona 5, Plain is the game's own first bar */
@@ -59,6 +59,10 @@ const HpBars = (() => {
     /* shots in a gun: blue ones, and a pale bar that fills up during a reload */
     if (S.mag) { const { n, of, load } = S.mag, c = 110 / of; for (let i = 0; i < of; i++) { slab(g, '#000a', i * c, y, c - 2, 5, lean); const k = load ? Math.min(1, Math.max(0, load * of - i)) : i < n ? 1 : 0; if (k) slab(g, load ? '#c9cedb' : '#3f8cff', i * c, y, (c - 2) * k, 5, lean); } }
   };
+  /* mana, a thin line under the health. THIN is how much taller that makes the bar */
+  const THIN = 5;
+  const tall = S => (S.mana == null ? 0 : THIN);
+  const juice = (g, S, lean = 0) => S.mana == null || slab(g, '#86cbff', lean, S.h + 1, S.w * S.mana, THIN - 1, lean * .5);
   /* your attack timer, and under it the bar of a cast. From y down, leaning like the look */
   const under = (g, S, y, lean = 0, ink = INK) => {
     if (S.atk != null) {
@@ -110,16 +114,18 @@ const HpBars = (() => {
       },
       champ(g, S) {
         const t = TONE[S.tone];
-        box(g, INK, -3, -3, S.w + 6, S.h + 6);
-        box(g, '#6d7787', -2, -2, S.w + 4, S.h + 4);
-        box(g, INK, -1, -1, S.w + 2, S.h + 2);
+        const m = tall(S);
+        box(g, INK, -3, -3, S.w + 6, S.h + 6 + m);
+        box(g, '#6d7787', -2, -2, S.w + 4, S.h + 4 + m);
+        box(g, INK, -1, -1, S.w + 2, S.h + 2 + m);
+        juice(g, S);
         const e = this.bar(g, S);
         if (S.full) {
           box(g, INK, -26, -6, 24, 23);
           box(g, '#8b95a5', -25, -5, 22, 21);
           box(g, t[3], -23.5, -3.5, 19, 18);
           text(g, S.level, -14, 10.5, 14);
-          under(g, S, S.h + 4);
+          under(g, S, S.h + 4 + m);
           pips(g, S, -10);
         }
         kill(g, S, e.at);
@@ -155,16 +161,19 @@ const HpBars = (() => {
       champ(g, S) {
         const t = TONE[S.tone];
         const K = 6;
-        slab(g, INK, -4, -3, S.w + 7, S.h + 6, K + 1);
-        slab(g, '#f4f4f4', -2, -1.5, S.w + 3.5, S.h + 3, K + .5);
-        slab(g, INK, -.6, -.5, S.w + 1.1, S.h + 1, K);
+        const m = tall(S);
+        const k = (m * K) / S.h; // the lean goes on below
+        slab(g, INK, -4, -3, S.w + 7, S.h + 6 + m, K + 1 + k);
+        slab(g, '#f4f4f4', -2, -1.5, S.w + 3.5, S.h + 3 + m, K + .5 + k);
+        slab(g, INK, -.6, -.5, S.w + 1.1, S.h + 1 + m, K + k);
+        juice(g, S, K);
         const e = this.bar(g, S, K);
         if (S.full) {
           slab(g, INK, -29, -6, 23, S.h + 9, K + 2.5);
           slab(g, t[2], -26.5, -4.5, 19, S.h + 6, K + 1.6);
           slab(g, '#ffffff', -26.5, -4.5, 19, 1.5, .5);
           text(g, S.level, -13.5, 10, 14);
-          under(g, S, S.h + 4, 4);
+          under(g, S, S.h + 4 + m, 4);
           pips(g, S, -10, 2);
         }
         kill(g, S, e.at, K);
@@ -194,21 +203,22 @@ const HpBars = (() => {
       champ(g, S) {
         const t = TONE[S.tone];
         const W = S.w;
-        const H = S.h;
+        const H = S.h + tall(S);
         const more = S.full ? 36 : 5; // room for the number
         poly(g, '#ffffff', [-8, -5], [W * .4, -7.5], [W + more + 3, -6], [W + more - 1, H + 6], [W * .55, H + 4], [-5, H + 6]);
         poly(g, INK, [-6, -3.5], [W * .4, -5.8], [W + more, -4.4], [W + more - 3.4, H + 4.2], [W * .55, H + 2.2], [-3.4, H + 4]);
-        const e = this.bar(g, S, 0, H - 1);
+        const e = this.bar(g, S, 0, S.h - 1);
+        juice(g, S);
         if (S.full) {
           poly(g, INK, [-31, -8], [-5, -11], [-2, H + 7], [-27, H + 9]);
           poly(g, t[1], [-28.5, -5.5], [-7, -8], [-4.7, H + 4.7], [-25, H + 6.3]);
           g.save();
-          g.translate(-16.5, H / 2);
+          g.translate(-16.5, S.h / 2);
           g.rotate(-.12);
           text(g, S.level, 0, 6, 17);
           g.restore();
           g.save();
-          g.translate(W + 5, H - .5);
+          g.translate(W + 5, S.h - .5);
           g.transform(1, -.06, -.2, 1, 0, 0);
           text(g, ceil(S.hp), 0, 0, 12, '#fff', 'left');
           g.restore();
@@ -240,20 +250,23 @@ const HpBars = (() => {
         return e;
       },
       champ(g, S) {
+        const m = tall(S);
+        if (m) box(g, '#000', -2, S.h, S.w + 4, m + 3);
         const e = this.bar(g, S, '#f4f4f4');
+        if (m) box(g, '#86cbff', 0, S.h + 3, S.w * S.mana, 4);
         kill(g, S, e.at);
         if (!S.full) return;
         box(g, '#000', -24, -2, 21, 14);
         text(g, S.level, -13.5, 9.5, 14, '#f4f4f4');
         /* yours always stays under the place of the attack timer */
-        const low = S.tone === 'grn' ? 21 : 13;
+        const low = (S.tone === 'grn' ? 21 : 13) + m;
         if (S.cast > 0 || S.done) {
           box(g, '#000', -2, low, S.w + 4, 9);
           box(g, S.done ? '#ffffff' : '#58c8ff', 0, low + 2, S.w * (S.done ? 1 : S.cast), 5);
         }
         if (S.atk != null) {
-          box(g, '#000', -1, 13, S.w + 2, 5);
-          box(g, '#ffd60a', 0, 14, S.w * S.atk, 3);
+          box(g, '#000', -1, 13 + m, S.w + 2, 5);
+          box(g, '#ffd60a', 0, 14 + m, S.w * S.atk, 3);
         }
         pips(g, S, -10);
       },
