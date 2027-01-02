@@ -362,6 +362,13 @@ Next: Cameron tries Smokey's upgrade: two W cans, the new E (oil trail and light
 - Bag slots are used with 1, 2, 3, 5, 6 and 7 now, like in League (`BAGKEYS` in `game.js`).
 - Bots use it when somebody they just saw went into smoke close by (`scout()` in `bots.js`). `test/trinket.js` and `test/trinket-online.js` check it.
 
+## Pings
+
+- G pings where you point (street, somebody, or the small map). Held or pulled to a side it opens a wheel: Danger up, On my way right, Help me down, Enemy missing left. V is Danger at once, Alt and left click does the same as G. Right click or Esc calls it off.
+- The rules are `ping()` in `engine.js` (5 in 8 seconds, `PINGS`, also while dead), who is told is `tells()` in `server.js` (your own team only), the drawing and the wheel are `public/pings.js`, the keys `pingStart()` and so on in `game.js`. A new kind goes in `KINDS` in `pings.js` and `PINGS.kinds`.
+- A ping on an enemy goes with them only while you see them. The server refuses a ping on somebody your team cannot see and puts it on the spot instead.
+- Shapes and colors follow League's pings, drawn by us. Silent until Cameron has picked sounds: the place for them is `case 'ping'` in `react()`. `test/ping.js` checks it all.
+
 ## Hit areas on the ground
 
 - `public/fx/marks.js` lays a mark on the street for abilities whose own drawing does not show where they hit: Roamer Q (shadow of the cats), Drunk E (wet street), Clobber Q3 and E (burnt street), Ike Q (`markstab`, red splinters). Clobber's and Roamer's only in style 2. It comes with the hit and takes its size from the event, so it follows the numbers. The switch is Hit areas on the ground (`marks.on`), in the testing tools and in the Workshop.
@@ -419,6 +426,7 @@ Omie: the real game now uses `gfx.js`, in `main`, which was the next step in you
 
 ## Log
 
+- 2027-01-02: Pings for your team: G, V or Alt and left click, on the street and on the small map, with a wheel while you hold it. Silent for now
 - 2027-01-02: The white view box on the small map is a plain rectangle, as in League. Top and bottom are what the screen really shows, the width is the one at the middle of the screen
 - 2027-01-02: Jerry's E has its real look: torn sheets of oil when he pushes off, a wake that is highest at the back, a trail of torn oil, fire that runs along it as a wedge and burns dragged out flat, then low grey smoke with a few sparks. Drawn by `drawn/jerrye.js` after the clips Cameron picked, played by `fx/jerry-e.js`
 - 2027-01-02: Jerry loads about 400 MB less: the drawings of his old kit wait until somebody has it. His new abilities are in the effects library, also all four in one go

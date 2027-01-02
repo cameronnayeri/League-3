@@ -35,7 +35,7 @@ const PATCH = (() => { try { const b = BUILD ? BUILD.branch : fs.readFileSync(pa
 
 const TYPES = { js: 'text/javascript', html: 'text/html; charset=utf-8', woff2: 'font/woff2', glb: 'model/gltf-binary', json: 'application/json', wav: 'audio/wav', css: 'text/css', jpg: 'image/jpeg', svg: 'image/svg+xml', sfx: 'application/octet-stream', mp3: 'audio/mpeg', wasm: 'application/wasm', png: 'image/png', pack: 'application/octet-stream' };
 const files = {};
-for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'holds.js', 'bots.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'aims.js', 'hpbars.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'held.js', 'hold-page.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'music.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
+for (const f of ['perf.js', 'load.js', 'speed.js', 'clipper.js', 'mapgen.js', 'maps.js', 'champs.js', 'items.js', 'chromas.js', 'holds.js', 'bots.js', 'engine.js', 'icons.js', 'tips.js', 'sound.js', 'net.js', 'online.js', 'panel.js', 'clicks.js', 'pings.js', 'aims.js', 'hpbars.js', 'splash.js', 'game.js', 'pieces.js', 'works.js', 'houses.js', 'gfx.js', 'looks.js', 'metal.js', 'fro.js', 'dangle.js', 'tails.js', 'hair.js', 'grip.js', 'held.js', 'hold-page.js', 'lid.js', 'models.js', 'anims.js', 'city.js', 'bath.js', 'juice.js', 'vfx.js', 'show-human.js', 'show.js', 'servo.js', 'human.js', 'moves/beebo.json', 'lock.js', 'world.js', 'chat.js', 'music.js', 'ui.css', 'favicon.svg', 'favicon.png', 'overpass.woff2']) {
   files['/' + f] = fs.readFileSync(here(f));
 }
 files['/maker'] = fs.readFileSync(here('maker.html')); // the map maker
@@ -422,6 +422,7 @@ const blind = (w, p, e) => e.spot && !w.sees(p.team, e.u) && { u: { i: e.u.id, x
 
 function tells(w, p, e) {
   if (SKIP.has(e.k)) return false;
+  if (e.k === 'ping') return e.u.team === p.team; // only your own team, wherever it is
   const o = e.u || (e.c && e.c.own);
   // how an enemy coin ends, if you saw it and still see who it was for
   if ((e.k === 'catch' || e.k === 'miss') && o !== p.u) return p.coins.has(e.c.sid) && w.sees(p.team, o);
@@ -799,12 +800,12 @@ function loop() {
 }
 
 /* ---------- commands: check everything before the engine sees it ---------- */
-const KINDS = new Set(['move', 'amove', 'attack', 'grab', 'stop', 'recall', 'q', 'w', 'e', 'r', 'd', 'f', 't', 'aim', 'rank', 'buy', 'sell', 'use', 'sync']);
+const KINDS = new Set(['move', 'amove', 'attack', 'grab', 'stop', 'recall', 'q', 'w', 'e', 'r', 'd', 'f', 't', 'aim', 'rank', 'buy', 'sell', 'use', 'ping', 'sync']);
 
 function check(c) {
   if (!c || !KINDS.has(c.k)) return null;
   const o = { k: c.k };
-  if ('qwerdft'.includes(c.k) || c.k === 'move' || c.k === 'amove' || c.k === 'grab' || c.k === 'aim') {
+  if ('qwerdft'.includes(c.k) || c.k === 'move' || c.k === 'amove' || c.k === 'grab' || c.k === 'aim' || c.k === 'ping') {
     if (!Number.isFinite(c.x) || !Number.isFinite(c.y)) return null;
     o.x = num(c.x, -2e4, 2e4, 0);
     o.y = num(c.y, -2e4, 2e4, 0);
@@ -815,6 +816,11 @@ function check(c) {
   }
   /* Servo's swing: its middle and its side */
   if ('qwer'.includes(c.k) && Number.isInteger(c.id)) o.id = c.id; // the ally under the mouse, see friend() in game.js
+  if (c.k === 'ping') {
+    if (!Moba.PINGS.kinds.includes(c.s)) return null;
+    o.s = c.s;
+    if (Number.isInteger(c.id)) o.id = c.id;
+  }
   if (c.k === 'amove' && c.only) o.only = 1; // champions only
   if (c.k === 'attack') {
     if (!Number.isInteger(c.id)) return null;

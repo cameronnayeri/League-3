@@ -9,7 +9,7 @@ const p = idx(P);
 const MS = 1000 / 60;
 const now = () => performance.now();
 /* things the local copy of your champion already showed, so the server's echo of them stays quiet */
-const LOCAL = new Set(['wind', 'loose', 'swing', 'blink', 'rush', 'summon', 'portstop', 'recall', 'cancel', 'no', 'wall', 'show', 'move', 'struck', 'use', 'scout']);
+const LOCAL = new Set(['wind', 'loose', 'swing', 'blink', 'rush', 'summon', 'portstop', 'recall', 'cancel', 'no', 'wall', 'show', 'move', 'struck', 'use', 'scout', 'ping']);
 
 function Match(go, settings, send) {
   const flip = go.team === 1;
@@ -137,7 +137,7 @@ function Match(go, settings, send) {
     w.shots = w.shots.filter(q => !q.gone0);
     const ev = w.events.filter(e => LOCAL.has(e.k));
     for (const e of ev) {
-      if (e.k !== 'no' && e.k !== 'cancel' && e.k !== 'struck') { touch = n; touchS = ran; }
+      if (e.k !== 'no' && e.k !== 'cancel' && e.k !== 'struck' && e.k !== 'ping') { touch = n; touchS = ran; }
       echo.push({ k: e.k + (e.s || ''), n });
     }
     echo = echo.filter(e => n - e.n < 90);

@@ -344,6 +344,8 @@ function ready() {
   news = [];
   $('news').replaceChildren();
   delete $('news').dataset.t;
+  Pings.clear();
+  pinging = null;
   acc = 0;
   toMe();
   shop(false);
@@ -500,6 +502,7 @@ function play() {
 
 function menu() {
   mode = 'menu';
+  pingStop();
   letGo();
   rmb = false;
   $('menu').hidden = false;
@@ -1129,6 +1132,9 @@ function react(e) {
       S('rush', e.u);
       if (W3) W3.restyled('summon', e); // the current look has nothing for it
       return;
+    case 'ping':
+      Pings.add(e, me); // no sound until Cameron has picked one
+      return;
     case 'scout':
       S('counter', e); // a stand in until it has a sound of its own
       return;
@@ -1560,6 +1566,40 @@ const lock = u => {
   Snd.play('lock');
 };
 
+/* Pings (pings.js): the key G or Alt and left click. Let go at once and it is a plain ping, hold it or pull to a side and the wheel opens.
+   The spot is where the cursor was at the start, on the street or on the small map */
+let pinging = null; // { at, id, x, y: where on the screen, t, by: 'key' or 'mouse' }
+function pingAt() {
+  const far = onMap(mouse.x, mouse.y);
+  const t = !far && under(true, u => u.kind !== 'minion');
+  return { ...(far ? miniAt(mouse.x, mouse.y) : G(mouse.x, mouse.y)), ...(t ? { id: t.id } : {}) };
+}
+function ping(s, at) {
+  if (!w || !me || w.over) return;
+  if (!w.canPing(me)) return say('Too many pings. Wait a moment');
+  send({ k: 'ping', s, ...at });
+}
+const pingStart = by => (pinging ||= { at: pingAt(), x: mouse.x, y: mouse.y, t: performance.now(), by, open: false });
+const pingStop = () => {
+  pinging = null;
+  Pings.shut();
+};
+const pingWay = () => Pings.pick(mouse.x - pinging.x, mouse.y - pinging.y);
+function pingEnd(by) {
+  if (!pinging || pinging.by !== by) return;
+  const { at } = pinging;
+  const s = pingWay();
+  pingStop();
+  ping(s, at);
+}
+// once a picture, while the key is down
+function pingLook() {
+  if (!pinging) return;
+  const s = pingWay();
+  if (s !== 'here' || performance.now() - pinging.t > 200) pinging.open = true;
+  if (pinging.open) Pings.wheel(pinging.x, pinging.y, s);
+}
+
 let slide = null;
 
 const slideTo = (i, x) => {
@@ -1597,6 +1637,7 @@ cv.addEventListener('pointerdown', e => {
       return;
     }
     if (t.includes(mini)) {
+      if (e.altKey && e.button === 0) return void pingStart('mouse');
       onMini(e.button, mouse.x, mouse.y);
       return;
     }
@@ -1608,6 +1649,8 @@ cv.addEventListener('pointerdown', e => {
     mouse = { x: e.clientX, y: e.clientY, in: true };
     hold();
   }
+  if (pinging && e.button === 2) return pingStop(); // called off
+  if (e.altKey && e.button === 0 && e.pointerType !== 'touch') return void pingStart('mouse');
   if (panel.down(e)) return;
 
   if (e.button === 2 || e.pointerType === 'touch') {
@@ -1655,10 +1698,18 @@ const onMini = (b, x, y) => {
 
 mini.addEventListener('pointerdown', e => {
   e.preventDefault();
+  if (pinging && e.button === 2) return pingStop();
+  if (e.altKey && e.button === 0) {
+    mouse.x = e.clientX;
+    mouse.y = e.clientY;
+    return void pingStart('mouse');
+  }
   onMini(e.button, e.clientX, e.clientY);
 });
 
 const up = e => {
+  if (e.button === 0) pingEnd('mouse');
+  if (e.type === 'pointercancel') pingStop();
   if (slide) {
     slide.dispatchEvent(new Event('change'));
     slide = null;
@@ -1803,6 +1854,7 @@ addEventListener('keydown', e => {
     if (!e.repeat) act(own[1].toLowerCase(), false, true);
     return;
   }
+  if (k === 'alt') e.preventDefault(); // or the browser opens its own menu after Alt and a click
   if (e.ctrlKey || e.metaKey || e.altKey) return;
   if (k === o.only) {
     e.preventDefault();
@@ -1829,6 +1881,10 @@ addEventListener('keydown', e => {
     useSlot(BAGKEYS.indexOf(num[1]));
   } else if ('qwerdf'.includes(k) && k.length === 1) {
     act(k, e.shiftKey);
+  } else if (k === 'g') {
+    pingStart('key');
+  } else if (k === 'v') {
+    ping('danger', pingAt());
   } else if (k === 'a') {
     aim = true;
     swingIt = aimed = null;
@@ -1855,6 +1911,7 @@ addEventListener('keydown', e => {
     if (locked) DD = D0;
     say(locked ? 'Camera follows you' : 'Camera free. Push the edge of the screen to pan');
   } else if (k === 'escape') {
+    if (pinging) return pingStop();
     if (swingIt || (aimed && !aimed.held)) {
       swingIt = aimed = null;
     } else if (shopOpen) {
@@ -1868,6 +1925,8 @@ addEventListener('keydown', e => {
 // the match goes on while you are in another window
 addEventListener('keyup', e => {
   if (e.key === ' ') centering = false;
+  if (e.key === 'Alt' && mode === 'play') e.preventDefault();
+  if (e.key.toLowerCase() === 'g') pingEnd('key');
   if (onlyBy && (e.code || e.key.toLowerCase()) === onlyBy) onlyBy = '';
   if (swingIt && !swingIt.click && e.key.toLowerCase() === swingIt.k) swingGo();
   const k = e.key.toLowerCase();
@@ -1886,6 +1945,7 @@ addEventListener('keyup', e => {
 
 /* an ability that charges while its key is held (Ike's Q) goes when the key comes up */
 const quiet = () => {
+  pingStop();
   away = true;
   clearTimeout(lostT);
   scores(false);
@@ -1912,7 +1972,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 /* another key for Target champions only: click it under Controls, then press the new one. Keys that do something already are refused */
-const TAKEN = 'qwerdfasbpotymlnkj1234567 ';
+const TAKEN = 'qwerdfasbpotymlnkjgv1234567 ';
 const onlyName = () => ($('onlykey').textContent = o.only.toUpperCase());
 let picking = false;
 const pickedKey = () => {
@@ -4099,6 +4159,10 @@ function draw(dt) {
   }
   marks = marks.filter(m => m.t < click.time);
 
+  Pings.step(dt, view.units);
+  Pings.ground(pen);
+  pingLook();
+
   for (const f of fx) {
     if (f.k === 'num') continue;
     if (f.k === 'booth') {
@@ -4189,6 +4253,8 @@ function draw(dt) {
       g.globalAlpha = 1;
     }
   }
+
+  Pings.over(g, P, tallOf, near());
 
   g.textAlign = 'center';
   for (const f of fx) {
@@ -4338,6 +4404,8 @@ function minimap() {
       dot(u, 9, u === me ? 'fg' : u.team ? 'red' : 'blu');
     }
   }
+
+  Pings.mini(mg, T);
 
   /* what the screen shows, as a plain rectangle like League's. The camera is tilted, so it really sees more at the
      top than at the bottom: top and bottom are exact, the width is the one at the middle of the screen */
