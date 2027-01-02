@@ -59,6 +59,8 @@ const FX = {
   /* Smokey's in style 2. The rings and what burns on a body: small is what lies in front of people, big what lies behind. smoil and smspin lie on the street and are turned to where he faces */
   ...Object.fromEntries(Object.entries({ smburst: [21], smlit: [0, 19, , 1.1, [2]], smring: [29, 29, [5, 20], 1.1, [2], 16], smpool: [29, 29, [5, 20], 1.1, [2], 16], smwide: [29, 29, [5, 20], .8, [2], 16], smlow: [23, 23, [3, 16], 1.2, [2], 16], smsplash: [0, 11, , 1.2, [2]], smkick: [9], smrun: [12], smoil: [0, 18, , .7, [2]], smspin: [0, 34, , .7, [2]], smburn: [27, 27, [4, 19], 1.3, [2], 16], smblaze: [27, 27, [4, 19], 1.3, [2], 16], smspark: [12, 0, , 1.4], smash: [6, 0, [0, 5], 1.4, [2]], smcig: [6, 0, [0, 5], 1.4, [2]], smflick: [8, 0, , 1.4, [2]] })
     .map(([k, [small, big = 0, loop, px = 1.2, ways, fps]]) => [k, { small, big, px, far: 0, ...(ways ? { ways } : {}), ...(fps ? { fps } : {}), ...(loop ? { loop: { small: loop, big: loop } } : {}), use: ['kit', 'smokey'] }])),
+  /* Jerry's R, the twister (jerryr.js). big is its far half with the column, small the near half. jrfoot and jrburn lie on the street */
+  ...Object.fromEntries(Object.entries({ jroil: [33, 33, [8, 23]], jrfire: [33, 33, [8, 23]], jrfoot: [28, 0, [5, 20]], jrburn: [28, 0, [5, 20]] }).map(([k, [small, big, loop]]) => [k, { small, big, px: 1, fps: 20, far: 0, ways: [2], loop: { small: loop, big: loop }, use: ['kit', 'smokey', 'jerryr'] }])),
   /* Jerry's W in his second kit, the geyser (jerryw.js) */
   ...Object.fromEntries(Object.entries({ jwcrack: [14, 0, .95], jwspit: [12, 0, 1.5], jwlump: [7, 0, 1.2], jwpillar: [21, 22, 1], jwhole: [24, 0, .95, [3, 2]] }).map(([k, [small, big, px, show]]) => [k, { small, big, px, far: 0, ways: [2], ...(show ? { show } : {}), use: ['kit', 'smokey', 'jerryw'] }])),
   /* Jerry's E in his second kit, the slide (jerrye.js). Only the wave has ways, all others lie flat or look the same from everywhere */
@@ -73,6 +75,8 @@ const FX = {
   crowpfire: { small: 22, big: 22, px: 2, far: 0, ways: [2], fps: 20, loop: { small: [3, 16], big: [3, 16] }, use: ['kit', 'smokey', 'crowgun'] }, crowpfume: { small: 22, big: 22, px: 1.3, far: 0, ways: [2], fps: 20, use: ['kit', 'smokey', 'crowgun'] },
   /* her W, the flashbang (crowflash.js) */
   ...Object.fromEntries(Object.entries({ crowwball: [4, 0, [0, 3], 1.4], crowwbang: [13], crowwring: [9], crowwburn: [8], crowwdust: [16, 16], crowwrise: [17] }).map(([k, [small, big = 0, loop, px = 1.2]]) => [k, { small, big, px, far: 0, ways: [2], ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'crowflash'] }])),
+  /* Jerry's new Q (jerryq.js) */
+  ...Object.fromEntries(Object.entries({ jqoil: [12, [0, 11]], jqrest: [20, [0, 19]], jqhit: [10], jqlit: [10], jqfire: [8, [0, 7]], jqboom: [13] }).map(([k, [small, loop]]) => [k, { small, px: 1.2, far: 0, ways: [2], ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'smokey', 'jerryq'] }])),
   /* her R, the last bullet (crowlast.js) */
   ...Object.fromEntries(Object.entries({ crowcurl: [12], crowsnap: [7], crowring: [12], crowhold: [8, [0, 7]], crowboom: [9], crowslug: [4, [0, 3]], crowlane: [11], crowhoop: [8], crowpierce: [11], crowfell: [16], crowarc: [11], crowlive: [11], crowclose: [11], crowband: [8, [0, 7]] }).map(([k, [small, loop]]) => [k, { small, px: 1.2, far: 0, ways: [2], ...(loop ? { loop: { small: loop } } : {}), use: ['kit', 'crow', 'crowlast'] }])),
   /* her Q (crowq.js) and the dust of her roll (crowroll.js) */
