@@ -3083,6 +3083,13 @@ function World(mapSettings, opt = {}) {
     u.fy = (t.y - u.y) / d;
   };
 
+  /* a basic attack gives away where somebody is for a second. Never one on a monster: a team at the dragon, baron or a
+     camp stays hidden until the others really see them */
+  const shows = (u, t) => {
+    if (t.kind === 'monster') return;
+    if (t.kind !== 'minion' || n.bush[cell(n, u.x, u.y)]) u.shownT = 1;
+  };
+
   function swing(u) {
     const s = u.wind;
     const t = s.t0;
@@ -3098,7 +3105,7 @@ function World(mapSettings, opt = {}) {
     u.atk = Math.max(0, 1 / rate(u) - s.t);
     const H = hook(u);
     if (H.fire) {
-      if (t.kind !== 'minion' || n.bush[cell(n, u.x, u.y)]) u.shownT = 1;
+      shows(u, t);
       emit('swing', { u, t });
       return H.fire(u, t);
     }
@@ -3106,7 +3113,7 @@ function World(mapSettings, opt = {}) {
     if (u.def.shot && !(H.close && H.close(u))) return loose(u, t, s);
     let d = u.ad;
     if (H.power) d = H.power(u, t, d);
-    if (t.kind !== 'minion' || n.bush[cell(n, u.x, u.y)]) u.shownT = 1;
+    shows(u, t);
     emit('swing', { u, t });
     damage(u, t, d, { basic: 1 });
     if (H.landed && !CL) H.landed(u, t, d);
@@ -3118,7 +3125,7 @@ function World(mapSettings, opt = {}) {
 
   function loose(u, t, s) {
     // a ranged attack leaves: what it does is decided when it lands
-    if (t.kind !== 'minion' || n.bush[cell(n, u.x, u.y)]) u.shownT = 1;
+    shows(u, t);
     let d = u.ad;
     const H = hook(u);
     if (H.power) d = H.power(u, t, d);
